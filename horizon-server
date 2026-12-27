@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SIN_MODEL=${SIN_MODEL:-${WF_MODEL:-}}
+SIN_PORT=${SIN_PORT:-${WF_PORT:-18741}}
+set --
+if [ "${SIN_PREFIX_CACHE:-0}" = 1 ]; then set -- "$@" --prefix-cache; fi
+if [ "${SIN_ADAPTIVE:-0}" = 1 ]; then set -- "$@" --adaptive; fi
+if [ -n "${SIN_DRAFT:-}" ]; then set -- "$@" --draft "$SIN_DRAFT"; fi
+exec "$root/sin" qwen "${SIN_MODEL:?set SIN_MODEL to a supported GGUF path}" --ctx 16384 --serve "${SIN_PORT:-18741}" "$@"

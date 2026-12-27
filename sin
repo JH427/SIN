@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export LD_LIBRARY_PATH="$root/runtime/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+case "${1:-}" in
+    --help|-h)
+        echo 'SIN — Super INference | SIN-SH — Super Inference Strix Halo'
+        echo 'Usage: ./sin [generate MODEL PROMPT [COUNT] [MODE] | qwen MODEL [PROMPT] [OPTIONS] | shnf MODEL [OPTIONS]]'
+        echo 'Run ./sin qwen --help for GPU options, or ./sin without arguments for a self-test.'
+        exit 0 ;;
+    shnf)
+        shift
+        export PYTHONPATH="$root"
+        exec "$root/.venv/bin/python" -P -m qwen.shnf "$@" ;;
+    --version) echo 'SIN-SH 0.1.0 / ABI 1 / SHNF v1'; exit 0 ;;
+esac
+if [ "${1:-}" = qwen ]; then
+    shift
+    export PYTHONPATH="$root"
+    exec "$root/.venv/bin/python" -P -m qwen "$@"
+fi
+exec "$root/build/sin" "$@"

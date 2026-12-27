@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-labelledby="title desc">
+  <title id="title">SIN — Super INference</title>
+  <desc id="desc">SIN-SH / Strix Halo. A sharp-eyed owl silhouetted against a vermilion sun.</desc>
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ff702f"/>
+      <stop offset=".54" stop-color="#ff4019"/>
+      <stop offset="1" stop-color="#dc2315"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="440" fill="#0b0c0e"/>
+  <g fill="none" stroke="#543529" transform="translate(282 220)">
+    <circle r="197"/>
+    <circle r="183" stroke="#a44a2a" stroke-width="7" stroke-dasharray="1 11"/>
+    <path d="M-282 0H-176M176 0H238M0-220V-176M0 176V220M-220-220L-124-124M124 124L220 220M-220 220L-124 124M124-124L220-220"/>
+    <path stroke="#ff4923" stroke-width="3" d="M-197-10V10M197-10V10M-10-197H10M-10 197H10"/>
+  </g>
+  <g transform="translate(282 220) scale(1)">
+    <circle r="163" fill="url(#sun)"/>
+    <path fill="#0b0c0e" d="M-157 50h314v2h-314ZM-151 65h302v3h-302ZM-144 80h288v4h-288ZM-134 95h268v5h-268ZM-122 110h244v6h-244ZM-106 125h212v7h-212ZM-85 140h170v9h-170ZM-52 155h104v10h-104Z"/>
+    <path fill="#0b0c0e" d="M0-76L60-69 106-46 194-124 152-9 123 68 0 161-123 68-152-9-194-124-106-46-60-69Z"/>
+    <g transform="scale(1 1)">
+      <path fill="#ff4923" d="M0-6L190-116 149-46 26 2 0 34Z"/>
+      <path fill="#ff7836" d="M0-6L190-116 140-74Z"/>
+      <path fill="#fff3d7" d="M21 14L123-23 101 5A42 42 0 0 1 21 14Z"/>
+      <circle cx="60" cy="9" r="17" fill="#0b0c0e"/>
+      <path fill="#ff4923" d="M146-21L107 38 22 112 42 65 91 39Z"/>
+      <path fill="#dc2916" d="M139 18L115 65 28 126Z"/>
+    </g>
+    <g transform="scale(-1 1)">
+      <path fill="#ff4923" d="M0-6L190-116 149-46 26 2 0 34Z"/>
+      <path fill="#ff7836" d="M0-6L190-116 140-74Z"/>
+      <path fill="#fff3d7" d="M21 14L123-23 101 5A42 42 0 0 1 21 14Z"/>
+      <circle cx="60" cy="9" r="17" fill="#0b0c0e"/>
+      <path fill="#ff4923" d="M146-21L107 38 22 112 42 65 91 39Z"/>
+      <path fill="#dc2916" d="M139 18L115 65 28 126Z"/>
+    </g>
+    <path fill="#ff4923" d="M-41-58L0-63 41-58 0-32Z"/>
+    <path fill="#fff3d7" d="M0 34L13 50 0 92-13 50Z"/>
+  </g>
+  <g fill="#fff3d7" transform="translate(562 123) skewX(-10)">
+    <path d="M0 48L48 0H260L224 44H65V65H215L249 99V135L202 182H-4L32 138H184V116H35L0 81Z"/>
+    <path d="M279 0H347V182H279Z"/>
+    <path d="M376 182V0H446L554 106V0H619V182H550L441 76V182Z"/>
+  </g>
+  <g transform="translate(536 338) scale(1.48)" fill="none" stroke="#fff3d7" stroke-width="3" stroke-linecap="square" stroke-linejoin="bevel">
+    <path transform="translate(0 0)" d="M16 3L13 0H3L0 3V8L3 11H13L16 14V19L13 22H3L0 19"/>
+    <path transform="translate(29 0)" d="M0 0V18L4 22H12L16 18V0"/>
+    <path transform="translate(58 0)" d="M0 22V0H13L16 3V9L13 12H0"/>
+    <path transform="translate(87 0)" d="M16 0H0V22H16M0 11H13"/>
+    <path transform="translate(116 0)" d="M0 22V0H13L16 3V9L13 12H0M7 12L16 22"/>
+    <path transform="translate(174 0)" d="M2 0H14M8 0V22M2 22H14"/>
+    <path transform="translate(203 0)" d="M0 22V0L16 22V0"/>
+    <path transform="translate(232 0)" d="M0 22V0H16M0 11H13"/>
+    <path transform="translate(261 0)" d="M16 0H0V22H16M0 11H13"/>
+    <path transform="translate(290 0)" d="M0 22V0H13L16 3V9L13 12H0M7 12L16 22"/>
+    <path transform="translate(319 0)" d="M16 0H0V22H16M0 11H13"/>
+    <path transform="translate(348 0)" d="M0 22V0L16 22V0"/>
+    <path transform="translate(377 0)" d="M16 4L12 0H4L0 4V18L4 22H12L16 18"/>
+    <path transform="translate(406 0)" d="M16 0H0V22H16M0 11H13"/>
+  </g>
+  <path fill="#ff4923" d="M570 66h12l-8 23h-12Zm19 0h12l-8 23h-12Zm19 0h12l-8 23h-12Z"/>
+  <g transform="translate(639 64) scale(1.21)" fill="none" stroke="#ff4923" stroke-width="3.4" stroke-linecap="square" stroke-linejoin="bevel">
+    <path transform="translate(0 0)" d="M16 3L13 0H3L0 3V8L3 11H13L16 14V19L13 22H3L0 19"/>
+    <path transform="translate(24 0)" d="M2 0H14M8 0V22M2 22H14"/>
+    <path transform="translate(48 0)" d="M0 22V0L16 22V0"/>
+    <path transform="translate(72 0)" d="M1 11H15"/>
+    <path transform="translate(96 0)" d="M16 3L13 0H3L0 3V8L3 11H13L16 14V19L13 22H3L0 19"/>
+    <path transform="translate(120 0)" d="M0 0V22M16 0V22M0 11H16"/>
+  </g>
+  <path stroke="#713421" stroke-width="2" d="M824 78H877"/>
+  <g transform="translate(900 64) scale(1.21)" fill="none" stroke="#ff4923" stroke-width="3.4" stroke-linecap="square" stroke-linejoin="bevel">
+    <path transform="translate(0 0)" d="M16 3L13 0H3L0 3V8L3 11H13L16 14V19L13 22H3L0 19"/>
+    <path transform="translate(24 0)" d="M0 0H16M8 0V22"/>
+    <path transform="translate(48 0)" d="M0 22V0H13L16 3V9L13 12H0M7 12L16 22"/>
+    <path transform="translate(72 0)" d="M2 0H14M8 0V22M2 22H14"/>
+    <path transform="translate(96 0)" d="M0 0L16 22M16 0L0 22"/>
+    <path transform="translate(144 0)" d="M0 0V22M16 0V22M0 11H16"/>
+    <path transform="translate(168 0)" d="M0 22L7 0H9L16 22M3 15H13"/>
+    <path transform="translate(192 0)" d="M0 0V22H16"/>
+    <path transform="translate(216 0)" d="M4 0H12L16 4V18L12 22H4L0 18V4Z"/>
+  </g>
+</svg>

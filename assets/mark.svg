@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">SIN</title>
+  <desc id="desc">Angular owl and striped sun.</desc>
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ff702f"/>
+      <stop offset=".54" stop-color="#ff4019"/>
+      <stop offset="1" stop-color="#dc2315"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#0b0c0e"/>
+  <g transform="translate(256 256) scale(1.23)">
+    <circle r="163" fill="url(#sun)"/>
+    <path fill="#0b0c0e" d="M-157 50h314v2h-314ZM-151 65h302v3h-302ZM-144 80h288v4h-288ZM-134 95h268v5h-268ZM-122 110h244v6h-244ZM-106 125h212v7h-212ZM-85 140h170v9h-170ZM-52 155h104v10h-104Z"/>
+    <path fill="#0b0c0e" d="M0-76L60-69 106-46 194-124 152-9 123 68 0 161-123 68-152-9-194-124-106-46-60-69Z"/>
+    <g transform="scale(1 1)">
+      <path fill="#ff4923" d="M0-6L190-116 149-46 26 2 0 34Z"/>
+      <path fill="#ff7836" d="M0-6L190-116 140-74Z"/>
+      <path fill="#fff3d7" d="M21 14L123-23 101 5A42 42 0 0 1 21 14Z"/>
+      <circle cx="60" cy="9" r="17" fill="#0b0c0e"/>
+      <path fill="#ff4923" d="M146-21L107 38 22 112 42 65 91 39Z"/>
+      <path fill="#dc2916" d="M139 18L115 65 28 126Z"/>
+    </g>
+    <g transform="scale(-1 1)">
+      <path fill="#ff4923" d="M0-6L190-116 149-46 26 2 0 34Z"/>
+      <path fill="#ff7836" d="M0-6L190-116 140-74Z"/>
+      <path fill="#fff3d7" d="M21 14L123-23 101 5A42 42 0 0 1 21 14Z"/>
+      <circle cx="60" cy="9" r="17" fill="#0b0c0e"/>
+      <path fill="#ff4923" d="M146-21L107 38 22 112 42 65 91 39Z"/>
+      <path fill="#dc2916" d="M139 18L115 65 28 126Z"/>
+    </g>
+    <path fill="#ff4923" d="M-41-58L0-63 41-58 0-32Z"/>
+    <path fill="#fff3d7" d="M0 34L13 50 0 92-13 50Z"/>
+  </g>
+</svg>

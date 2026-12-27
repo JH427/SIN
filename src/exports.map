@@ -1,0 +1,1 @@
+WARFORGE_1 { global: wf_q_routes; wf_q_pairs; wf_q_verify; wf_q_rewind; wf_q_batch; wf_q_best; wf_q_open; wf_q_open_shnf; wf_q_step; wf_q_close; wf_q_trial; wf_q_set; wf_abi; wf_mapped_open_v1; wf_mapped_run_v1; wf_mapped_close_v1; wf_generate_v1; wf_matvec_v1; wf_q4k_v1; local: *; };

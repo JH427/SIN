@@ -1,0 +1,79 @@
+namespace sin
+
+priv extern service Kernels {
+    fn generate(file: [u8], prompt: [u8], count: u32, mode: [u8]) -> i32 = "wf_generate_v1"
+    fn version() -> u32 = "wf_abi"
+    fn matvec(backend: u32, q: [u8], x: [f32], mut y: [f32]) -> i32 = "wf_q4k_v1"
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    provide { Kernels } {
+        let version = Kernels.version()
+        let args = std.os.args()
+        if args.len() > 0 {
+            if args.len() < 3 || args.len() > 5 || args[0] != "generate" {
+                std.sys.Stdio.eprintln("usage: sin generate MODEL.gguf PROMPT [COUNT] [auto|gcc|clang|ftlc|device|pinned|mapped]")
+                return 2
+            }
+            let count: u64 = if args.len() > 3 { std.num.parse_u64(args[3]) ?? 0 } else { 32 }
+            let mode = if args.len() > 4 { args[4].clone() } else { "auto" }
+            if version != 1 || count == 0 || count > 2048 {
+                std.sys.Stdio.eprintln("Requires ABI 1 and 1..2048 tokens")
+                return 2
+            }
+            let result = Kernels.generate(std.bytes.of_str(args[1]),std.bytes.of_str(args[2]),count.to_u32(),std.bytes.of_str(mode))
+            if result != 0 {
+                std.sys.Stdio.eprintln("SIN generation failed: $result")
+                return 1
+            }
+            return 0
+        }
+        std.sys.Stdio.write_out("SIN-SH / Super Inference Strix Halo / ABI $version\n")?
+        if version != 1 { return 1 }
+        let q = [((i*43+i/131*29)%256).to_u8() for i in 0..4718592]
+        for i in 0..32768 {
+            q[i*144+1] = 20
+            q[i*144+3] = 24
+        }
+        let x = [(((i+2).to_i32()*37%251)-125).to_f32()/128.0 for i in 0..4096]
+        let reference = Vec.filled<f32>(2048, 0.0)
+        let y = Vec.filled<f32>(2048, 0.0)
+        let names = ["GCC scalar", "Clang AVX-512", "HIP gfx1151"]
+        for i in 0..3 {
+            let name = names[i]
+            let status = Kernels.matvec((i+1).to_u32(),q,x,mut y)
+            if status != 0 {
+                std.sys.Stdio.write_out("FAIL $name / status $status\n")?
+                return 1
+            }
+            let worst: f32 = 0.0
+            let sum: f64 = 0.0
+            for r in 0..2048 {
+                if i == 0 { reference[r] = y[r] }
+                let err = (reference[r]-y[r]).abs()
+                if !(err < 0.0001) { return 1 }
+                if err > worst { worst = err }
+                sum += y[r].to_f64() * (1+r%17).to_f64()
+                y[r] = std.f32.NAN
+            }
+            if !((sum-422.25).abs() < 0.05) { return 1 }
+            std.sys.Stdio.write_out("PASS $name / checksum $sum / max delta vs GCC $worst\n")?
+        }
+        std.sys.Stdio.write_out("PASS Q4_K 2048 x 4096 / all three backends\n")?
+        0
+    }
+}
+
+test "Blood slice lengths reach native validation" {
+    provide { Kernels } {
+        assert Kernels.version() == 1
+        let x = Vec.filled<f32>(256,1.0)
+        let q = Vec.filled<u8>(144,0)
+        let y = Vec.filled<f32>(1,42.0)
+        assert Kernels.matvec(1,q[0..143],x,mut y) == 2
+        assert Kernels.matvec(99,q,x,mut y) == 4
+        assert y[0] == 42.0
+        assert Kernels.matvec(2,q,x,mut y) == 0
+        assert y[0] == 0.0
+    }
+}

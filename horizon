@@ -1,0 +1,11 @@
+#!/bin/sh
+# Opt-in: Horizon Code owns and stops this server. No config files changed.
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SIN_MODEL=${SIN_MODEL:-${WF_MODEL:-}}
+: "${SIN_MODEL:=$root/models/Qwen3-0.6B-Q4_0.gguf}"
+SIN_PORT=${SIN_PORT:-${WF_PORT:-18741}}
+export SIN_MODEL SIN_PORT
+url="http://127.0.0.1:$SIN_PORT"
+if [ -z "${HORIZON_CODE:-}" ] && [ -x "$root/../horizon-code/bin/horizon-code" ]; then HORIZON_CODE="$root/../horizon-code/bin/horizon-code"; fi
+exec "${HORIZON_CODE:-horizon-code}" --model "$(basename "$SIN_MODEL" .gguf)" --server-command "$root/horizon-server" --base-url "$url/v1" --health-url "$url/health" --capability safe "$@"

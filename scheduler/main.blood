@@ -1,0 +1,53 @@
+namespace scheduler
+
+// Allow a cheap backwards search on sparse text; dense tails go straight
+// to the linear matcher. Budget counts token comparisons, not positions.
+priv fn budget(tokens: [u8]) -> u32 {
+    let n = tokens.len() / 4
+    if n < 64 { return (n*n).to_u32() }
+    let last = std.bytes.load_u32_le(tokens, (n-1)*4)
+    let hits: u32 = 0
+    for i in 1..33 {
+        if std.bytes.load_u32_le(tokens, (n-1-i)*4) == last { hits += 1 }
+    }
+    if hits >= 8 { return 0 }
+    (2*n).to_u32()
+}
+
+// Lockstep: the client waits for FTLC's reply before sending another frame.
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let frame = std.bytes.Bytes.new()
+    let header = std.bytes.Bytes.new()
+    while true {
+        frame.clear()
+        while frame.len() < 8 {
+            if std.sys.Stdio.read_in(mut frame)? == 0 {
+                if frame.is_empty() { return 0 }
+                return 1
+            }
+        }
+        let n = std.bytes.load_u32_le(frame, 0)
+        let limit = std.bytes.load_u32_le(frame, 4)
+        if n < 2 || n > 1048576 || limit == 0 { return 2 }
+        let size = 8 + 4*n.to_u64()
+        while frame.len() < size {
+            if std.sys.Stdio.read_in(mut frame)? == 0 { return 1 }
+        }
+        if frame.len() != size { return 2 }
+        header.clear()
+        header.push_u32_le(n)
+        header.push_u32_le(if limit < n { limit } else { n-1 })
+        header.push_u32_le(budget(frame.view_of()[8..size]))
+        std.sys.Stdio.write_out(header)?
+        std.sys.Stdio.write_out(frame.view_of()[8..size])?
+    }
+    0
+}
+
+test "dense and sparse schedules" {
+    let data = Vec.filled<u8>(256, 0)
+    assert budget(data) == 0
+    data[252] = 1
+    assert budget(data) == 128
+    assert budget(data[0..8]) == 4
+}

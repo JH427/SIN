@@ -1,0 +1,107 @@
+.DEFAULT_GOAL := all
+-include local.mk
+BLOOD ?= $(or $(realpath tools/blood),blood)
+FTLC ?= $(or $(realpath tools/ftlc),ftlc)
+export BLOOD FTLC
+CFLAGS := -std=c23 -O3 -march=znver5 -Wall -Wextra -Werror -ffp-contract=off -fPIC -Iinclude
+LIB := runtime/lib/libsin.so
+OBJ := build/dispatch.o build/gcc.o build/clang.o build/gpu.o build/resident.o build/qwen.o build/gguf.o build/plan.o build/decode.o
+.PHONY: all test clean run gpu
+all: build/sin build/worker build/warforge build/sin-sh runtime/lib/libwarforge.so
+gpu: $(LIB)
+build/warforge build/sin-sh: build/sin
+	ln -sfn sin $@
+runtime/lib/libwarforge.so: $(LIB)
+	cp -f $(LIB) $@
+build runtime/lib:
+	mkdir -p $@
+$(OBJ): src/engine.h include/sin.h src/internal.h | build
+build/gcc.o build/clang.o: src/block.h
+build/gcc.o: src/gcc.c
+	gcc $(CFLAGS) -c src/gcc.c -o $@
+build/clang.o: src/clang.c
+	clang $(CFLAGS) -c src/clang.c -o $@
+build/dispatch.o: src/dispatch.c
+	clang $(CFLAGS) -c src/dispatch.c -o $@
+build/gpu.o: src/gpu.hip
+	hipcc -O3 -fPIC --offload-arch=gfx1151 -Iinclude -c src/gpu.hip -o $@
+build/worker: src/worker.c src/engine.h | build
+	$(FTLC) -std=c23 -O3 -Isrc src/worker.c -o $@
+build/%.o: src/%.c
+	clang $(CFLAGS) -c $< -o $@
+build/%.o: src/%.hip
+	hipcc -O3 -fPIC --offload-arch=gfx1151 -Iinclude -c $< -o $@
+$(LIB): $(OBJ) src/exports.map | runtime/lib
+	hipcc --offload-arch=gfx1151 -shared $(OBJ) -lm -Wl,-z,defs,--version-script=src/exports.map,-soname,libsin.so -o $@
+build/sin: runtime/*.blood $(LIB)
+	cd runtime && $(BLOOD) build --release -o ../$@
+run: all
+	./sin
+clean:
+	rm -rf build $(LIB) runtime/lib/libwarforge.so
+build/contract: tests/contract.c $(LIB) include/sin.h
+	clang $(CFLAGS) tests/contract.c -Lruntime/lib -lsin -o $@
+test: export LD_LIBRARY_PATH := $(CURDIR)/runtime/lib$(if $(LD_LIBRARY_PATH),:$(LD_LIBRARY_PATH))
+test: all build/contract build/mapped
+	cd runtime && $(BLOOD) check && $(BLOOD) test --engine native && $(BLOOD) lint
+	./build/contract
+	./build/mapped
+	./sin
+build/mapped: tests/mapped.c $(LIB) include/sin.h
+	clang $(CFLAGS) tests/mapped.c -Lruntime/lib -lsin -o $@
+MODEL ?= models/stories260K.gguf
+REFERENCE ?= tools/llama-completion
+.PHONY: integration compare demo
+integration: all
+	python3 tests/generate.py "$(MODEL)"
+compare: all
+	python3 tests/generate.py "$(MODEL)" "$(REFERENCE)"
+demo: all
+	./sin generate "$(MODEL)" 'Once upon a time' 32 auto
+
+QWEN ?= models/Qwen3-0.6B-Q4_0.gguf
+.PHONY: qwen-test qwen-demo qwen-bench
+qwen-test: all
+	PYTHONPATH=$(CURDIR) .venv/bin/python -P tests/qwen_smoke.py "$(QWEN)"
+qwen-demo: all
+	./sin qwen "$(QWEN)" 'The capital of France is' -n 16
+qwen-bench: all
+	mkdir -p build
+	.venv/bin/python -m qwen.bench "$(QWEN)" "$(dir $(REFERENCE))" --out build/qwen-benchmark.json
+build/qwen.o: src/packed.hpp src/batch.hpp src/paired.hpp
+
+# Opt-in checks. Keep recorded measurements immutable; use build/ for reruns.
+.PHONY: phase3-test
+DENSE ?= models/Qwen3-8B-Q4_1.gguf
+CODER ?= models/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf
+phase3-test: qwen-test
+	test -f "$(DENSE)" && test -f "$(CODER)"
+	PYTHONPATH=$(CURDIR) .venv/bin/python -P tests/qwen_boundary.py "$(QWEN)"
+	.venv/bin/python -m qwen.phase3_check "$(QWEN)" "$(DENSE)" "$(CODER)" >build/phase3-check.jsonl
+	.venv/bin/python -m qwen.packed_probe "$(DENSE)" "$(CODER)" "$(QWEN)" >build/phase3-probe.jsonl
+
+.PHONY: phase4-scheduler phase4-test phase4-lab
+phase4-scheduler:
+	./scheduler/build.sh
+	PYTHONPATH=$(CURDIR) .venv/bin/python -BP tests/lookup_cpu.py
+phase4-test: all phase4-scheduler
+	PYTHONPATH=$(CURDIR) SIN_Q_MODE=fast .venv/bin/python -BP tests/ascend.py "$(QWEN)"
+	SIN_Q_MODE=fast .venv/bin/python -m qwen.phase3_check "$(QWEN)" "$(DENSE)" "$(CODER)" >build/check4.jsonl
+phase4-lab: | build
+	mkdir -p build/bandwidth build/compiler build/format
+	hipcc -O3 -march=native --offload-arch=gfx1151 -pthread src/bandwidth.hip -o build/bandwidth/test
+	hipcc -O3 -march=native --offload-arch=gfx1151 src/wmma.hip -lhiprtc -o build/compiler/wmma
+	hipcc -O3 --offload-arch=gfx1151 -fPIC -shared src/shnf.hip -o build/format/shnf.so
+	build/bandwidth/test >build/bandwidth/bandwidth.csv
+	.venv/bin/python -m qwen.wmma "$(DENSE)" >build/compiler/wmma.json
+	.venv/bin/python -m qwen.shnf "$(CODER)" --gpu >build/format/shnf-gpu.json
+
+.PHONY: check-cpu check-hybrid race
+check-cpu:
+	python3 -m unittest discover -s tests -p 'test_policy.py'
+	python3 -B -m hybrid.test_inspect
+	python3 -B -m hybrid.test_delta
+check-hybrid:
+	python3 -B -m hybrid.test_delta --hip
+race: gpu phase4-scheduler
+	.venv/bin/python -m experimental.race "$(DENSE)" "$(CODER)" --draft "$(QWEN)" --source experimental/table.inc
