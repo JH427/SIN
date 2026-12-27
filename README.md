@@ -77,3 +77,7 @@ make qwen-test QWEN="$SMALL"            # after the full toolchain build
 ```
 
 [**SIN Experimental →**](experimental/README.md) Run the paired policy test, trace actual expert selection, or challenge the [research gates](experimental/RESEARCH.md). Keep prefill, decode, complete-call latency and correctness separate. A fast kernel earns an experiment, not a leaderboard entry.
+
+## License
+
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE) · `LicenseRef-MITNC-1.0` · © 2026 JH427. Source-available, not standard MIT. The [original 1.0 terms](https://github.com/the-shop/mitnc/blob/v1.1/versions/MITNC-1.0/LICENSE) exclude Anthropic and related parties as defined in Section 2. Preserve the notices and exclusion when redistributing. External models and tools have their own terms.
