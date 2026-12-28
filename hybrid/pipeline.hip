@@ -213,8 +213,28 @@ __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
       y[(b + k) * w.rows + r] = s;
   }
 }
+#ifdef SIN_TWIN27
+#include "twin27.hpp"
+#endif
 template <int T, bool Glu = false>
 void dense(W w, const float *x, float *y, int n, W up = {}) {
+#ifdef SIN_TWIN27
+  if constexpr (T == 12 || T == 14 || T == 13) {
+    if (w.rows % 2 == 0) {
+#define TWIN(N)                                                                \
+  if (n == N) {                                                                \
+    two_outputs<T, N, Glu>                                                     \
+        <<<(w.rows + 7) / 8, 128>>>(w, up, (const float4 *)x, y);              \
+    return;                                                                    \
+  }
+      TWIN(16)
+      if constexpr (!Glu) {
+        TWIN(4) TWIN(5) TWIN(6) TWIN(8)
+      }
+#undef TWIN
+    }
+  }
+#endif
 #define TILE(N)                                                                \
   case N:                                                                      \
     gemv<T, N, Glu, false, false>                                              \
@@ -229,7 +249,6 @@ void dense(W w, const float *x, float *y, int n, W up = {}) {
     TILE(6);
     TILE(8);
     TILE(16);
-#ifdef SIN_FOUR
     TILE(7);
     TILE(9);
     TILE(10);
@@ -238,7 +257,6 @@ void dense(W w, const float *x, float *y, int n, W up = {}) {
     TILE(13);
     TILE(14);
     TILE(15);
-#endif
   }
 #undef TILE
 }
@@ -493,13 +511,10 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
   project(l.beta, m->a, m->beta, n);
   convolve<<<dim3(Channels / 256, n), 256>>>(m->conv[idx][0], m->columns,
                                              l.taps, m->q, pos);
-#ifdef SIN_FOUR
   if (n == 7 || (n > 8 && n < 16)) {
     delta<0, SigmoidGate>
         <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank, n);
-  } else
-#endif
-      if (n == 16)
+  } else if (n == 16)
     delta<16, SigmoidGate>
         <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 8)
@@ -690,6 +705,7 @@ extern "C" int pipeline_checkpoint(Memory *m, Snapshot *s, int pos, int bank,
                                                                      restore);
   return hipGetLastError();
 }
+extern "C" int pipeline_prompt_rows() { return Rows; }
 extern "C" int pipeline_context() { return Context; }
 extern "C" size_t pipeline_bytes() { return sizeof(Memory); }
 extern "C" size_t pipeline_model_bytes() { return sizeof(Model); }
@@ -703,9 +719,9 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
                                const int *tokens, int bank, int predict,
                                int score, int draft_vocab, int *best) {
   if (!m || !model || !tokens || !best || n < 1 || n > Rows || pos < 0 ||
-      pos > Context - n || bank < 0 || bank >= Banks ||
-      (n > Banks && n != 8 && n != 16) || predict < 0 || draft_vocab < 256 ||
-      draft_vocab > Vocab || predict > 2 || (predict == 2 && n != 1))
+      pos > Context - n || bank < 0 || bank >= Banks || predict < 0 ||
+      draft_vocab < 256 || draft_vocab > Vocab || predict > 2 ||
+      (predict == 2 && n != 1))
     return -1;
   Inputs inputs{};
   for (int i = 0; i < n; i++) {
@@ -723,6 +739,15 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
     if (hipMemcpyAsync(m->hidden, m->x, n * Width * sizeof(float),
                        hipMemcpyDeviceToDevice) != hipSuccess)
       return -4;
+    if (score == 3) {
+      // Only the final prompt row needs a winner. All hidden rows were
+      // preserved above for NextN. Never shorten the verification head.
+      if (n > 1 &&
+          hipMemcpyAsync(m->x, m->x + (n - 1) * Width, Width * sizeof(float),
+                         hipMemcpyDeviceToDevice) != hipSuccess)
+        return -4;
+      return head(m, model->final, model->output, 1, best);
+    }
     if (score)
       return head(m, model->final, model->output, n, best);
   } else {

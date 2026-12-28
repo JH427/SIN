@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental `--early-text` serving for the Qwen3.6 and Qwen3.8 pipelines. Optional `make pipeline27-twin` and `--twin` for paired 27B K-quant projections. [Development timings and checks](experimental/apex/README.md).
 - Native stock [Qwen4-35B-A3B](docs/qwen4.md) split GGUF inference, CPU per-layer table gathers, HIP hyper-connections, embedded and sidecar NextN, streamed completions and text chat. `make four`; separate from the Qwen3 pipelines. Text only, up to 2,048 positions.
 - [Qwen4 Vulkan comparisons and Qwen3 checks](experimental/stock/README.md), including a 60-prompt serial vs speculative Qwen3.6 test and Qwen3.8 alternate quantization controls. Experimental `pipeline-long` and `pipeline27-long` build targets, not the default.
 

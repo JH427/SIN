@@ -46,6 +46,7 @@ class Adapter:
         self.preserve_thinking = getattr(engine, "binary", None) in (
             "pipeline27.so",
             "pipeline27-long.so",
+            "pipeline27-twin.so",
         )
         self.width = width
         self.tile = tile

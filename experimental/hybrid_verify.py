@@ -77,6 +77,12 @@ def test(e, ids, tiles=(2, 3, 4, 5, 6, 8, 16)):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("model")
+    p.add_argument("--twin", action="store_true")
+    p.add_argument(
+        "--all-tiles",
+        action="store_true",
+        help="also exercise 7- and 9–15-row prompt tails",
+    )
     p.add_argument(
         "--positions", type=int, choices=[32, 64, 128, 256, 512], default=256
     )
@@ -88,5 +94,11 @@ if __name__ == "__main__":
         : args.positions
     ]
     require(len(tokens) == args.positions, "short text")
-    with pipeline_type(meta)(args.model, LIB) as e:
-        test(e, tokens)
+    with pipeline_type(meta, twin=args.twin)(args.model, LIB) as e:
+        if args.all_tiles:
+            require(
+                e.prompt_rows == 16, "rebuild the pipeline for arbitrary prompt tails"
+            )
+            test(e, tokens, range(2, 17))
+        else:
+            test(e, tokens)

@@ -13,7 +13,7 @@ from .inspect_model import directory, require
 from .resident import I, P, Resident
 
 BANKS = 6
-LAST_PROMPT_WINNER = 3  # four_step score mode for early emission
+LAST_PROMPT_WINNER = 3  # score mode for early emission
 
 
 class Weight(C.Structure):
@@ -59,6 +59,9 @@ class Pipeline(Resident):
             for name in ("pipeline_bytes", "pipeline_model_bytes"):
                 getattr(g, name).restype = C.c_size_t
             require(g.pipeline_context() == self.context, "rebuild with make pipeline")
+            self.prompt_rows = (
+                g.pipeline_prompt_rows() if hasattr(g, "pipeline_prompt_rows") else 0
+            )
             g.pipeline_reset.argtypes = [P]
             g.pipeline_run_v2.argtypes = [
                 P,
@@ -150,7 +153,11 @@ class Pipeline(Resident):
 
     def forward(self, pos, tokens, bank, predict=False, score=True):
         require(
-            len(tokens) in (1, 2, 3, 4, 5, 6, 8, 16)
+            (
+                len(tokens) in (1, 2, 3, 4, 5, 6, 8, 16)
+                or 1 <= len(tokens) <= self.prompt_rows
+            )
+            and (score != LAST_PROMPT_WINNER or self.prompt_rows == 16)
             and all(type(t) is int and 0 <= t < 248320 for t in tokens),
             "invalid token",
         )
@@ -163,7 +170,7 @@ class Pipeline(Resident):
             (I * len(tokens))(*tokens),
             bank,
             predict,
-            2 if predict and score and self.min_gap > 0 else int(bool(score)),
+            2 if predict and score and self.min_gap > 0 else int(score),
             self.draft_vocab,
             scores,
         )
@@ -171,7 +178,9 @@ class Pipeline(Resident):
         if predict and score:
             self.gap = C.c_float.from_buffer(scores, C.sizeof(I)).value
         if score:
-            return list(scores[: 1 if predict else len(tokens)])
+            return list(
+                scores[: 1 if predict or score == LAST_PROMPT_WINNER else len(tokens)]
+            )
         return []
 
     def enable_prefix_cache(self):
@@ -347,6 +356,10 @@ class Pipeline27(Pipeline):
         return fields
 
 
+class Twin27(Pipeline27):
+    binary = "pipeline27-twin.so"
+
+
 class Long35(Pipeline):
     context = 16384
     binary = "pipeline-long.so"
@@ -357,8 +370,14 @@ class Long27(Pipeline27):
     binary = "pipeline27-long.so"
 
 
-def pipeline_type(meta, ctx=4096):
+def pipeline_type(meta, ctx=4096, *, twin=False):
     dense = meta.get("general.architecture") == "qwen35"
+    if twin:
+        require(
+            dense and ctx <= 4096,
+            "--twin requires the dense 27B model and at most 4096 positions",
+        )
+        return Twin27
     if ctx > 4096:
         return Long27 if dense else Long35
     return Pipeline27 if dense else Pipeline
@@ -370,6 +389,11 @@ def main():
     p.add_argument("prompt", nargs="?")
     p.add_argument("-n", type=int, default=7)
     p.add_argument("--mtp", action="store_true")
+    p.add_argument(
+        "--twin",
+        action="store_true",
+        help="experimental paired-output K-quant kernels, dense 27B only",
+    )
     p.add_argument(
         "--width",
         type=int,
@@ -396,6 +420,11 @@ def main():
         default=0.0,
         help="stop extending a draft below this top-two logit gap",
     )
+    p.add_argument(
+        "--early-text",
+        action="store_true",
+        help="use all 1-16 row prompt tiles and yield the first verified token before draft preparation",
+    )
     p.add_argument("--ctx", type=int, default=4096, help="server context limit")
     p.add_argument("--serve", type=int, metavar="PORT", help="loopback text/chat API")
     p.add_argument(
@@ -411,6 +440,8 @@ def main():
     args = p.parse_args()
     if args.n <= 0:
         p.error("output count must be positive")
+    if args.early_text and args.serve is None:
+        p.error("--early-text requires --serve")
     if args.prefix_cache and args.serve is None:
         p.error("--prefix-cache requires --serve")
     if args.tools and args.serve is None:
@@ -432,7 +463,7 @@ def main():
         ids = bpe.encode(args.prompt)
         if not ids or len(ids) + args.n > args.ctx + 1:
             p.error("empty prompt or context exceeded")
-    kind = pipeline_type(metadata, args.ctx)
+    kind = pipeline_type(metadata, args.ctx, twin=args.twin)
     if not Path(LIB).with_name(kind.binary).exists():
         p.error(f"run make {kind.binary[:-3]}")
     with kind(args.model, LIB) as engine:
@@ -441,6 +472,9 @@ def main():
         if args.serve is not None:
             from .serve import serve
 
+            if args.early_text and engine.prompt_rows != 16:
+                p.error("rebuild the pipeline library for --early-text")
+            engine.early_text = args.early_text
             if args.prefix_cache:
                 engine.enable_prefix_cache()
 

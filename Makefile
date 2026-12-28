@@ -147,6 +147,7 @@ build/hybrid/pipeline.so: hybrid/pipeline.hip hybrid/routes.hpp src/jobs.hpp hyb
 	hipcc -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC $< -o $@
 pipeline: hybrid-hip build/hybrid/pipeline.so
 pipeline-test: pipeline
+	.venv/bin/python -B -m hybrid.test_prompt_tiles
 	test -f "$(HYBRID)"
 	.venv/bin/python -B -m hybrid.pipeline "$(HYBRID)"
 build/vicache/kv.so: experimental/kv.cpp
@@ -175,3 +176,9 @@ four: hybrid-hip build/hybrid/four.so
 build/hybrid/four.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: pipeline27-twin
+pipeline27-twin: hybrid-hip build/hybrid/pipeline27-twin.so
+build/hybrid/pipeline27-twin.so: hybrid/pipeline.hip hybrid/twin27.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_DENSE27 -DSIN_TWIN27 --offload-arch=gfx1151 -shared -fPIC $< -o $@
