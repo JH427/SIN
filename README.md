@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/sin-double-barrel.webp" width="100%" alt="SIN — Super INference for Strix Halo. A skeleton cowboy fires two revolvers skyward in black and blood red."></p>
+<p align="center"><img src="assets/sin-warp-sacrament.webp" width="100%" alt="SIN — Super INference for Strix Halo. A black biomechanical alien drive bends blood-red light into a narrow seam."></p>
 
 <p align="center"><strong>One APU. One memory pool. Make every fetch count.</strong></p>
 <p align="center"><code>0.2.0 preview</code> &nbsp; <code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code></p>
