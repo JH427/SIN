@@ -2,7 +2,14 @@
 // partition token/rank slots by expert. No host synchronization,
 // no approximation. Original slot numbers determine both stores and reduction.
 namespace grouped {
-#ifdef SIN_BULK
+#ifdef SIN_SPAN
+#ifdef SIN_EXPERT16
+constexpr int Slots = 16;
+#else
+constexpr int Slots = 8;
+#endif
+constexpr int Capacity = 4096;
+#elif defined(SIN_BULK)
 constexpr int Slots = 8, Capacity = 1024;
 #else
 constexpr int Slots = 4, Capacity = 256;

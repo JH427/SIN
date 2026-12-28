@@ -23,10 +23,11 @@ __device__ inline Half4 low4(float4 x, Half4 a) {
       make_float4((x.x - float(a[0])) * 1024.f, (x.y - float(a[1])) * 1024.f,
                   (x.z - float(a[2])) * 1024.f, (x.w - float(a[3])) * 1024.f));
 }
-template <int T> __device__ inline void panel_load(Half4 *panel, W w, int k) {
+template <int T, int Waves = 4>
+__device__ inline void panel_load(Half4 *panel, W w, int k) {
   int wave = threadIdx.x / 32, lane = threadIdx.x % 32;
 #pragma unroll
-  for (int i = wave; i < 16; i += 4) {
+  for (int i = wave; i < 16; i += Waves) {
     auto row = w.p + size_t(blockIdx.x * 16 + i) * w.stride;
     auto v = strip<T>(row, k * 32 + lane);
     int first = i * Panel + v.i - k * 64, second = i * Panel + v.j - k * 64;
@@ -43,16 +44,15 @@ __device__ inline Acc8 mma_panel(Half16 x, const Half4 *p, Acc8 a) {
   return __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(
       x, halves(p[0], p[1], p[2], p[3]), a);
 }
-template <int T, bool Glu>
-__global__ void matrix64(W w, W up, const float4 *x, float *y) {
-  __shared__ Half4 panel[Plane * Planes * (Glu ? 2 : 1)];
-  int row = blockIdx.y * 64 + threadIdx.x / 32 * 16, l = threadIdx.x % 16;
-  auto data = x + (row + l) * (w.cols / 4);
+template <int T, bool Glu, int Waves>
+__device__ inline Acc8 project_panel(W w, W up, const float4 *data,
+                                     Half4 *panel) {
+  int l = threadIdx.x % 16;
   Acc8 a = {}, b = {}, da = {}, db = {};
   for (int k = 0; k < w.cols / 256; k++) {
-    panel_load<T>(panel, w, k);
+    panel_load<T, Waves>(panel, w, k);
     if constexpr (Glu)
-      panel_load<T>(panel + Plane * Planes, up, k);
+      panel_load<T, Waves>(panel + Plane * Planes, up, k);
     __syncthreads();
 #pragma unroll 4
     for (int i = 0; i < 64; i += 4) {
@@ -85,10 +85,19 @@ __global__ void matrix64(W w, W up, const float4 *x, float *y) {
       if constexpr (Glu)
         b[j] += db[j] / 1024.f;
     }
-    float v = a[j];
     if constexpr (Glu)
-      v = v * sig(v) * b[j];
-    y[(row + 2 * j + (threadIdx.x / 16) % 2) * w.rows + blockIdx.x * 16 + l] =
-        v;
+      a[j] = a[j] * sig(a[j]) * b[j];
   }
+  return a;
+}
+template <int T, bool Glu>
+__global__ void matrix64(W w, W up, const float4 *x, float *y) {
+  __shared__ Half4 panel[Plane * Planes * (Glu ? 2 : 1)];
+  int row = blockIdx.y * 64 + threadIdx.x / 32 * 16, l = threadIdx.x % 16;
+  auto data = x + (row + l) * (w.cols / 4);
+  auto out = project_panel<T, Glu, 4>(w, up, data, panel);
+#pragma unroll
+  for (int j = 0; j < 8; j++)
+    y[(row + 2 * j + (threadIdx.x / 16) % 2) * w.rows + blockIdx.x * 16 + l] =
+        out[j];
 }

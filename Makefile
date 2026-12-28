@@ -278,3 +278,20 @@ distribution: build/format/distribution.so
 build/format/distribution.so: experimental/forge/distribution.cpp
 	mkdir -p build/format
 	g++ -std=c++17 -O3 -fPIC -Wall -Wextra -Werror -shared $< -o $@
+
+# MoE-only larger prompt workspaces; expert WMMA is measurement-only.
+.PHONY: span span-expert
+span: hybrid-hip build/hybrid/pipeline-span.so build/hybrid/four-span.so
+span-expert: span build/hybrid/pipeline-expert.so build/hybrid/four-expert.so
+build/hybrid/pipeline-span.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_SPAN --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/pipeline-expert.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_SPAN -DSIN_EXPERT16 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/four-span.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_LONG -DSIN_QSA -DSIN_SPAN --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/four-expert.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_LONG -DSIN_QSA -DSIN_SPAN -DSIN_EXPERT16 --offload-arch=gfx1151 -shared -fPIC $< -o $@

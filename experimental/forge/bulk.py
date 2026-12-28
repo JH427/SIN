@@ -43,8 +43,8 @@ def configure(e, other, four):
         )
         require(g.pipeline_context() == e.context, "context mismatch")
     require(
-        old.pipeline_prompt_rows() == 16 and new.pipeline_prompt_rows() == 128,
-        "expected 16/128 builds",
+        old.pipeline_prompt_rows() == 16 and new.pipeline_prompt_rows() in (128,512),
+        "expected reference and wide builds",
     )
     return [(old, e.mem), (new, e.alloc(getattr(new, prefix + "_bytes")()))]
 

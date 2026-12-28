@@ -276,7 +276,7 @@ class Pipeline(Resident):
             and (
                 tile in (1, 2, 3, 4, 8, 16)
                 or (
-                    tile in (32, 64, 128)
+                    tile in (32, 64, 128, 256, 512)
                     and tile <= getattr(self, "prompt_rows", 0)
                     and getattr(self, "early_text", False)
                 )

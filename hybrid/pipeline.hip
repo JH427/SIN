@@ -1,6 +1,6 @@
 #include <hip/hip_runtime.h>
 
-// Single-sequence, six verification banks, 16 or 128 prompt rows. No host
+// Single-sequence, six verification banks, up to 512 prompt rows. No host
 // round trips between blocks.
 #include "../src/jobs.hpp"
 #include "../src/selection.hpp"
@@ -43,7 +43,9 @@ struct Model {
   W embedding, final, output;
   Layer layer[Layers + 1];
 };
-#ifdef SIN_BULK
+#ifdef SIN_SPAN
+constexpr int Rows = 512, Ring = 1024;
+#elif defined(SIN_BULK)
 constexpr int Rows = 128, Ring = 256;
 #else
 constexpr int Rows = 16, Ring = 32;
@@ -280,7 +282,7 @@ void dense_tile(W w, const float *x, float *y, int n, W up = {}) {
   }
 #undef TILE
 }
-#ifdef SIN_MATRIX64
+#if defined(SIN_MATRIX64) || defined(SIN_EXPERT16)
 #include "bulk_matrix.hpp"
 #endif
 template <int T, bool Glu = false>
@@ -443,7 +445,10 @@ static void ffn(Memory *m, const Layer &l, int n) {
 #endif
     dense<8, true>(l.sg, m->a, m->sg, n, l.su);
   project(l.sd, m->sg, m->sd, n);
-#ifdef SIN_ROUTE_PAIR
+#ifdef SIN_EXPERT16
+  // Never apply approximate expert products to verification rows.
+  constexpr int group_min = 64;
+#elif defined(SIN_ROUTE_PAIR)
   constexpr int group_min = 2;
 #else
   constexpr int group_min = 4;
@@ -453,8 +458,7 @@ static void ffn(Memory *m, const Layer &l, int n) {
 #define EXP(T, G, D, W, X, Y)                                                  \
   do {                                                                         \
     if (n >= group_min)                                                        \
-      run<T, G><<<dim3(W.rows / 4, n * 8), 128>>>(&m->plan, W, l.up,           \
-                                                  (const float4 *)X, Y);       \
+      dispatch_jobs<T, G>(&m->plan, W, l.up, (const float4 *)X, Y, n * 8);     \
     else                                                                       \
       gemv<T, 1, G, true, D>                                                   \
           <<<dim3(W.rows / 4, n * 8), 128>>>(W, l.up, X, Y, m->ids);           \
