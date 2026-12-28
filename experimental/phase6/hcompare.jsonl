@@ -1,0 +1,7 @@
+{"prompt": "The capital of France is", "same": true, "actual": [11751, 11, 264, 3177, 34756, 364, 1141]}
+{"prompt": "The opposite of hot is", "same": true, "actual": [8981, 13, 198, 760, 13600, 314, 8981]}
+{"prompt": "def add(a, b):\n    return", "same": true, "actual": [264, 478, 292, 271, 727, 31192, 2784]}
+{"prompt": "1, 2, 3, 4,", "same": true, "actual": [220, 20, 11, 220, 21, 11, 220]}
+{"prompt": "The capital of Japan is", "same": true, "actual": [25358, 11, 264, 3177, 421, 682, 26990]}
+{"prompt": "Hello world!", "same": true, "actual": [271, 40, 2688, 4313, 310, 1791, 264]}
+{"same": 6, "cases": 6, "shadow_hits": 30, "shadow_attempts": 36}

@@ -43,13 +43,30 @@ parser.add_argument(
     metavar="DIR",
     help="persistent Coder paired weights, without duplicate resident storage",
 )
+parser.add_argument(
+    "--grouped",
+    action="store_true",
+    help="experimental Coder expert reuse on split tiles of four or more positions",
+)
+parser.add_argument(
+    "--wmma-fp16",
+    action="store_true",
+    help="approximate Qwen3-8B Q4_1 prefill; may change tokens",
+)
 args = parser.parse_args()
+if args.grouped and (args.shnf_pairs or args.shnf_cache):
+    parser.error("grouping requires split weights")
 if args.shnf_pairs and args.shnf_cache:
     parser.error("choose one SHNF mode")
 if not args.serve and not args.prompt:
     parser.error("provide a prompt or --serve PORT")
 e = Engine(args.model, args.ctx, args.retune, shnf_cache=args.shnf_cache)
 try:
+    if args.wmma_fp16:
+        e.wmma()
+        print("WMMA: approximate FP16 prefill; greedy IDs may differ", file=sys.stderr)
+    if args.grouped:
+        print(f"grouped: {e.grouped()} eligible layers", file=sys.stderr)
     if args.shnf_pairs:
         e.native_pairs()
     e.accelerate(

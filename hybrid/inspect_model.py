@@ -29,7 +29,7 @@ def require(ok, why):
         raise ValueError(why)
 
 
-def directory(f):
+def directory(f, bindings=None, *, tokenizer=False):
     info = os.fstat(f.fileno())
     require(stat.S_ISREG(info.st_mode), "expected regular file")
     limit = min(info.st_size, 64 << 20)
@@ -66,6 +66,13 @@ def directory(f):
             budget -= count
             require(budget >= 0, "array element limit")
             if subtype == 8:
+                if tokenizer and key in (
+                    "tokenizer.ggml.tokens",
+                    "tokenizer.ggml.merges",
+                ):
+                    require(count <= 600000, "tokenizer table limit")
+                    meta[key] = [string(1 << 20).decode() for _ in range(count)]
+                    continue
                 for _ in range(count):
                     string(1 << 20)
             else:
@@ -93,6 +100,8 @@ def directory(f):
         length = math.prod(shape) // block * size
         regions.append((offset, offset + length))
         tensors[name] = shape
+        if bindings is not None:
+            bindings[name] = (kind, offset)
         types[label] += 1
     start = (f.tell() + align - 1) // align * align
     end = 0

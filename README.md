@@ -8,6 +8,12 @@
 
 The hardware question is simple: **how many correct tokens can we get out of one trip through memory?** A dense target can reuse the same weights across several proposed positions. A mixture-of-experts model can select different weights at every position. SIN measures both, including the cases where drafting loses.
 
+## Phase VI · First results
+
+[**Grouped Coder prefill, dense WMMA and the 35B hybrid decoder →**](experimental/phase6/README.md)
+
+On 30 short code continuations, grouping routed experts cut median paired Coder engine time **28.7%**, with identical output IDs. The separate Qwen3.6-35B-A3B reference decoder now runs all 40 backbone blocks and verifies real NextN proposals. Both are experiments, not default settings.
+
 ## First light
 
 On a Linux Strix Halo machine with ROCm 7.2, `hipcc`, GCC and Clang with C23/`znver5` support, GNU Make and Python 3.11+:
@@ -53,8 +59,8 @@ make -j4 all && make phase4-scheduler
 | Qwen3 dense + Qwen3MoE | **Runs** | Tested 0.6B Q4_0, 8B Q4_1 and Coder 30B-A3B Q4_K_M. Packed Q4/Q6 kernels, batched prefill, GPU argmax. |
 | ASCEND | **Opt-in** | Greedy verification, neural draft or CPU suffix lookup, one resident prefix. [Execution guide](docs/engine.md) |
 | DOMINION | **Opt-in** | Cost-aware controller, explicit source index, [persistent SHNF expert pairs](docs/shnf.md). |
-| Fused WMMA | **Kernel lab** | [3.12× on one 128-token Q4_1 projection](docs/fused.md) versus expansion per call. Not a whole-model speedup. |
-| Hybrid Qwen / NextN | **Components only** | [GGUF inspection](docs/hybrid.md), [Gated DeltaNet and rollback](docs/delta.md), branch verification. **No 3.6/3.8 generation yet.** |
+| Grouped MoE / WMMA | **Opt-in** | `--grouped` for Coder split weights. `--wmma-fp16` for 8B Q4_1 changes arithmetic. [Measured scope](experimental/phase6/README.md). |
+| Qwen3.6 35B-A3B / NextN | **Research decoder** | `./sin hybrid` · [Separate CPU or mixed HIP path](docs/hybrid-decoder.md), short raw text, greedy only. Qwen3.8 27B remains [inspection only](docs/hybrid.md). |
 | TinyStories 260K | **Compiler lab** | Independent Blood/C23 Llama path; `make test` exercises the ABI, compiler backends and mapped HIP. |
 
 ## Local API

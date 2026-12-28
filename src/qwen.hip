@@ -247,7 +247,9 @@ __global__ void residual(float *x, const float *y, const float *weights, int d,
 #include "batch.hpp"
 #include "packed.hpp"
 
+#include "grouped.hpp"
 #include "paired.hpp"
+#include "v6wmma.hpp"
 struct Engine {
   bool native_pairs = false, paired_only = false;
   std::vector<u8 *> pairs;
@@ -265,6 +267,10 @@ struct Engine {
   float *x, *a, *q, *o, *keys, *vals, *z, *gate, *up, *scores, *logits,
       *routing, *prob;
   int *ids;
+  grouped::Plan *jobs = nullptr;
+  int group_min = 0;
+  bool wmma = false;
+  void *wmma_buf = nullptr;
   int *route_trace = nullptr;
   bool tracing = false;
   int next = 0;
@@ -442,9 +448,10 @@ static Engine *open_model(const Config *cfg, const Tensor *data, int count,
   BUF(tmpv, BATCH * c.kv * HD)
   BUF(x, BATCH * c.d)
   BUF(a, BATCH * std::max({c.d, c.f, c.h * 128}))
-  BUF(q, BATCH * c.h * HD) BUF(o, BATCH * c.h * HD) BUF(z, BATCH * c.d * c.used)
-      BUF(keys, (size_t)c.layers * c.ctx * c.kv *
-                    HD) BUF(vals, (size_t)c.layers * c.ctx * c.kv * HD)
+  BUF(q, BATCH * c.h * HD)
+  BUF(o, BATCH * c.h * HD)
+  BUF(z, BATCH * c.d * c.used) BUF(keys, (size_t)c.layers * c.ctx * c.kv * HD)
+      BUF(vals, (size_t)c.layers * c.ctx * c.kv * HD)
           BUF(gate, BATCH * c.f * c.used) BUF(up, BATCH * c.f * c.used)
               BUF(scores, BATCH * c.ctx * c.h)
                   BUF(logits, std::max({TILE * c.vocab, c.f, c.h * HD, c.d}))
@@ -612,6 +619,23 @@ __global__ void router_matrix(const float *w, const float *x, float *y,
 }
 static void projection(Engine *p, Tensor w, const float *x, float *y, int n,
                        bool split = false, Tensor second = {}) {
+  if (p->wmma && v6wmma::eligible(w, n) && !second.p && !split) {
+    auto st = p->st;
+    if (n == 32) {
+      v6wmma::pack<32>(st, x, p->wmma_buf, w.cols);
+      if (w.rows == 1024)
+        v6wmma::project<32, 2, 4>(st, w, p->wmma_buf, y);
+      else
+        v6wmma::project<32, 2, 1>(st, w, p->wmma_buf, y);
+    } else {
+      v6wmma::pack<16>(st, x, p->wmma_buf, w.cols);
+      if (w.rows == 1024)
+        v6wmma::project<16, 1, 4>(st, w, p->wmma_buf, y);
+      else
+        v6wmma::project<16, 1, 1>(st, w, p->wmma_buf, y);
+    }
+    return;
+  }
   const int *idx = w.experts > 1 ? p->ids : nullptr;
   if (idx)
     n *= p->c.used;
@@ -664,7 +688,13 @@ static void forward(Engine *p, int n, bool head, bool fuse) {
       projection(p, w[11], p->a, p->routing, n);
       topk<<<n, 32, 0, st>>>(p->routing, p->ids, p->prob, c.experts, c.used);
     }
-    if (fuse && p->native_pairs) {
+    bool group = p->group_min && n >= p->group_min && fuse &&
+                 !p->native_pairs && w[8].threads != 64 && w[10].threads != 64;
+    if (group) {
+      grouped::schedule<<<1, 256, 0, st>>>(p->ids, n * 8, p->jobs);
+      grouped::run<12, true><<<dim3(768 / 4, n * 8), 128, 0, st>>>(
+          p->jobs, w[8], w[9], (const float4 *)p->a, p->gate);
+    } else if (fuse && p->native_pairs) {
       shnf::run<<<dim3(shnf::R / 4, shnf::K * n), 128, 0, st>>>(
           p->pairs[l], p->ids, (const float4 *)p->a, p->gate);
     } else if (fuse && c.experts && w[8].type && w[8].type == w[9].type) {
@@ -675,7 +705,15 @@ static void forward(Engine *p, int n, bool head, bool fuse) {
       int items = n * c.f * c.used;
       swiglu<<<(items + 255) / 256, 256, 0, st>>>(p->gate, p->up, items);
     }
-    projection(p, w[10], p->gate, p->z, n, true);
+    if (group) {
+      if (w[10].type == 12)
+        grouped::run<12, false><<<dim3(2048 / 4, n * 8), 128, 0, st>>>(
+            p->jobs, w[10], {}, (const float4 *)p->gate, p->z);
+      else
+        grouped::run<14, false><<<dim3(2048 / 4, n * 8), 128, 0, st>>>(
+            p->jobs, w[10], {}, (const float4 *)p->gate, p->z);
+    } else
+      projection(p, w[10], p->gate, p->z, n, true);
     p->ids = saved_ids;
     residual<<<dim3((c.d + 255) / 256, n), 256, 0, st>>>(
         p->x, p->z, c.experts ? p->prob : nullptr, c.d, c.used);
@@ -836,4 +874,57 @@ extern "C" int wf_q_routes(Engine *p, const int *ids, int n, int pos, int *out,
                    hipMemcpyDeviceToHost) == hipSuccess
              ? 0
              : -3;
+}
+
+extern "C" int wf_q_grouped(Engine *p, int minimum) {
+  if (!p || p->next || p->replay || p->native_pairs || minimum < 0 ||
+      minimum == 1 || minimum > BATCH)
+    return -1;
+  if (!minimum) {
+    p->group_min = 0;
+    return 0;
+  }
+  auto c = p->c;
+  if (c.d != 2048 || c.f != 768 || c.used != 8 || c.experts != 128)
+    return -2;
+  int eligible = 0;
+  for (int l = 0; l < c.layers; l++) {
+    auto w = p->t.data() + 3 + l * PER;
+    if (w[8].type != 12 || w[9].type != 12 ||
+        (w[10].type != 12 && w[10].type != 14))
+      return -3;
+    eligible += w[8].threads != 64 && w[10].threads != 64;
+  }
+  if (!eligible)
+    return -4;
+  if (!p->jobs)
+    p->jobs = (grouped::Plan *)p->reserve(sizeof(grouped::Plan));
+  if (!p->jobs)
+    return -5;
+  p->group_min = minimum;
+  return eligible;
+}
+
+// Approximate lane: FP16 packed operands. Never enable implicitly.
+extern "C" int wf_q_wmma(Engine *p, int enable) {
+  if (!p || p->next || p->replay || (enable != 0 && enable != 1))
+    return -1;
+  if (enable) {
+    if (p->c.d != 4096 || p->c.experts || p->c.layers != 36 || p->c.f != 12288)
+      return -2;
+    size_t bytes = 0;
+    for (int l = 0; l < p->c.layers; l++)
+      for (int i : {1, 2, 3, 6, 8, 9, 10}) {
+        Tensor w = p->t[3 + l * PER + i];
+        if (!v6wmma::eligible(w, 32))
+          return -3;
+        bytes = std::max(bytes, v6wmma::bytes(w, 32, w.rows == 1024 ? 4 : 1));
+      }
+    if (!p->wmma_buf)
+      p->wmma_buf = p->reserve(bytes);
+    if (!p->wmma_buf)
+      return -4;
+  }
+  p->wmma = enable;
+  return 0;
 }

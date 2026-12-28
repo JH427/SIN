@@ -68,7 +68,7 @@ qwen-demo: all
 qwen-bench: all
 	mkdir -p build
 	.venv/bin/python -m qwen.bench "$(QWEN)" "$(dir $(REFERENCE))" --out build/qwen-benchmark.json
-build/qwen.o: src/packed.hpp src/batch.hpp src/paired.hpp
+build/qwen.o: src/packed.hpp src/batch.hpp src/paired.hpp src/grouped.hpp src/v6wmma.hpp
 
 # Opt-in checks. Keep recorded measurements immutable; use build/ for reruns.
 .PHONY: phase3-test
@@ -105,3 +105,34 @@ check-hybrid:
 	python3 -B -m hybrid.test_delta --hip
 race: gpu phase4-scheduler
 	.venv/bin/python -m experimental.race "$(DENSE)" "$(CODER)" --draft "$(QWEN)" --source experimental/table.inc
+
+# Phase VI research targets. No compiler downloads or implicit model search.
+.PHONY: hybrid-cpu hybrid-hip hybrid-test hybrid-compare phase6-test
+build/hybrid/decoder.so: hybrid/backbone.cpp hybrid/transition.cpp
+	mkdir -p build/hybrid
+	g++ -O3 -fopenmp -march=znver5 -std=c++17 -fPIC -shared $^ -o $@
+build/hybrid/device.so: hybrid/delta.hip hybrid/project.hip
+	mkdir -p build/hybrid
+	hipcc -O3 --offload-arch=gfx1151 -fPIC -shared $^ -o $@
+hybrid-cpu: build/hybrid/decoder.so
+hybrid-hip: hybrid-cpu build/hybrid/device.so
+build/v6journal/test: hybrid/test_journal.cpp hybrid/journal.hpp hybrid/mtp.hpp
+	mkdir -p build/v6journal
+	g++ -std=c++17 -O3 -ffp-contract=off -Wall -Wextra -Werror $< -o $@
+build/v6hybrid/backbone.so: hybrid/backbone.cpp
+	mkdir -p build/v6hybrid
+	g++ -std=c++17 -O3 -fPIC -shared $< -o $@
+hybrid-test: build/v6hybrid/backbone.so build/v6journal/test
+	python3 -B -m hybrid.test_backbone
+	build/v6journal/test
+hybrid-compare: hybrid-hip
+	.venv/bin/python -B -m hybrid.test_transition
+	test -f "$(HYBRID)"
+	.venv/bin/python -m hybrid.compare "$(HYBRID)" --hip --mtp
+	.venv/bin/python -m hybrid.verify "$(HYBRID)" --hip
+build/v6dense/v6wmma: src/v6wmma.hip src/v6wmma.hpp src/qwen.hip src/batch.hpp src/packed.hpp src/grouped.hpp src/paired.hpp
+	mkdir -p build/v6dense
+	hipcc -std=c++20 -O3 -march=native --offload-arch=gfx1151 $< -o $@
+phase6-test: gpu hybrid-test
+	.venv/bin/python -m experimental.grouped "$(CODER)"
+	.venv/bin/python -m experimental.dense_calls "$(DENSE)"

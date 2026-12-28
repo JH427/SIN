@@ -1,0 +1,445 @@
+{
+  "prompt": "Explain how a compiler can optimize a loop that multiplies two matrices. Consider memory access patterns, register pressure, and the effect of different tile sizes on cache reuse. Give a short example in C.",
+  "results": [
+    {
+      "M": 32,
+      "N": 4096,
+      "K": 4096,
+      "reference_l2": 328.972756045,
+      "arch": "gfx1151",
+      "pack_us": 6.88,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 322.306,
+          "matrix_us": 322.306,
+          "relative_l2": 2.15335748e-07,
+          "max_abs": 2.38418579e-06
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 398.7,
+          "matrix_us": 398.7,
+          "relative_l2": 1.61457555e-07,
+          "max_abs": 1.90734863e-06
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 80.877,
+          "matrix_us": 76.436,
+          "relative_l2": 0.000264192495,
+          "max_abs": 0.00217628479
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 2359296,
+          "inclusive_us": 138.954,
+          "matrix_us": 134.034,
+          "relative_l2": 0.000263888564,
+          "max_abs": 0.00206851959
+        },
+        {
+          "name": "fused2_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 53.278,
+          "matrix_us": 48.838,
+          "relative_l2": 0.000264192495,
+          "max_abs": 0.00217628479
+        },
+        {
+          "name": "fused2_s4",
+          "scratch_bytes": 2359296,
+          "inclusive_us": 91.436,
+          "matrix_us": 86.716,
+          "relative_l2": 0.000263888564,
+          "max_abs": 0.00206851959
+        }
+      ],
+      "tensor": "blk.0.attn_output.weight",
+      "inputs": "synthetic uniform [-1,1], Python Random(34)",
+      "control": "packed32",
+      "candidate": "fused2_s1",
+      "inclusive_speedup": 6.04951387064079
+    },
+    {
+      "M": 16,
+      "N": 4096,
+      "K": 4096,
+      "reference_l2": 232.976809663,
+      "arch": "gfx1151",
+      "pack_us": 19.679,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 139.754,
+          "matrix_us": 139.754,
+          "relative_l2": 2.14177231e-07,
+          "max_abs": 1.43051147e-06
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 190.353,
+          "matrix_us": 190.353,
+          "relative_l2": 1.61131346e-07,
+          "max_abs": 1.90734863e-06
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 131072,
+          "inclusive_us": 47.159,
+          "matrix_us": 45.638,
+          "relative_l2": 0.000264403243,
+          "max_abs": 0.00217628479
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 1179648,
+          "inclusive_us": 72.957,
+          "matrix_us": 69.757,
+          "relative_l2": 0.000264068949,
+          "max_abs": 0.00206851959
+        }
+      ],
+      "tensor": "blk.0.attn_output.weight",
+      "inputs": "synthetic uniform [-1,1], Python Random(34)",
+      "control": "packed32",
+      "candidate": "fused1_s1",
+      "inclusive_speedup": 2.9634640259547487
+    },
+    {
+      "M": 32,
+      "N": 12288,
+      "K": 4096,
+      "reference_l2": 586.979660783,
+      "arch": "gfx1151",
+      "pack_us": 6.84,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 1219.868,
+          "matrix_us": 1219.868,
+          "relative_l2": 2.14130532e-07,
+          "max_abs": 1.23679638e-06
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 1252.354,
+          "matrix_us": 1252.354,
+          "relative_l2": 1.61573629e-07,
+          "max_abs": 1.43051147e-06
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 624.137,
+          "matrix_us": 531.821,
+          "relative_l2": 0.000264563194,
+          "max_abs": 0.00200796127
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 6553600,
+          "inclusive_us": 644.056,
+          "matrix_us": 640.898,
+          "relative_l2": 0.000264227172,
+          "max_abs": 0.00203537941
+        },
+        {
+          "name": "fused2_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 264.951,
+          "matrix_us": 259.991,
+          "relative_l2": 0.000264563194,
+          "max_abs": 0.00200796127
+        },
+        {
+          "name": "fused2_s4",
+          "scratch_bytes": 6553600,
+          "inclusive_us": 401.027,
+          "matrix_us": 415.105,
+          "relative_l2": 0.000264227172,
+          "max_abs": 0.00203537941
+        }
+      ],
+      "tensor": "blk.0.ffn_gate.weight",
+      "inputs": "synthetic uniform [-1,1], Python Random(34)",
+      "control": "packed32",
+      "candidate": "fused2_s1",
+      "inclusive_speedup": 4.604126800804677
+    },
+    {
+      "M": 16,
+      "N": 12288,
+      "K": 4096,
+      "reference_l2": 413.356210469,
+      "arch": "gfx1151",
+      "pack_us": 5.88,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 517.493,
+          "matrix_us": 517.493,
+          "relative_l2": 2.15543364e-07,
+          "max_abs": 1.23679638e-06
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 654.652,
+          "matrix_us": 654.652,
+          "relative_l2": 1.62214913e-07,
+          "max_abs": 1.43051147e-06
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 131072,
+          "inclusive_us": 268.388,
+          "matrix_us": 246.63,
+          "relative_l2": 0.000265653849,
+          "max_abs": 0.00126503408
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 3276800,
+          "inclusive_us": 430.903,
+          "matrix_us": 359.505,
+          "relative_l2": 0.000265328101,
+          "max_abs": 0.00126245618
+        }
+      ],
+      "tensor": "blk.0.ffn_gate.weight",
+      "inputs": "synthetic uniform [-1,1], Python Random(34)",
+      "control": "packed32",
+      "candidate": "fused1_s1",
+      "inclusive_speedup": 1.9281525254482321
+    },
+    {
+      "M": 32,
+      "N": 12288,
+      "K": 4096,
+      "reference_l2": 554.686970674,
+      "arch": "gfx1151",
+      "pack_us": 6.84,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 1232.427,
+          "matrix_us": 1232.427,
+          "relative_l2": 2.14368805e-07,
+          "max_abs": 1.1920929e-06
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 1258.114,
+          "matrix_us": 1258.114,
+          "relative_l2": 1.61035527e-07,
+          "max_abs": 7.15255737e-07
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 623.017,
+          "matrix_us": 541.581,
+          "relative_l2": 0.000264822256,
+          "max_abs": 0.00121384859
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 6553600,
+          "inclusive_us": 655.577,
+          "matrix_us": 641.737,
+          "relative_l2": 0.000264526158,
+          "max_abs": 0.00122267008
+        },
+        {
+          "name": "fused2_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 256.591,
+          "matrix_us": 262.951,
+          "relative_l2": 0.000264822256,
+          "max_abs": 0.00121384859
+        },
+        {
+          "name": "fused2_s4",
+          "scratch_bytes": 6553600,
+          "inclusive_us": 423.425,
+          "matrix_us": 417.025,
+          "relative_l2": 0.000264526158,
+          "max_abs": 0.00122267008
+        }
+      ],
+      "tensor": "blk.0.ffn_up.weight",
+      "inputs": "synthetic uniform [-1,1], Python Random(34)",
+      "control": "packed32",
+      "candidate": "fused2_s1",
+      "inclusive_speedup": 4.803079609183486
+    },
+    {
+      "M": 16,
+      "N": 12288,
+      "K": 4096,
+      "reference_l2": 392.119537174,
+      "arch": "gfx1151",
+      "pack_us": 5.96,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 537.698,
+          "matrix_us": 537.698,
+          "relative_l2": 2.14429924e-07,
+          "max_abs": 1.1920929e-06
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 626.694,
+          "matrix_us": 626.694,
+          "relative_l2": 1.61287863e-07,
+          "max_abs": 7.15255737e-07
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 131072,
+          "inclusive_us": 265.629,
+          "matrix_us": 261.669,
+          "relative_l2": 0.000264102048,
+          "max_abs": 0.00109928846
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 3276800,
+          "inclusive_us": 436.703,
+          "matrix_us": 352.868,
+          "relative_l2": 0.000263793591,
+          "max_abs": 0.0010933876
+        }
+      ],
+      "tensor": "blk.0.ffn_up.weight",
+      "inputs": "synthetic uniform [-1,1], Python Random(34)",
+      "control": "packed32",
+      "candidate": "fused1_s1",
+      "inclusive_speedup": 2.0242443407911033
+    },
+    {
+      "M": 32,
+      "N": 4096,
+      "K": 12288,
+      "reference_l2": 612.000575047,
+      "arch": "gfx1151",
+      "pack_us": 10.76,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 1410.23,
+          "matrix_us": 1410.23,
+          "relative_l2": 3.58925873e-07,
+          "max_abs": 5.7220459e-06
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 1553.19,
+          "matrix_us": 1553.19,
+          "relative_l2": 2.60042155e-07,
+          "max_abs": 3.81469727e-06
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 786432,
+          "inclusive_us": 212.913,
+          "matrix_us": 205.073,
+          "relative_l2": 0.000265794036,
+          "max_abs": 0.00421142578
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 2883584,
+          "inclusive_us": 368.668,
+          "matrix_us": 353.348,
+          "relative_l2": 0.00026315949,
+          "max_abs": 0.00395393372
+        },
+        {
+          "name": "fused2_s1",
+          "scratch_bytes": 786432,
+          "inclusive_us": 172.514,
+          "matrix_us": 140.715,
+          "relative_l2": 0.000265794036,
+          "max_abs": 0.00421142578
+        },
+        {
+          "name": "fused2_s4",
+          "scratch_bytes": 2883584,
+          "inclusive_us": 255.872,
+          "matrix_us": 244.071,
+          "relative_l2": 0.00026315949,
+          "max_abs": 0.00395393372
+        }
+      ],
+      "tensor": "blk.0.ffn_down.weight",
+      "inputs": "synthetic uniform [-1,1], Python Random(34)",
+      "control": "packed32",
+      "candidate": "fused2_s1",
+      "inclusive_speedup": 8.174582932399689
+    },
+    {
+      "M": 16,
+      "N": 4096,
+      "K": 12288,
+      "reference_l2": 434.660178867,
+      "arch": "gfx1151",
+      "pack_us": 7.24,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 616.22,
+          "matrix_us": 616.22,
+          "relative_l2": 3.56683329e-07,
+          "max_abs": 5.7220459e-06
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 760.096,
+          "matrix_us": 760.096,
+          "relative_l2": 2.57977718e-07,
+          "max_abs": 3.33786011e-06
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 393216,
+          "inclusive_us": 138.596,
+          "matrix_us": 116.476,
+          "relative_l2": 0.000264722316,
+          "max_abs": 0.00421142578
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 1441792,
+          "inclusive_us": 213.113,
+          "matrix_us": 205.713,
+          "relative_l2": 0.000262021965,
+          "max_abs": 0.00395393372
+        }
+      ],
+      "tensor": "blk.0.ffn_down.weight",
+      "inputs": "synthetic uniform [-1,1], Python Random(34)",
+      "control": "packed32",
+      "candidate": "fused1_s1",
+      "inclusive_speedup": 4.4461600623394615
+    }
+  ]
+}

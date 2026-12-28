@@ -1,6 +1,6 @@
 # Hybrid Qwen: structural plan and MTP verification (48–49)
 
-**Inspection only.** Neither the planner nor the branch verifier enables hybrid generation in SIN. They are independent of the inference loader, require no GPU and do not modify the model.
+**These tools inspect and verify only.** See the [Phase VI decoder](hybrid-decoder.md) for execution on 35B-A3B. Neither the planner nor the branch verifier enables hybrid generation in SIN. They are independent of the inference loader, require no GPU and do not modify the model.
 
 ```sh
 python3 -B -m hybrid.inspect_model "$MODEL"
@@ -25,4 +25,4 @@ Only little-endian, single-file GGUF v3 with the listed architecture families an
 
 `hybrid/mtp.hpp` accepts up to 32 topologically ordered candidate edges, a target argmax at each node (including the committed root), vocabulary size and one optional EOS ID (`-1` disables it). Every target must be scored in isolation from sibling state. Invalid parentage, duplicate siblings and out-of-range IDs reject the tree. Follow only matching children, then emit the target correction or bonus unless EOS ended the path. Restore **all** caches to `checkpoint`, discarding siblings; if the last emitted token did not match an edge, consume it on the next forward. A KV index rewind alone cannot restore [recurrent state](delta.md).
 
-This component tests the decision rule, not the provenance of supplied argmaxes. It does not implement NextN logits, sampling, branch scoring, checkpoint storage or throughput acceleration. Full execution still needs hybrid weight binding, gated attention with partial rotary embeddings, convolution and [delta](delta.md) integration, shared expert execution where applicable, and synchronized rollback across the target and predictor.
+This component tests the decision rule, not the provenance of supplied argmaxes. It does not implement NextN logits, sampling, branch scoring, checkpoint storage or throughput acceleration. Beyond this component, full execution requires hybrid weight binding, gated attention with partial rotary embeddings, convolution and [delta](delta.md) integration, shared expert execution where applicable, and synchronized rollback across the target and predictor.

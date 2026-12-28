@@ -1,5 +1,7 @@
 # SIN Experimental · Phase VI
 
+[**First integrated results · grouped MoE, WMMA and real NextN verification →**](phase6/README.md)
+
 [**Before Phase VI: five investigations, upstream comparisons and test priorities →**](research/README.md)
 
 **Can the engine predict when *not* to speculate?** And when several tokens hit the same expert, can we fetch those weights just once? These are the first two experiments. The [research map](RESEARCH.md) lays out the controls, prior work and promotion criteria for each path.

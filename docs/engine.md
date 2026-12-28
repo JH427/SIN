@@ -22,7 +22,7 @@ The Qwen controller is Python + ctypes; the native ABI lives in `runtime/lib/lib
 
 ## Correctness and limits
 
-One target call scores `[last token, draft…]`. A matching prefix is followed by a target correction, or a bonus if all proposals match. Only committed positions are visible on the next call. The CPU controls rollback, the GPU selects IDs. Test against ordinary SIN after any kernel or launch change; floating-point reductions may diverge even under greedy decoding. The 16,384-position ceiling is further restricted by the model. No prefix reuse across simultaneous slots, hybrid inference, native MTP logits, NPU backend or multimodal serving.
+One target call scores `[last token, draft…]`. A matching prefix is followed by a target correction, or a bonus if all proposals match. Only committed positions are visible on the next call. The CPU controls rollback, the GPU selects IDs. Test against ordinary SIN after any kernel or launch change; floating-point reductions may diverge even under greedy decoding. The 16,384-position ceiling is further restricted by the model. No prefix reuse across simultaneous slots, NPU backend or multimodal serving. Hybrid decoding and MTP run in a [separate research driver](hybrid-decoder.md), not this API.
 
 `/health`, `/v1/models`, `/v1/completions`, `/v1/chat/completions` are an API subset. Single active request (429 if busy); fixed chat formatting, greedy only. Tool names must be advertised; clients remain responsible for validating names, arguments and permissions. `./horizon` is an optional adapter for a separately installed Horizon Code. Set `HORIZON_CODE`, `SIN_MODEL`, `SIN_PORT`; `SIN_PREFIX_CACHE=1`, `SIN_ADAPTIVE=1`, `SIN_DRAFT` are optional. No production configuration is edited.
 

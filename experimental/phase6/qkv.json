@@ -1,0 +1,383 @@
+{
+  "prompt": "Explain how a compiler can optimize a loop that multiplies two matrices. Consider memory access patterns, register pressure, and the effect of different tile sizes on cache reuse. Give a short example in C.",
+  "results": [
+    {
+      "M": 32,
+      "N": 4096,
+      "K": 4096,
+      "reference_l2": 19.0782550174,
+      "arch": "gfx1151",
+      "pack_us": 7.0,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 311.908,
+          "matrix_us": 311.908,
+          "relative_l2": 9.81909151e-08,
+          "max_abs": 1.1920929e-07
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 418.983,
+          "matrix_us": 418.983,
+          "relative_l2": 7.78873381e-08,
+          "max_abs": 1.1920929e-07
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 81.117,
+          "matrix_us": 76.517,
+          "relative_l2": 0.000105611987,
+          "max_abs": 6.15715981e-05
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 2359296,
+          "inclusive_us": 146.235,
+          "matrix_us": 134.395,
+          "relative_l2": 0.000106211832,
+          "max_abs": 6.51776791e-05
+        },
+        {
+          "name": "fused2_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 52.678,
+          "matrix_us": 48.278,
+          "relative_l2": 0.000105611987,
+          "max_abs": 6.15715981e-05
+        },
+        {
+          "name": "fused2_s4",
+          "scratch_bytes": 2359296,
+          "inclusive_us": 89.956,
+          "matrix_us": 86.316,
+          "relative_l2": 0.000106211832,
+          "max_abs": 6.51776791e-05
+        }
+      ],
+      "tensor": "blk.0.attn_q.weight",
+      "inputs": "CPU token embedding + blk.0.attn_norm",
+      "control": "packed32",
+      "candidate": "fused2_s1",
+      "inclusive_speedup": 5.921029651847071
+    },
+    {
+      "M": 16,
+      "N": 4096,
+      "K": 4096,
+      "reference_l2": 13.3165939952,
+      "arch": "gfx1151",
+      "pack_us": 19.719,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 138.915,
+          "matrix_us": 138.915,
+          "relative_l2": 9.86909897e-08,
+          "max_abs": 1.1920929e-07
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 192.914,
+          "matrix_us": 192.914,
+          "relative_l2": 7.76355108e-08,
+          "max_abs": 1.1920929e-07
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 131072,
+          "inclusive_us": 47.559,
+          "matrix_us": 45.959,
+          "relative_l2": 0.000107232657,
+          "max_abs": 6.15715981e-05
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 1179648,
+          "inclusive_us": 73.718,
+          "matrix_us": 69.878,
+          "relative_l2": 0.000107670829,
+          "max_abs": 6.51776791e-05
+        }
+      ],
+      "tensor": "blk.0.attn_q.weight",
+      "inputs": "CPU token embedding + blk.0.attn_norm",
+      "control": "packed32",
+      "candidate": "fused1_s1",
+      "inclusive_speedup": 2.9208982526966505
+    },
+    {
+      "M": 32,
+      "N": 1024,
+      "K": 4096,
+      "reference_l2": 12.2731497418,
+      "arch": "gfx1151",
+      "pack_us": 6.84,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 78.558,
+          "matrix_us": 78.558,
+          "relative_l2": 9.08485589e-08,
+          "max_abs": 1.1920929e-07
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 96.197,
+          "matrix_us": 96.197,
+          "relative_l2": 7.39012026e-08,
+          "max_abs": 8.94069672e-08
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 33.039,
+          "matrix_us": 33.159,
+          "relative_l2": 9.32666056e-05,
+          "max_abs": 8.57710838e-05
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 786432,
+          "inclusive_us": 24.639,
+          "matrix_us": 20.759,
+          "relative_l2": 9.40616602e-05,
+          "max_abs": 7.84993172e-05
+        },
+        {
+          "name": "fused1_s16",
+          "scratch_bytes": 2359296,
+          "inclusive_us": 33.799,
+          "matrix_us": 29.799,
+          "relative_l2": 9.43040476e-05,
+          "max_abs": 7.71284103e-05
+        },
+        {
+          "name": "fused2_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 36.318,
+          "matrix_us": 35.999,
+          "relative_l2": 9.32666056e-05,
+          "max_abs": 8.57710838e-05
+        },
+        {
+          "name": "fused2_s4",
+          "scratch_bytes": 786432,
+          "inclusive_us": 22.839,
+          "matrix_us": 18.919,
+          "relative_l2": 9.40616602e-05,
+          "max_abs": 7.84993172e-05
+        },
+        {
+          "name": "fused2_s16",
+          "scratch_bytes": 2359296,
+          "inclusive_us": 33.159,
+          "matrix_us": 28.838,
+          "relative_l2": 9.43040476e-05,
+          "max_abs": 7.71284103e-05
+        }
+      ],
+      "tensor": "blk.0.attn_k.weight",
+      "inputs": "CPU token embedding + blk.0.attn_norm",
+      "control": "packed32",
+      "candidate": "fused2_s4",
+      "inclusive_speedup": 3.439642716406148
+    },
+    {
+      "M": 16,
+      "N": 1024,
+      "K": 4096,
+      "reference_l2": 8.63285501259,
+      "arch": "gfx1151",
+      "pack_us": 5.8,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 39.479,
+          "matrix_us": 39.479,
+          "relative_l2": 8.96066953e-08,
+          "max_abs": 1.1920929e-07
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 49.439,
+          "matrix_us": 49.439,
+          "relative_l2": 7.6198195e-08,
+          "max_abs": 5.96046448e-08
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 131072,
+          "inclusive_us": 30.319,
+          "matrix_us": 32.879,
+          "relative_l2": 9.46868336e-05,
+          "max_abs": 6.38067722e-05
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 393216,
+          "inclusive_us": 18.52,
+          "matrix_us": 16.44,
+          "relative_l2": 9.52634733e-05,
+          "max_abs": 6.74128532e-05
+        },
+        {
+          "name": "fused1_s16",
+          "scratch_bytes": 1179648,
+          "inclusive_us": 30.679,
+          "matrix_us": 27.839,
+          "relative_l2": 9.55431359e-05,
+          "max_abs": 6.84559345e-05
+        }
+      ],
+      "tensor": "blk.0.attn_k.weight",
+      "inputs": "CPU token embedding + blk.0.attn_norm",
+      "control": "packed32",
+      "candidate": "fused1_s4",
+      "inclusive_speedup": 2.131695464362851
+    },
+    {
+      "M": 32,
+      "N": 1024,
+      "K": 4096,
+      "reference_l2": 4.67307718458,
+      "arch": "gfx1151",
+      "pack_us": 24.999,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 78.477,
+          "matrix_us": 78.477,
+          "relative_l2": 1.478174e-07,
+          "max_abs": 2.98023224e-08
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 98.516,
+          "matrix_us": 98.516,
+          "relative_l2": 1.12285464e-07,
+          "max_abs": 1.49011612e-08
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 33.839,
+          "matrix_us": 33.958,
+          "relative_l2": 0.000184215768,
+          "max_abs": 2.81110406e-05
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 786432,
+          "inclusive_us": 26.08,
+          "matrix_us": 21.759,
+          "relative_l2": 0.000184275595,
+          "max_abs": 2.92211771e-05
+        },
+        {
+          "name": "fused1_s16",
+          "scratch_bytes": 2359296,
+          "inclusive_us": 35.519,
+          "matrix_us": 30.839,
+          "relative_l2": 0.000184319551,
+          "max_abs": 2.92658806e-05
+        },
+        {
+          "name": "fused2_s1",
+          "scratch_bytes": 262144,
+          "inclusive_us": 37.479,
+          "matrix_us": 37.119,
+          "relative_l2": 0.000184215768,
+          "max_abs": 2.81110406e-05
+        },
+        {
+          "name": "fused2_s4",
+          "scratch_bytes": 786432,
+          "inclusive_us": 23.279,
+          "matrix_us": 19.239,
+          "relative_l2": 0.000184275595,
+          "max_abs": 2.92211771e-05
+        },
+        {
+          "name": "fused2_s16",
+          "scratch_bytes": 2359296,
+          "inclusive_us": 33.159,
+          "matrix_us": 29.0,
+          "relative_l2": 0.000184319551,
+          "max_abs": 2.92658806e-05
+        }
+      ],
+      "tensor": "blk.0.attn_v.weight",
+      "inputs": "CPU token embedding + blk.0.attn_norm",
+      "control": "packed32",
+      "candidate": "fused2_s4",
+      "inclusive_speedup": 3.3711499634864044
+    },
+    {
+      "M": 16,
+      "N": 1024,
+      "K": 4096,
+      "reference_l2": 3.42098874305,
+      "arch": "gfx1151",
+      "pack_us": 5.76,
+      "variants": [
+        {
+          "name": "packed32",
+          "scratch_bytes": 0,
+          "inclusive_us": 39.28,
+          "matrix_us": 39.28,
+          "relative_l2": 1.46051364e-07,
+          "max_abs": 2.98023224e-08
+        },
+        {
+          "name": "packed64",
+          "scratch_bytes": 0,
+          "inclusive_us": 50.039,
+          "matrix_us": 50.039,
+          "relative_l2": 1.11272151e-07,
+          "max_abs": 1.49011612e-08
+        },
+        {
+          "name": "fused1_s1",
+          "scratch_bytes": 131072,
+          "inclusive_us": 30.519,
+          "matrix_us": 33.12,
+          "relative_l2": 0.000183292812,
+          "max_abs": 2.48029828e-05
+        },
+        {
+          "name": "fused1_s4",
+          "scratch_bytes": 393216,
+          "inclusive_us": 18.439,
+          "matrix_us": 16.4,
+          "relative_l2": 0.000183254777,
+          "max_abs": 2.49762088e-05
+        },
+        {
+          "name": "fused1_s16",
+          "scratch_bytes": 1179648,
+          "inclusive_us": 30.439,
+          "matrix_us": 27.36,
+          "relative_l2": 0.000183315521,
+          "max_abs": 2.50097364e-05
+        }
+      ],
+      "tensor": "blk.0.attn_v.weight",
+      "inputs": "CPU token embedding + blk.0.attn_norm",
+      "control": "packed32",
+      "candidate": "fused1_s4",
+      "inclusive_speedup": 2.1302673680785293
+    }
+  ]
+}

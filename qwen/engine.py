@@ -20,6 +20,8 @@ for name, ret, args in [
     ("open", P, [C.POINTER(Config), C.POINTER(Tensor), I]),
     ("verify", I, [P, C.POINTER(I), I, I, C.POINTER(I)]),
     ("pairs", I, [P, I]),
+    ("wmma", I, [P, I]),
+    ("grouped", I, [P, I]),
     ("rewind", I, [P, I]),
     ("batch", I, [P, C.POINTER(I), I, I, I, FP]),
     ("step", I, [P, I, I, FP]),
@@ -118,6 +120,7 @@ class Engine:
             self.mode in ("legacy", "packed", "fast", "graph", "unfused", "serial"),
             "unknown SIN_Q_MODE",
         )
+        self.group_min = 0
         self.cached_pairs = shnf_cache is not None
         require(
             not self.cached_pairs or self.mode == "fast",
@@ -215,7 +218,34 @@ class Engine:
             file=sys.stderr,
         )
 
+    def wmma(self, enabled=True):
+        require(
+            self.mode == "fast" and self.ascend is None,
+            "configure WMMA before drafting on fast path",
+        )
+        require(lib.wf_q_rewind(self.handle, 0) == 0, "failed to reset")
+        require(
+            lib.wf_q_wmma(self.handle, int(enabled)) == 0,
+            "WMMA requires Qwen3 8B Q4_1 projections",
+        )
+
+    def grouped(self, minimum=4):
+        require(
+            self.mode == "fast" and not self.cached_pairs and self.ascend is None,
+            "configure grouping before drafting, on split fast weights only",
+        )
+        require(minimum == 0 or 2 <= minimum <= 32, "minimum must be 0 or 2..32")
+        require(lib.wf_q_rewind(self.handle, 0) == 0, "failed to reset")
+        count = lib.wf_q_grouped(self.handle, minimum)
+        require(
+            count > 0 if minimum else count == 0,
+            f"grouping requires Coder 128x8 split weights and eligible wave32 profile ({count})",
+        )
+        self.group_min = minimum
+        return count
+
     def native_pairs(self, enabled=True):
+        require(not self.group_min, "disable grouping before SHNF")
         require(
             self.mode == "fast" and self.ascend is None and not self.cached_pairs,
             "configure SHNF before caching or drafting",
