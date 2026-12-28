@@ -151,7 +151,18 @@ __device__ float4 signed4(unsigned v, float d) {
 #ifdef SIN_FOUR
 #include "iq4.hpp"
 #endif
-template <int T> __device__ inline Eight strip(const u8 *row, int i) {
+template <int T>
+__device__ inline Eight strip(const u8 *row, int i, int cols = 0) {
+#ifdef SIN_PRISM
+  if constexpr (T == 209 || T == 210) {
+    auto base = T == 209 ? row + (i / 32) * 272 : row;
+    int j = T == 209 ? i % 32 : i;
+    float d = h(base + 2 * (j / 4));
+    uint2 q =
+        reinterpret_cast<const uint2 *>(base + (T == 209 ? 16 : cols / 16))[j];
+    return {signed4(q.x, d), signed4(q.y, d), 2 * i, 2 * i + 1};
+  }
+#endif
 #ifdef SIN_FOUR
   if constexpr (T == 23)
     return iqstrip(row, i);
@@ -202,11 +213,11 @@ __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
   auto u = Glu ? up.p + idx * up.stride : nullptr;
   x += (Expert && !Down ? b / 8 : b) * w.cols;
   float sum[N] = {}, other[N] = {};
-  if constexpr (T == 108 || T == 8 || T == 12 || T == 13 || T == 14 ||
-                T == 23) {
+  if constexpr (T == 209 || T == 210 || T == 108 || T == 8 || T == 12 ||
+                T == 13 || T == 14 || T == 23) {
     auto a = (const float4 *)x;
     for (int j = lane; j < w.cols / 8; j += 32) {
-      auto v = strip<T>(p, j);
+      auto v = strip<T>(p, j, w.cols);
       Eight t{};
       if constexpr (Glu)
         t = strip<T>(u, j);
@@ -282,11 +293,24 @@ void dense_tile(W w, const float *x, float *y, int n, W up = {}) {
   }
 #undef TILE
 }
+#ifdef SIN_PRISM
+#include "../experimental/forge/prism.hpp"
+#endif
 #if defined(SIN_MATRIX64) || defined(SIN_EXPERT16)
 #include "bulk_matrix.hpp"
 #endif
 template <int T, bool Glu = false>
 static void dense(W w, const float *x, float *y, int n, W up = {}) {
+#ifdef SIN_PRISM
+  if constexpr (T == 8 && !Glu) {
+    if (w.kind == 208)
+      return prism(w, x, y, n);
+    if (w.kind == 209)
+      return dense<209>(w, x, y, n);
+    if (w.kind == 210)
+      return dense<210>(w, x, y, n);
+  }
+#endif
 #ifdef SIN_BULK
 #ifdef SIN_MATRIX64
   if constexpr (T == 8 || T == 12 || T == 13 || T == 14) {
@@ -317,9 +341,9 @@ static void dense(W w, const float *x, float *y, int n, W up = {}) {
       }
     }
 #else
-    if constexpr (T == 8 && !Glu) {
+    if constexpr ((T == 8 || T == 209 || T == 210) && !Glu) {
       if (w.rows % 4 == 0) {
-        shared_outputs<8, 8, false, 4>
+        shared_outputs<T, 8, false, 4>
             <<<dim3((w.rows + 15) / 16, groups * 2), 128>>>(
                 w, up, (const float4 *)x, y);
         shared = true;
@@ -744,6 +768,13 @@ template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
   }
   m->o[b * Inner + h * 256 + j] = a * sig(q[256 + j]);
 }
+#if defined(SIN_QSA) && defined(SIN_QUAD) && !defined(SIN_FAN_CONTROL)
+#include "fan.hpp"
+#ifndef SIN_FAN_HEADS
+#define SIN_FAN_HEADS 4
+#endif
+extern "C" int pipeline_fan_heads() { return SIN_FAN_HEADS; }
+#endif
 #ifdef SIN_QSA
 static void attention(Memory *m, const Layer &l, int pos, int n, int idx,
                       const int (*groups)[513] = nullptr) {
@@ -759,6 +790,11 @@ static void attention(Memory *m, const Layer &l, int pos, int n, int idx) {
   else if (pos + n <= 1024)
     attend<1024><<<dim3(Heads, n), 256>>>(m, idx, pos);
 #ifdef SIN_QSA
+#if defined(SIN_QUAD) && !defined(SIN_FAN_CONTROL)
+  else if (groups && n >= 32)
+    paired_attention<SIN_FAN_HEADS>
+        <<<dim3(Heads / SIN_FAN_HEADS, n), 256>>>(m, idx, pos, groups);
+#endif
   else if (groups)
     attend<2051, true><<<dim3(Heads, n), 256>>>(m, idx, pos, groups);
 #endif

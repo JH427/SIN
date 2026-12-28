@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4 · sparse attention head sharing</title>
+<desc id="desc">Elapsed milliseconds per 128-token target window. Compare Quad's original attention with four query heads per block.</desc>
+<rect width="920" height="420" rx="16" fill="#10141d"/>
+<g font-family="system-ui,sans-serif" font-size="15" fill="#f3f5fc">
+<text x="25" y="37" font-size="22" font-weight="bold">Qwen4 · 128-token target windows</text>
+<text x="552" y="36" fill="#adc3df">■ Original Quad</text><text x="718" y="36" fill="#50e4bd">■ Shared K/V</text>
+<text x="25" y="68" fill="#c3cee2">Radeon 8060S · milliseconds, lower is better · same starting state and selected positions</text>
+<text x="25" y="111">2,048 prior</text><text x="25" y="131" fill="#c3cee2">tokens</text>
+<rect x="147" y="96" width="512.99" height="17" rx="3" fill="#adc3df"/><text x="669.99" y="110" fill="#adc3df">380.0 ms</text>
+<rect x="147" y="120" width="466.28" height="17" rx="3" fill="#50e4bd"/><text x="623.28" y="134" fill="#50e4bd">345.4 ms</text>
+<text x="890" text-anchor="end" y="122" font-size="19" fill="#50e4bd">−9.28%</text>
+<text x="25" y="184">4,096 prior</text><text x="25" y="204" fill="#c3cee2">tokens</text>
+<rect x="147" y="169" width="526.51" height="17" rx="3" fill="#adc3df"/><text x="683.51" y="183" fill="#adc3df">390.0 ms</text>
+<rect x="147" y="193" width="470.79" height="17" rx="3" fill="#50e4bd"/><text x="627.79" y="207" fill="#50e4bd">348.7 ms</text>
+<text x="890" text-anchor="end" y="195" font-size="19" fill="#50e4bd">−10.80%</text>
+<text x="25" y="257">8,064 prior</text><text x="25" y="277" fill="#c3cee2">tokens</text>
+<rect x="147" y="242" width="543.25" height="17" rx="3" fill="#adc3df"/><text x="700.25" y="256" fill="#adc3df">402.4 ms</text>
+<rect x="147" y="266" width="482.15" height="17" rx="3" fill="#50e4bd"/><text x="639.15" y="280" fill="#50e4bd">357.1 ms</text>
+<text x="890" text-anchor="end" y="268" font-size="19" fill="#50e4bd">−11.13%</text>
+<text x="25" y="330">16,256 prior</text><text x="25" y="350" fill="#c3cee2">tokens</text>
+<rect x="147" y="315" width="541.73" height="17" rx="3" fill="#adc3df"/><text x="698.73" y="329" fill="#adc3df">401.3 ms</text>
+<rect x="147" y="339" width="480.84" height="17" rx="3" fill="#50e4bd"/><text x="637.84" y="353" fill="#50e4bd">356.2 ms</text>
+<text x="890" text-anchor="end" y="341" font-size="19" fill="#50e4bd">−11.16%</text>
+<text x="25" y="394" fill="#c3cee2">Six orders · median target time and median paired reduction · excludes history construction and restore</text></g></svg>

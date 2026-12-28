@@ -15,8 +15,8 @@ __global__ void shared_outputs(W w, W up, const float4 *x, float *y) {
     Eight strips[Streams];
 #pragma unroll
     for (int r = 0; r < Streams; r++)
-      strips[r] =
-          strip<T>((r >= R ? up.p : w.p) + size_t(row + r % R) * w.stride, j);
+      strips[r] = strip<T>(
+          (r >= R ? up.p : w.p) + size_t(row + r % R) * w.stride, j, w.cols);
 #pragma unroll
     for (int b = 0; b < N; b++) {
       auto l = x[b * w.cols / 4 + strips[0].i],

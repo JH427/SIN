@@ -89,3 +89,7 @@ Four residual streams carry 8,192 features. The [mixers](../hybrid/hc4.hpp) norm
 [Native NextN](../hybrid/four.hip) pairs the normalized successor embedding with each of the four normalized target residual streams. Provisional predictor states are overwritten on commit. The verifier scores the entire target vocabulary, rolls back recurrent banks and overwrites rejected lexical history. The default 32-column PLE ring protects all nine preceding positions during a 16-row tile. Two controls are `--tile 1` and omitting `--mtp`. All modes are greedy; a confidence threshold or vocabulary limit changes proposals, never the target.
 
 [Evidence, timing definitions and known divergences](../experimental/stock/README.md). For architecture semantics see the [Qwen4 reference](https://huggingface.co/Qwen/Qwen4-35B-A3B) and [llama.cpp's GGUF conventions](https://github.com/ggml-org/llama.cpp/blob/fd36a77cf9f29abaabf0ab43dbd0667110077e15/src/models/qwen4exp.cpp).
+
+### Sharing selected keys and values (development branch)
+
+After `make quad`, try `./sin chat MODEL --ctx 16384 --tile 128 --quad --prefix-cache --staged-load`. When a prompt tile has at least 32 rows and reaches QSA selection, each block handles four query heads that use the same key/value head. Softmax and the output gate remain per query. Decode and speculative verification retain their original small-batch kernels. This does not change the selected positions, context limit or model format. [Measurement method and results](../experimental/forge/fan_results/README.md).
