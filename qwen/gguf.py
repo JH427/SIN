@@ -9,6 +9,8 @@ import struct
 
 import regex
 
+from . import require
+
 
 class Config(C.Structure):
     _fields_ = [
@@ -27,11 +29,6 @@ class Tensor(C.Structure):
 
 
 BLOCKS = {0: (1, 4), 2: (32, 18), 3: (32, 20), 12: (256, 144), 14: (256, 210)}
-
-
-def require(ok, message):
-    if not ok:
-        raise ValueError(message)
 
 
 class GGUF:

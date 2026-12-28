@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="426" viewBox="0 0 1080 426" role="img" aria-labelledby="title desc">
+<title id="title">Qwen3  /  Median generation time</title><desc id="desc">0–1,000 ms  •  One prose prompt  •  32 outputs  •  Includes prefill  •  Two measured rounds ms  ·  lower is better</desc>
+<rect width="1080" height="426" fill="#0b0c0e"/>
+<g font-family="DejaVu Sans, sans-serif">
+<rect x="0" y="0" width="9" height="82" fill="#ff713d"/>
+<text x="32" y="51" font-size="29" font-weight="700" fill="#fff3d7" text-anchor="start">Qwen3  /  Median generation time</text>
+<text x="1046" y="50" font-size="21" font-weight="700" fill="#ff713d" text-anchor="end">ms  ·  lower is better</text>
+<rect x="32" y="82" width="1016" height="1" fill="#373a40"/>
+<text x="248" y="121" font-size="22" font-weight="700" fill="#fff3d7" text-anchor="start">8B dense</text>
+<text x="653" y="121" font-size="22" font-weight="700" fill="#fff3d7" text-anchor="start">Coder 30B-A3B</text>
+<text x="32" y="165" font-size="21" font-weight="400" fill="#fff3d7" text-anchor="start">Ordinary</text>
+<rect x="248" y="148" width="309" height="17" fill="#282b30"/>
+<rect x="248" y="148" width="272.23" height="17" fill="#92c8da"/>
+<text x="634" y="165" font-size="21" font-weight="700" fill="#92c8da" text-anchor="end">881</text>
+<rect x="653" y="148" width="309" height="17" fill="#282b30"/>
+<rect x="653" y="148" width="145.85" height="17" fill="#92c8da"/>
+<text x="1039" y="165" font-size="21" font-weight="700" fill="#92c8da" text-anchor="end">472</text>
+<text x="32" y="219" font-size="21" font-weight="400" fill="#fff3d7" text-anchor="start">Fixed draft</text>
+<rect x="248" y="202" width="309" height="17" fill="#282b30"/>
+<rect x="248" y="202" width="154.81" height="17" fill="#ff713d"/>
+<text x="634" y="219" font-size="21" font-weight="700" fill="#ff713d" text-anchor="end">501</text>
+<rect x="653" y="202" width="309" height="17" fill="#282b30"/>
+<rect x="653" y="202" width="179.84" height="17" fill="#ff713d"/>
+<text x="1039" y="219" font-size="21" font-weight="700" fill="#ff713d" text-anchor="end">582</text>
+<text x="32" y="273" font-size="21" font-weight="400" fill="#fff3d7" text-anchor="start">Adaptive</text>
+<rect x="248" y="256" width="309" height="17" fill="#282b30"/>
+<rect x="248" y="256" width="177.68" height="17" fill="#ffb688"/>
+<text x="634" y="273" font-size="21" font-weight="700" fill="#ffb688" text-anchor="end">575</text>
+<rect x="653" y="256" width="309" height="17" fill="#282b30"/>
+<rect x="653" y="256" width="152.65" height="17" fill="#ffb688"/>
+<text x="1039" y="273" font-size="21" font-weight="700" fill="#ffb688" text-anchor="end">494</text>
+<text x="32" y="327" font-size="21" font-weight="400" fill="#fff3d7" text-anchor="start">Predictive</text>
+<rect x="248" y="310" width="309" height="17" fill="#282b30"/>
+<rect x="248" y="310" width="172.42" height="17" fill="#ffb688"/>
+<text x="634" y="327" font-size="21" font-weight="700" fill="#ffb688" text-anchor="end">558</text>
+<rect x="653" y="310" width="309" height="17" fill="#282b30"/>
+<rect x="653" y="310" width="145.85" height="17" fill="#ffb688"/>
+<text x="1039" y="327" font-size="21" font-weight="700" fill="#ffb688" text-anchor="end">472</text>
+<rect x="32" y="362" width="1016" height="1" fill="#373a40"/>
+<text x="32" y="402" font-size="19" font-weight="400" fill="#c2c6cb" text-anchor="start">0–1,000 ms  •  One prose prompt  •  32 outputs  •  Includes prefill  •  Two measured rounds</text>
+</g>
+</svg>

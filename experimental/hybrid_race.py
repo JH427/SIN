@@ -17,12 +17,24 @@ def run(args):
     with open(args.model, "rb") as f:
         bpe = BPE(directory(f, tokenizer=True)[0])
     with Pipeline(args.model, LIB) as e:
+        e.draft_vocab = args.draft_vocab
         for name, text in PROMPTS.items():
             ids = bpe.encode(text)
             samples = {"serial": [], "mtp": []}
+            for width in args.extra:
+                samples[f"mtp{width}"] = []
             for turn in range(args.rounds + 1):
-                for mode in list(samples)[:: 1 if turn % 2 == 0 else -1]:
-                    r = e.generate(ids, args.tokens, bpe.end, mode)
+                order = list(samples)
+                offset = turn % len(order)
+                for mode in order[offset:] + order[:offset]:
+                    r = e.generate(
+                        ids,
+                        args.tokens,
+                        bpe.end,
+                        mode[:3] if mode.startswith("mtp") else mode,
+                        width=int(mode[3:] or 1) if mode.startswith("mtp") else 1,
+                        tile=args.tile,
+                    )
                     if turn == 0 and mode == "serial":
                         oracle = r["ids"]
                     r.update(
@@ -60,6 +72,9 @@ if __name__ == "__main__":
     p.add_argument("model")
     p.add_argument("--rounds", type=int, default=5)
     p.add_argument("--tokens", type=int, default=64)
+    p.add_argument("--extra", type=int, nargs="+", choices=(2, 3, 4, 5), default=[])
+    p.add_argument("--tile", type=int, choices=(1, 2, 3, 4, 8, 16), default=2)
+    p.add_argument("--draft-vocab", type=int, default=248320)
     args = p.parse_args()
     require(args.rounds > 0, "need timed trials")
     run(args)

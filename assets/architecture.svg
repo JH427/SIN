@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="502" viewBox="0 0 1080 502" role="img" aria-labelledby="title desc">
+<title id="title">Qwen3  /  One greedy decode step</title><desc id="desc">Python controls decoding. Optional Blood and FTLC workers or a draft model propose tokens. The HIP target decides what to emit.</desc>
+<rect width="1080" height="502" fill="#0b0c0e"/>
+<g font-family="DejaVu Sans, sans-serif">
+<rect x="0" y="0" width="9" height="82" fill="#ff713d"/>
+<text x="32" y="51" font-size="29" font-weight="700" fill="#fff3d7" text-anchor="start">Qwen3  /  One greedy decode step</text>
+<text x="1046" y="50" font-size="21" font-weight="700" fill="#ff713d" text-anchor="end">Strix Halo  ·  shared memory</text>
+<rect x="32" y="83" width="1016" height="94" fill="#191b20"/>
+<rect x="32" y="83" width="5" height="94" fill="#fff3d7"/>
+<text x="53" y="119" font-size="23" font-weight="700" fill="#fff3d7" text-anchor="start">01    Python controller   /   Zen 5</text>
+<text x="53" y="155" font-size="20" font-weight="400" fill="#fff3d7" text-anchor="start">Tokenize the prompt, track committed IDs and choose a proposal path or skip drafting.</text>
+<path d="M189 182v26m-7-7 7 7 7-7" fill="none" stroke="#c2c6cb" stroke-width="3"/>
+<path d="M189 316v26m-7-7 7 7 7-7" fill="none" stroke="#c2c6cb" stroke-width="3"/>
+<path d="M540 182v26m-7-7 7 7 7-7" fill="none" stroke="#c2c6cb" stroke-width="3"/>
+<path d="M540 316v26m-7-7 7 7 7-7" fill="none" stroke="#c2c6cb" stroke-width="3"/>
+<path d="M891 182v26m-7-7 7 7 7-7" fill="none" stroke="#c2c6cb" stroke-width="3"/>
+<path d="M891 316v26m-7-7 7 7 7-7" fill="none" stroke="#c2c6cb" stroke-width="3"/>
+<rect x="32" y="216" width="321" height="94" fill="#191b20"/>
+<rect x="32" y="216" width="5" height="94" fill="#ffb688"/>
+<text x="53" y="252" font-size="23" font-weight="700" fill="#ffb688" text-anchor="start">History lookup</text>
+<text x="53" y="288" font-size="20" font-weight="400" fill="#fff3d7" text-anchor="start">Blood → FTLC worker</text>
+<rect x="379" y="216" width="322" height="94" fill="#191b20"/>
+<rect x="379" y="216" width="5" height="94" fill="#ffb688"/>
+<text x="400" y="252" font-size="23" font-weight="700" fill="#ffb688" text-anchor="start">Source lookup</text>
+<text x="400" y="288" font-size="20" font-weight="400" fill="#fff3d7" text-anchor="start">Explicit files only</text>
+<rect x="727" y="216" width="321" height="94" fill="#191b20"/>
+<rect x="727" y="216" width="5" height="94" fill="#ffb688"/>
+<text x="748" y="252" font-size="23" font-weight="700" fill="#ffb688" text-anchor="start">Neural draft</text>
+<text x="748" y="288" font-size="20" font-weight="400" fill="#fff3d7" text-anchor="start">Smaller GPU model</text>
+<rect x="32" y="350" width="1016" height="94" fill="#191b20"/>
+<rect x="32" y="350" width="5" height="94" fill="#ff713d"/>
+<text x="53" y="386" font-size="23" font-weight="700" fill="#ff713d" text-anchor="start">02    HIP target   /   Radeon 8060S</text>
+<text x="53" y="422" font-size="20" font-weight="400" fill="#fff3d7" text-anchor="start">Score the current token and any proposals together. Keep only the matching prefix.</text>
+<text x="32" y="480" font-size="21" font-weight="700" fill="#fff3d7" text-anchor="start">03    Emit a target correction or bonus, advance the cursor and repeat.</text>
+</g>
+</svg>

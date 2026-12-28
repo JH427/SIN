@@ -1,97 +1,165 @@
 <p align="center"><img src="assets/sin.svg" width="100%" alt="SIN — Super INference · Strix Halo"></p>
 
 <p align="center"><strong>One APU. One memory pool. Make every fetch count.</strong></p>
-<p align="center"><code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code> &nbsp; <code>Research preview</code></p>
-<p align="center"><a href="#first-light">Run it</a> · <a href="docs/engine.md">Inside SIN</a> · <a href="experimental/README.md">SIN Experimental</a> · <a href="experimental/research/README.md">Pre-Phase VI research</a></p>
+<p align="center"><code>0.2.0 preview</code> &nbsp; <code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code></p>
+<p align="center"><a href="#first-light">Build &amp; run</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#architecture">Architecture</a> · <a href="#local-api">Local API</a> · <a href="docs/release.md">Release guide</a></p>
 
-**SIN-SH** is a local LLM inference engine built for AMD Strix Halo. It reads quantized GGUF weights, runs its own HIP transformer on the Radeon 8060S, and lets Zen 5 propose continuations the GPU must verify. No llama.cpp or PyTorch inference dependency.
+**SIN-SH** is a local LLM inference engine for AMD Strix Halo. It reads quantized GGUF weights and runs its own HIP transformer on the Radeon 8060S. Neither llama.cpp nor PyTorch is required for inference.
 
-The hardware question is simple: **how many correct tokens can we get out of one trip through memory?** A dense target can reuse the same weights across several proposed positions. A mixture-of-experts model can select different weights at every position. SIN measures both, including the cases where drafting loses.
-
-## Phase VI · GPU-resident NextN
-
-[**Measured results, correctness checks and Vulkan comparison →**](experimental/phase6/device/README.md)
-
-On Qwen3.6-35B-A3B UD-Q4_K_XL, the GPU target reached **54 tok/s** and native NextN **75–81 tok/s** on three short raw-text prompts. Two-row verification reproduced every serial target logit on a 256-position forced history. The tested Vulkan MTP configuration was faster. These are experiments, not new defaults.
-
-```sh
-make pipeline
-./sin pipeline "$HYBRID" 'The capital of France is' --mtp -n 64
-```
-
-[**Grouped Coder prefill, dense WMMA and the 35B hybrid decoder →**](experimental/phase6/README.md)
-
-On 30 short code continuations, grouping routed experts cut median paired Coder engine time **28.7%**, with identical output IDs. The separate Qwen3.6-35B-A3B reference decoder now runs all 40 backbone blocks and verifies real NextN proposals. Both are experiments, not default settings.
+How many correct tokens can one pass through the weights produce? A dense model can reuse weights across several proposed positions. A mixture-of-experts model may need different experts at each position. SIN lets you run the target alone, verify proposals from a smaller model, or look for continuations in text you already have.
 
 ## First light
 
-On a Linux Strix Halo machine with ROCm 7.2, `hipcc`, GCC and Clang with C23/`znver5` support, GNU Make and Python 3.11+:
+Use a clean checkout as a regular user on **Linux x86-64 with Strix Halo**. You'll need ROCm with `hipcc`, access to the GPU, GNU Make, GCC and Clang with C23 and `znver5` support, and Python 3.11+ with `venv`. Tested with ROCm 7.2, GCC 16 and Clang 23. See the [release guide](docs/release.md) for prerequisites and verification.
 
 ```sh
 git clone https://github.com/JH427/SIN.git
 cd SIN
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-make -j4 gpu
+.venv/bin/python -m pip install --only-binary=:all: --no-deps -r requirements.txt
+./scripts/setup.sh doctor gpu
+./scripts/setup.sh gpu
 
-# Supply a local, trusted Qwen3 GGUF. No model download or conversion.
-export SMALL=/absolute/path/to/Qwen3-0.6B-Q4_0.gguf
+# Replace the path with your own trusted local GGUF.
+export SMALL=/path/to/Qwen3-0.6B-Q4_0.gguf
 ./sin qwen "$SMALL" 'The capital of France is' -n 16 --ctx 512
 ```
 
-First load calibrates real matrix shapes and saves a local profile. Both `./sin` and `./sin-sh` launch the same build. The Qwen path checks for `gfx1151` and wave32; it will not silently substitute another backend.
+The setup script works offline after provisioning. `doctor` checks prerequisites, not HIP execution. The GPU build uses `make -j4 gpu` and needs neither Blood nor FTLC. Models are not included or downloaded. On first load, Qwen checks for `gfx1151` and wave32, calibrates matrix shapes and saves a local profile. There is no CPU fallback. `./sin-sh` is an alias for `./sin`.
 
-### Choose how to spend a decode step
+### Choose a decoder
+
+| Command | Tested weights | Scope |
+|---|---|---|
+| `./sin qwen` | Qwen3 0.6B Q4_0 · 8B Q4_1 · Coder 30B-A3B Instruct Q4_K_M | CLI and local API. Greedy, up to 16,384 positions or the model limit, whichever is smaller. |
+| `./sin pipeline` | Unsloth Qwen3.6-35B-A3B UD-Q4_K_XL with NextN | Separate GPU experiment. Exact geometry and encodings only, raw text, up to 256 consumed positions, no API. |
+| `./sin hybrid` | [35B reference decoder](docs/hybrid-decoder.md) | CPU or mixed HIP research path. Qwen3.8 27B is [inspection only](docs/hybrid.md). |
+| `./sin generate` | TinyStories 260K F32 | Compiler lab only. Requires the full build. |
 
 ```sh
-export DENSE=/absolute/path/to/Qwen3-8B-Q4_1.gguf
-export CODER=/absolute/path/to/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf
+export DENSE=/path/to/Qwen3-8B-Q4_1.gguf
+export CODER=/path/to/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf
 
-# Verify proposals from a smaller compatible Qwen3 on the same GPU.
+# Target alone, then a dense target with a compatible GPU draft model.
+./sin qwen "$CODER" 'Explain the C memory model.' -n 128
 ./sin qwen "$DENSE" 'Write a merge sort in C.' --draft "$SMALL" --draft-width 3 -n 128
 
-# Optional Blood + FTLC CPU workers. Review the pinned bootstrap before running.
-./scripts/toolchain.sh
-make -j4 all && make phase4-scheduler
-./sin qwen "$DENSE" 'def merge_sorted(' --adaptive --draft "$SMALL" --source example.py -n 128
-
-# Read a resident MoE target directly, without a second network.
-./sin qwen "$CODER" 'Explain the C memory model.' -n 128
+# Separate 35B build. Omit --mtp for serial decoding.
+export HYBRID=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
+make pipeline
+./sin pipeline "$HYBRID" 'The capital of France is' --mtp --tile 16 \
+  --width 5 --draft-vocab 65536 --min-gap 3 -n 64
 ```
 
-`--source` indexes only files you name. Replace `example.py` with your own local file or omit the option. The adaptive policy can decline to draft. All proposals must pass a greedy target check; there is no probabilistic sampler.
+For `--draft FILE`, both models must fit in memory and agree on vocabulary and stop IDs. The 35B experiment instead uses a predictor inside the same GGUF.
 
-## What works today
+## Benchmarks
 
-| Path | Status | Details |
-|---|---|---|
-| Qwen3 dense + Qwen3MoE | **Runs** | Tested 0.6B Q4_0, 8B Q4_1 and Coder 30B-A3B Q4_K_M. Packed Q4/Q6 kernels, batched prefill, GPU argmax. |
-| ASCEND | **Opt-in** | Greedy verification, neural draft or CPU suffix lookup, one resident prefix. [Execution guide](docs/engine.md) |
-| DOMINION | **Opt-in** | Cost-aware controller, explicit source index, [persistent SHNF expert pairs](docs/shnf.md). |
-| Grouped MoE / WMMA | **Opt-in** | `--grouped` for Coder split weights. `--wmma-fp16` for 8B Q4_1 changes arithmetic. [Measured scope](experimental/phase6/README.md). |
-| Qwen3.6 35B-A3B / NextN | **Research decoder** | `./sin pipeline` for GPU verification; `./sin hybrid` · [Separate CPU or mixed HIP path](docs/hybrid-decoder.md), short raw text, greedy only. Qwen3.8 27B remains [inspection only](docs/hybrid.md). |
-| TinyStories 260K | **Compiler lab** | Independent Blood/C23 Llama path; `make test` exercises the ABI, compiler backends and mapped HIP. |
+**Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. These figures exclude loading and tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
+
+### 35B: how many tokens per pass?
+
+![Median decode throughput for Qwen3.6 35B: SIN with up to five proposals reaches 110.49, 99.52 and 120.43 tokens per second on prose, code and counting.](assets/decode.svg)
+
+**One SIN setting led the tested Vulkan configurations on these three development prompts.** On counting, where every configuration produced identical IDs, SIN with up to five proposals delivered **120.43 tok/s** versus **114.22** for the fastest tested Vulkan setting. Plain Vulkan beat plain SIN on all three. The two other prompts had cross-engine token differences. The small prose lead is particularly sensitive to run variation.
+
+- [SIN HIP](experimental/preview/sin.jsonl): 16-row prompt tiles; MTP 3 uses up to three drafts, MTP 5 · gap up to five with a logit-gap cutoff of three. Both use a 65,536-row proposal head. All 54 generations including warmups matched SIN serial.
+- [llama.cpp b13097 Vulkan/RADV](experimental/preview/vk.jsonl): same GGUF and input IDs. Widths 1–5 are maximum draft counts. Both engines had one warmup and five measured calls per configuration, 64 outputs. SIN rotates modes; Vulkan runs in separate server processes. Decode excludes prompt and first token. Timing boundaries and context allocations differ.
+- [Correctness](experimental/preview/exact.jsonl): every target logit matched serial SIN byte-for-byte across seven tile sizes on a 256-position forced history, including a separate partial-rollback replay. This is not proof of cross-engine equivalence.
+
+These fixtures informed tuning. On three new prompts, SIN led on Rust and database explanation but **lost on translation** (72.50 vs 91.81 tok/s with matching IDs). Read the [fresh prompts](experimental/preview/README.md#fresh-prompts) before extrapolating. The 35B benchmark path is **not** the Horizon Code server.
+
+### Qwen3: when drafting costs more than it saves
+
+![Median time for 32 outputs. Fixed drafting reduced dense time from 881 to 501 ms but increased Coder time from 472 to 582 ms. Predictive mode took 558 and 472 ms respectively.](assets/policy.svg)
+
+A fixed 0.6B draft helped the dense model but slowed Coder on the same prose prompt. The [predictive gate](docs/predict.md) can skip drafting; here it recovered Coder's ordinary time but missed the best dense result. These are **whole generation calls**, not decode rates. All [72 calls](experimental/phase6/device/predict.jsonl) across three fixtures, including warmups, matched the corresponding ordinary output IDs. Two measured rounds per case cannot establish a general policy winner.
+
+For a different bottleneck, [grouping routed experts during Coder prefill](experimental/phase6/README.md) reduced median paired engine time by **28.7%** on 30 short code continuations from one repository, with identical IDs. `--grouped` requires split weights. The separate `--wmma-fp16` experiment changes arithmetic and can change tokens.
+
+## Architecture
+
+![Qwen3 decode flow: Python chooses optional history, source or GPU proposals. The HIP target verifies them and the controller advances only committed positions.](assets/architecture.svg)
+
+The [Qwen controller](qwen/engine.py) calls `runtime/lib/libsin.so` through Python `ctypes`. [HIP kernels](src/qwen.hip) keep packed weights and attention state on the GPU. **ASCEND** scores the current token and proposals in one causal pass. At the first mismatch it emits the target's correction; if every proposal matches, it can emit a bonus token. Rejected positions never become visible history.
+
+**DOMINION** measures time per emitted token and can switch strategies or stop drafting. `--source FILE` indexes only explicitly named UTF-8 files, up to 64 KiB each and 512 KiB total. They provide candidates, not prompt context. See the [execution guide](docs/engine.md) for tuning and the [SHNF layout](docs/shnf.md) for persistent paired expert weights.
+
+### Where Blood and FTLC fit
+
+On repeated text, finding a previous occurrence can avoid running a second neural network. `--draft lookup` and the history lane of `--adaptive` use [two persistent CPU processes](qwen/lookup.py) connected by pipes. They exchange token IDs, not model weights.
+
+1. **Blood sets the search budget.** The [scheduler](scheduler/main.blood) inspects recent repetitions. Sparse text gets a bounded backward search; highly repetitive tails go straight to the linear matcher.
+2. **FTLC compiles the C23 lookup worker.** The [worker](scheduler/worker.c) finds the longest earlier match for the current suffix, switching to a linear search when the budget runs out. It returns the tokens that followed the match. Only the GPU target can accept them.
+
+In the separate TinyStories lab, [Blood](runtime/main.blood) drives the native C ABI and FTLC builds a [standalone matrix-vector worker](src/worker.c). Neither replaces HIP for Qwen. Keeping the FTLC code in standalone processes avoids a ROCm dynamic-linking incompatibility found in the compiler trials. The workers stay alive to avoid paying process startup for each proposal.
+
+```sh
+# Optional full build, after creating .venv above. Review the download script first.
+./scripts/toolchain.sh
+./scripts/setup.sh doctor full
+./scripts/setup.sh full
+./sin qwen "$DENSE" 'def merge_sorted(' --draft lookup -n 64
+./sin qwen "$DENSE" 'case 20:' --adaptive --draft "$SMALL" --source experimental/table.inc -n 64
+```
+
+The [toolchain bootstrap](scripts/toolchain.sh) downloads and verifies Blood 0.0.25 and FTLC 0.4.28 for a fresh `tools/` directory. If already provisioned, use `./scripts/toolchain.sh --verify` instead. Full setup builds the native front end and scheduler workers. Bare `./sin` runs the native self-test only after this build.
+
+### How the 35B path differs
+
+The [GPU pipeline](hybrid/pipeline.hip) runs 30 recurrent blocks and ten attention blocks. [NextN](hybrid/pipeline.py) can propose up to five tokens beyond a confirmed token. The target scores the entire causal window in one pass. Six state banks preserve every possible accepted prefix. Rejected rows need no host copy. At four or more rows, grouped expert projections reuse weights across matching routes. This path does not use the Qwen lookup workers.
+
+`--tile 16` batches prompt rows. `--draft-vocab 65536` limits **only** the proposal head, never the target's 248,320 logits. `--min-gap 3` stops extending the chain when the two highest proposal logits are less than three apart. These settings can waste work on less predictable prompts or languages with many high token IDs. Omit `--mtp` to run the target alone.
 
 ## Local API
 
 ```sh
 ./sin qwen "$DENSE" --ctx 4096 --serve 18744 --prefix-cache
-# In another shell:
-curl -fsS http://127.0.0.1:18744/v1/models
 ```
 
-Loopback only, one active request, no authentication. OpenAI-style completions, chat, SSE and a limited tool-call adapter. **Do not expose the port, forward it to a network, or share cached sessions across users.** The server never executes tools. For trusted local inputs only.
-
-## Bring a stopwatch
+In another shell:
 
 ```sh
-make check-cpu                         # no GPU or weights needed
-make check-hybrid                      # recurrence differential on gfx1151
-make qwen-test QWEN="$SMALL"            # after the full toolchain build
-.venv/bin/python -m experimental.race "$DENSE" "$CODER" --draft "$SMALL" --source experimental/table.inc
+base=http://127.0.0.1:18744
+curl -fsS "$base/health"
+curl -fsS "$base/v1/models"
+curl -fsS "$base/v1/completions" -H 'Content-Type: application/json' \
+  -d '{"prompt":"The capital of France is","max_tokens":16}'
 ```
 
-[**SIN Experimental →**](experimental/README.md) Run the paired policy test, trace actual expert selection, or challenge the [research gates](experimental/RESEARCH.md). Keep prefill, decode, complete-call latency and correctness separate. A fast kernel earns an experiment, not a leaderboard entry.
+The [server](qwen/api.py) implements an OpenAI-style subset, including `POST /v1/chat/completions`, SSE streaming and a limited tool-call adapter. Fixed chat formatting, greedy only, `n=1`, no custom stop strings. One active request; busy requests receive HTTP 429. The server never executes tools. Clients must validate names, arguments and permissions.
+
+**Trusted local use only.** Loopback, no authentication. Do not forward the port or share a cached session across users. `--prefix-cache` reuses one exact token prefix; `--branch-mib 64` budgets extra GPU KV storage for one alternate prefix. Neither is a security boundary. No disk KV, multimodal serving or NPU backend.
+
+### Horizon Code
+
+With [Horizon Code](https://github.com/JH427/horizon-code/blob/main/docs/sin.md) built from a revision with SIN support, run from a trusted workspace:
+
+```sh
+horizon-code -sin-command /absolute/path/to/SIN/sin -sin-model "$CODER" -capability safe
+```
+
+Horizon starts a private loopback server, verifies its identity and context, and stops it on exit. Omit the SIN flags to use the original launcher. This uses the **Qwen3 API**, not the raw 35B benchmark path. The harness owns tool execution and permission checks.
+
+## Reproduce the checks
+
+Run from the repository root with the variables above. Keep GPU trials sequential.
+
+```sh
+make check-cpu                                # no GPU or weights
+make check-hybrid                             # HIP recurrence differential
+make pipeline-test HYBRID="$HYBRID"           # short 35B checks
+.venv/bin/python -m experimental.hybrid_verify "$HYBRID"
+.venv/bin/python -m experimental.preview.run "$HYBRID" --rounds 5
+
+# After the full build:
+make test
+make qwen-test QWEN="$SMALL"
+.venv/bin/python -m experimental.race "$DENSE" "$CODER" --draft "$SMALL" \
+  --rounds 2 --tokens 32 --source experimental/table.inc --predictive
+```
+
+[Experimental index](experimental/README.md) · [Research gates](experimental/RESEARCH.md) · [Silicon measurements](experimental/research/silicon.md) · [Earlier research](experimental/research/README.md)
 
 ## License
 

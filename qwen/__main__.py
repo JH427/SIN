@@ -1,8 +1,7 @@
 import argparse
 import json
 import sys
-
-from .engine import Engine
+from pathlib import Path
 
 parser = argparse.ArgumentParser(prog="sin qwen")
 parser.add_argument("model")
@@ -78,7 +77,22 @@ if args.shnf_pairs and args.shnf_cache:
     parser.error("choose one SHNF mode")
 if not args.serve and not args.prompt:
     parser.error("provide a prompt or --serve PORT")
-e = Engine(args.model, args.ctx, args.retune, shnf_cache=args.shnf_cache)
+if args.serve is not None and not 1 <= args.serve <= 65535:
+    parser.error("port must be 1..65535")
+if not 1 <= args.ctx <= 16384:
+    parser.error("context must be 1..16384")
+if not 0 <= args.branch_mib <= 4096:
+    parser.error("alternate cache must be 0..4096 MiB")
+if not Path(args.model).is_file():
+    parser.error("model must be a local GGUF file")
+if not (Path(__file__).resolve().parents[1] / "runtime/lib/libsin.so").is_file():
+    parser.error("run ./scripts/setup.sh gpu first")
+from .engine import Engine
+
+try:
+    e = Engine(args.model, args.ctx, args.retune, shnf_cache=args.shnf_cache)
+except (ValueError, OSError) as err:
+    parser.error(str(err))
 try:
     if args.online:
         e.online()
@@ -108,5 +122,7 @@ try:
         data = b"".join(e.bpe.decode(t) for t in tokens if t not in e.bpe.end)
         print(data.decode("utf8", "replace"))
         print(json.dumps(dict(e.metrics, ids=tokens)), file=sys.stderr)
+except (ValueError, OSError) as err:
+    parser.error(str(err))
 finally:
     e.close()

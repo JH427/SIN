@@ -1,6 +1,8 @@
 #include <hip/hip_runtime.h>
 
-// Single-sequence, one or two target rows. No host round trips between blocks.
+// Single-sequence, up to six verification rows or sixteen prompt rows. No host
+// round trips between blocks.
+#include "../src/jobs.hpp"
 #include "../src/selection.hpp"
 #include "project.hip"
 #include <algorithm>
@@ -22,17 +24,23 @@ struct Model {
   W embedding, final, output;
   Layer layer[41];
 };
+constexpr int Rows = 16, Banks = 6;
+struct Inputs {
+  int token[Rows];
+};
 struct Memory {
-  float state[2][30][State];
+  float state[Banks][30][State];
   float conv[30][Context][8192];
   float key[11][Context][512], val[11][Context][512];
-  float x[4096], a[4096], q[16384], k[1024], v[1024], z[8192], o[8192],
-      res[4096];
-  float alpha[64], beta[64], route[512], prob[16], shared[2], gate[8192],
-      sg[1024], sd[4096], down[32768];
-  float hidden[4096], concat[8192], logits[2 * Vocab];
-  int ids[16], best[2];
-  Choice parts[512];
+  float x[Rows * 2048], a[Rows * 2048], q[Rows * 8192], k[Rows * 512],
+      z[Rows * 4096], o[Rows * 4096], res[Rows * 2048];
+  float alpha[Rows * 32], beta[Rows * 32], route[Rows * 256], prob[Rows * 8],
+      shared[Rows], gate[Rows * 4096], sg[Rows * 512], sd[Rows * 2048],
+      down[Rows * 16384];
+  float hidden[Rows * 2048], concat[Rows * 4096], logits[Rows * Vocab];
+  int ids[Rows * 8], best[Rows];
+  Choice parts[Rows * 256];
+  grouped::Plan plan;
 };
 __device__ float sig(float a) { return 1.f / (1.f + expf(-a)); }
 __device__ float sum32(float a) {
@@ -71,9 +79,9 @@ __global__ void norm(const float *x, W w, float *y, int pitch = 2048) {
   for (int j = i; j < 2048; j += 256)
     y[j] = x[j] * r * f(w, j);
 }
-__global__ void embed(W w, int first, int second, float *y) {
+__global__ void embed(W w, Inputs inputs, float *y) {
   int t = blockIdx.x * 256 + threadIdx.x;
-  int token = blockIdx.y ? second : first;
+  int token = inputs.token[blockIdx.y];
   auto p = w.p + size_t(token) * w.stride;
   y[blockIdx.y * 2048 + t] = value<8>(p, t);
 }
@@ -112,7 +120,7 @@ template <int T> __device__ inline Eight strip(const u8 *row, int i) {
 }
 // Dense two-row tiles share the decoded weights. Routed projections preserve
 // the original top-k order. Fused gate/up avoids a materialized up tensor.
-template <int T, bool Pair, bool Glu, bool Expert, bool Down>
+template <int T, int N, bool Glu, bool Expert, bool Down>
 __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
   int lane = threadIdx.x % 32, r = blockIdx.x * 4 + threadIdx.x / 32,
       b = blockIdx.y;
@@ -122,58 +130,57 @@ __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
   auto p = w.p + idx * w.stride;
   auto u = Glu ? up.p + idx * up.stride : nullptr;
   x += (Expert && !Down ? b / 8 : b) * w.cols;
-  float s = 0, z = 0, s1 = 0, z1 = 0;
+  float sum[N] = {}, other[N] = {};
   if constexpr (T == 8 || T == 12 || T == 13 || T == 14) {
     auto a = (const float4 *)x;
     for (int j = lane; j < w.cols / 8; j += 32) {
       auto v = strip<T>(p, j);
-      float4 left = a[v.i], right = a[v.j];
-      s = mac4(mac4(s, v.lo, left), v.hi, right);
-      if constexpr (Pair)
-        s1 = mac4(mac4(s1, v.lo, a[w.cols / 4 + v.i]), v.hi,
-                  a[w.cols / 4 + v.j]);
-      if constexpr (Glu) {
-        auto t = strip<T>(u, j);
-        z = mac4(mac4(z, t.lo, left), t.hi, right);
-        if constexpr (Pair)
-          z1 = mac4(mac4(z1, t.lo, a[w.cols / 4 + v.i]), t.hi,
-                    a[w.cols / 4 + v.j]);
+      Eight t{};
+      if constexpr (Glu)
+        t = strip<T>(u, j);
+#pragma unroll
+      for (int r = 0; r < N; r++) {
+        auto left = a[r * w.cols / 4 + v.i], right = a[r * w.cols / 4 + v.j];
+        sum[r] = mac4(mac4(sum[r], v.lo, left), v.hi, right);
+        if constexpr (Glu)
+          other[r] = mac4(mac4(other[r], t.lo, left), t.hi, right);
       }
     }
-  } else
+  } else {
     for (int i = lane; i < w.cols; i += 32) {
-      float a = value<T>(p, i);
-      s = fmaf(a, x[i], s);
-      if constexpr (Pair)
-        s1 = fmaf(a, x[i + w.cols], s1);
-      if constexpr (Glu) {
-        float h = value<T>(u, i);
-        z = fmaf(h, x[i], z);
-        if constexpr (Pair)
-          z1 = fmaf(h, x[i + w.cols], z1);
-      }
+      float v = value<T>(p, i);
+#pragma unroll
+      for (int r = 0; r < N; r++)
+        sum[r] = fmaf(v, x[i + r * w.cols], sum[r]);
     }
-  s = sum32(s);
-  if constexpr (Glu)
-    s = s * sig(s) * sum32(z);
-  if (!lane)
-    y[b * w.rows + r] = s;
-  if constexpr (Pair) {
-    s1 = sum32(s1);
+  }
+#pragma unroll
+  for (int k = 0; k < N; k++) {
+    float s = sum32(sum[k]);
     if constexpr (Glu)
-      s1 = s1 * sig(s1) * sum32(z1);
+      s = s * sig(s) * sum32(other[k]);
     if (!lane)
-      y[w.rows + r] = s1;
+      y[(b + k) * w.rows + r] = s;
   }
 }
 template <int T, bool Glu = false>
 void dense(W w, const float *x, float *y, int n, W up = {}) {
-  if (n == 2)
-    gemv<T, true, Glu, false, false>
-        <<<(w.rows + 3) / 4, 128>>>(w, up, x, y, nullptr);
-  else
-    gemv<T, false, Glu, false, false>
-        <<<(w.rows + 3) / 4, 128>>>(w, up, x, y, nullptr);
+#define TILE(N)                                                                \
+  case N:                                                                      \
+    gemv<T, N, Glu, false, false>                                              \
+        <<<(w.rows + 3) / 4, 128>>>(w, up, x, y, nullptr);                     \
+    break
+  switch (n) {
+    TILE(1);
+    TILE(2);
+    TILE(3);
+    TILE(4);
+    TILE(5);
+    TILE(6);
+    TILE(8);
+    TILE(16);
+  }
+#undef TILE
 }
 __global__ void add(float *x, const float *z) {
   int i = blockIdx.x * 256 + threadIdx.x;
@@ -186,6 +193,7 @@ __global__ void finish(Memory *m) {
     a = fmaf(m->prob[b * 8 + j], m->down[(b * 8 + j) * 2048 + i % 2048], a);
   m->x[i] = a;
 }
+#include "routes.hpp"
 static void moe(Memory *m, const Layer &l, int n) {
   norm<<<n, 256>>>(m->x, l.post, m->a);
   if (l.router.kind == 30)
@@ -199,9 +207,17 @@ static void moe(Memory *m, const Layer &l, int n) {
     dense<0>(l.shared, m->a, m->shared, n);
   dense<8, true>(l.sg, m->a, m->sg, n, l.su);
   dense<8>(l.sd, m->sg, m->sd, n);
+  if (n >= 4)
+    grouped::schedule<<<1, 256>>>(m->ids, n * 8, &m->plan, 256);
 #define EXP(T, G, D, W, X, Y)                                                  \
-  gemv<T, false, G, true, D>                                                   \
-      <<<dim3(W.rows / 4, n * 8), 128>>>(W, l.up, X, Y, m->ids)
+  do {                                                                         \
+    if (n >= 4)                                                                \
+      run<T, G><<<dim3(W.rows / 4, n * 8), 128>>>(&m->plan, W, l.up,           \
+                                                  (const float4 *)X, Y);       \
+    else                                                                       \
+      gemv<T, 1, G, true, D>                                                   \
+          <<<dim3(W.rows / 4, n * 8), 128>>>(W, l.up, X, Y, m->ids);           \
+  } while (0)
   if (l.gate.kind == 12)
     EXP(12, true, false, l.gate, m->a, m->gate);
   else
@@ -221,7 +237,7 @@ __global__ void convolve(const float *history, W taps, float *qkv, int pos) {
       s = fmaf(history[(t + k - 3) * 8192 + j], f(taps, 4 * j + k), s);
   qkv[blockIdx.y * 8192 + j] = s * sig(s);
 }
-// First input is always consumed. The second lands in the alternate bank;
+// First input is always consumed. Later rows land in successive banks;
 // rejecting it costs a cursor decision, never a device-to-host state copy.
 template <int N>
 __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
@@ -249,8 +265,9 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
     float alpha = m->alpha[b * 32 + h] + f(bias, h);
     float decay =
         expf(f(a, h) * (fmaxf(alpha, 0) + log1pf(expf(-fabsf(alpha)))));
-    auto before = m->state[bank][layer] + h * 16384 + j;
-    auto after = m->state[bank ^ b][layer] + h * 16384 + j;
+    auto before =
+        m->state[(bank + (b ? b - 1 : 0)) % Banks][layer] + h * 16384 + j;
+    auto after = m->state[(bank + b) % Banks][layer] + h * 16384 + j;
     float pred = 0;
     for (int i = 0; i < 128; i++)
       pred += k[i] * (before[i * 128] * decay);
@@ -274,7 +291,19 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
   dense<0>(l.alpha, m->a, m->alpha, n);
   dense<0>(l.beta, m->a, m->beta, n);
   convolve<<<dim3(32, n), 256>>>(m->conv[idx][0], l.taps, m->q, pos);
-  if (n == 2)
+  if (n == 16)
+    delta<16><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+  else if (n == 8)
+    delta<8><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+  else if (n == 6)
+    delta<6><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+  else if (n == 5)
+    delta<5><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+  else if (n == 4)
+    delta<4><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+  else if (n == 3)
+    delta<3><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+  else if (n == 2)
     delta<2><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else
     delta<1><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
@@ -354,34 +383,72 @@ static void block(Memory *m, const Layer &l, int i, int pos, int n, int bank) {
   add<<<n * 8, 256>>>(m->x, m->res);
   moe(m, l, n);
 }
-static int head(Memory *m, W normw, W output, int n, int *best) {
+// Compute the top-two logit gap for a single provisional draft. This is a
+// heuristic about the predictor, never an acceptance criterion for the target.
+__global__ void gap(const float *logits, int n, int *best) {
+  int i = threadIdx.x, id = best[0];
+  if (id < 0)
+    return;
+  float v = -INFINITY;
+  for (int j = i; j < n; j += 256)
+    if (j != id)
+      v = fmaxf(v, logits[j]);
+  for (int d = 16; d; d /= 2)
+    v = fmaxf(v, __shfl_xor(v, d, 32));
+  __shared__ float wave[8];
+  if (i % 32 == 0)
+    wave[i / 32] = v;
+  __syncthreads();
+  if (i == 0) {
+    for (int k = 1; k < 8; k++)
+      v = fmaxf(v, wave[k]);
+    best[1] = __float_as_int(logits[id] - v);
+  }
+}
+static int head(Memory *m, W normw, W output, int n, int *best,
+                bool margin = false) {
   norm<<<n, 256>>>(m->x, normw, m->a);
   dense<8>(output, m->a, m->logits, n);
   select_best<false>
-      <<<dim3(256, n), 256>>>(m->logits, Vocab, m->parts, m->best);
+      <<<dim3(256, n), 256>>>(m->logits, output.rows, m->parts, m->best);
   select_best<true><<<dim3(1, n), 256>>>(nullptr, 0, m->parts, m->best);
+  if (margin)
+    gap<<<1, 256>>>(m->logits, output.rows, m->best);
   if (hipGetLastError() != hipSuccess ||
-      hipMemcpy(best, m->best, n * sizeof(int), hipMemcpyDeviceToHost) !=
-          hipSuccess)
+      hipMemcpy(best, m->best, (n + int(margin)) * sizeof(int),
+                hipMemcpyDeviceToHost) != hipSuccess)
     return -2;
   for (int i = 0; i < n; i++)
-    if (best[i] < 0 || best[i] >= Vocab)
+    if (best[i] < 0 || best[i] >= output.rows)
       return -3;
   return 0;
 }
 extern "C" size_t pipeline_bytes() { return sizeof(Memory); }
 extern "C" size_t pipeline_model_bytes() { return sizeof(Model); }
 extern "C" int pipeline_reset(Memory *m) {
-  return hipMemset(m->state, 0, sizeof(m->state));
+  return hipMemset(m->state[0], 0, sizeof(m->state[0]));
 }
-extern "C" int pipeline_run(Memory *m, const Model *model, int pos, int n,
-                            int first, int second, int bank, int predict,
-                            int score, int *best) {
-  if (!m || !model || !best || n < 1 || n > 2 || pos < 0 || pos > Context - n ||
-      first < 0 || first >= Vocab || second < 0 || second >= Vocab ||
-      bank < 0 || bank > 1)
+// predict=2 chains a speculative successor using the previous predictor hidden.
+// The next verified predictor update overwrites provisional K/V at that
+// position.
+extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
+                               const int *tokens, int bank, int predict,
+                               int score, int draft_vocab, int *best) {
+  if (!m || !model || !tokens || !best || n < 1 || n > Rows || pos < 0 ||
+      pos > Context - n || bank < 0 || bank >= Banks ||
+      (n > Banks && n != 8 && n != 16) || predict < 0 || draft_vocab < 256 ||
+      draft_vocab > Vocab || predict > 2 || (predict == 2 && n != 1))
     return -1;
-  embed<<<dim3(8, n), 256>>>(model->embedding, first, second, m->x);
+  Inputs inputs{};
+  for (int i = 0; i < n; i++) {
+    if (tokens[i] < 0 || tokens[i] >= Vocab)
+      return -1;
+    inputs.token[i] = tokens[i];
+  }
+  if (predict == 2 && hipMemcpyAsync(m->hidden, m->x, 2048 * sizeof(float),
+                                     hipMemcpyDeviceToDevice) != hipSuccess)
+    return -4;
+  embed<<<dim3(8, n), 256>>>(model->embedding, inputs, m->x);
   if (!predict) {
     for (int i = 0; i < 40; i++)
       block(m, model->layer[i], i, pos, n, bank);
@@ -397,10 +464,15 @@ extern "C" int pipeline_run(Memory *m, const Model *model, int pos, int n,
     dense<8>(l.eh, m->concat, m->x, n);
     block(m, l, 40, pos, n, bank);
     if (score) {
-      if (n == 2 && hipMemcpyAsync(m->x, m->x + 2048, 2048 * sizeof(float),
-                                   hipMemcpyDeviceToDevice) != hipSuccess)
+      if (n > 1 &&
+          hipMemcpyAsync(m->x, m->x + (n - 1) * 2048, 2048 * sizeof(float),
+                         hipMemcpyDeviceToDevice) != hipSuccess)
         return -4;
-      return head(m, l.head_norm, model->output, 1, best);
+      // Limit only proposal work. The verifier above always scores the full
+      // head.
+      W proposal = model->output;
+      proposal.rows = draft_vocab;
+      return head(m, l.head_norm, proposal, 1, best, score == 2);
     }
   }
   return hipGetLastError() == hipSuccess ? 0 : -5;
@@ -408,7 +480,7 @@ extern "C" int pipeline_run(Memory *m, const Model *model, int pos, int n,
 } // namespace pipe35
 // Test only: compare whole vocabularies, not just winners, across tile widths.
 extern "C" int pipeline_logits(pipe35::Memory *m, int n, float *out) {
-  if (!m || !out || n < 1 || n > 2)
+  if (!m || !out || n < 1 || n > pipe35::Rows)
     return -1;
   return hipMemcpy(out, m->logits, n * pipe35::Vocab * sizeof(float),
                    hipMemcpyDeviceToHost);

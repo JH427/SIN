@@ -1,11 +1,11 @@
-"""All-logit differential across one/two row targets and discarded branches."""
+"""All-logit differential across one to sixteen row targets and discarded branches."""
 
 import argparse
 import ctypes as C
 import json
 from pathlib import Path
 
-from hybrid.pipeline import BPE, LIB, I, P, Pipeline, directory, require
+from hybrid.pipeline import BANKS, BPE, LIB, I, P, Pipeline, directory, require
 
 
 def test(e, ids):
@@ -24,25 +24,40 @@ def test(e, ids):
     for i, t in enumerate(ids):
         e.forward(i, [t], 0)
         oracle.append(logits(1))
+    for tile in (2, 3, 4, 5, 6, 8, 16):
+        reset()
+        bank = 0
+        for i in range(0, len(ids), tile):
+            chunk = ids[i : i + tile]
+            e.forward(i, chunk, bank)
+            bank = (bank + len(chunk) - 1) % BANKS
+            require(
+                logits(len(chunk)) == b"".join(oracle[i : i + tile]),
+                f"tile {tile} mismatch at {i}",
+            )
+    # Commit a varying number of correct inputs. Poison every unused row.
+    # Next block must overwrite speculative conv/KV and use the right GDN bank.
     reset()
-    bank = 0
-    for i in range(0, len(ids), 2):
-        e.forward(i, ids[i : i + 2], bank)
-        bank ^= 1
-        require(logits(2) == oracle[i] + oracle[i + 1], f"paired mismatch at {i}")
-    reset()
-    for i, t in enumerate(ids):
-        if i + 1 == len(ids):
-            e.forward(i, [t], 0)
-            result = logits(1)
-        else:
-            e.forward(i, [t, (ids[i + 1] + 1) % 248320], 0)
-            result = logits(2)[: 248320 * 4]
-        require(result == oracle[i], f"rollback mismatch at {i}")
+    bank = i = turn = 0
+    while i < len(ids):
+        n = min(BANKS, len(ids) - i)
+        keep = min(n, turn % BANKS + 1)
+        chunk = [
+            t if j < keep else (t + 1) % 248320 for j, t in enumerate(ids[i : i + n])
+        ]
+        e.forward(i, chunk, bank)
+        require(
+            logits(n)[: keep * 248320 * 4] == b"".join(oracle[i : i + keep]),
+            f"rollback mismatch at {i}",
+        )
+        bank = (bank + keep - 1) % BANKS
+        i += keep
+        turn += 1
     # Forced stop at correction/accepted successor and at bonus, no overshoot.
     normal = e.generate(ids[:5], 5, set())["ids"]
+    e.draft_vocab = 65536
     for limit in range(1, 6):
-        r = e.generate(ids[:5], 5, {normal[limit - 1]}, "mtp")
+        r = e.generate(ids[:5], 5, {normal[limit - 1]}, "mtp", width=3, tile=16)
         require(
             r["ids"] == normal[: normal.index(normal[limit - 1]) + 1], "stop mismatch"
         )
@@ -51,7 +66,7 @@ def test(e, ids):
             {
                 "positions": len(ids),
                 "vocab": 248320,
-                "paired_exact": True,
+                "exact_tiles": [2, 3, 4, 5, 6, 8, 16],
                 "rollback_exact": True,
                 "stop_checks": 5,
             }

@@ -3,10 +3,17 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export LD_LIBRARY_PATH="$root/runtime/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 case "${1:-}" in
+    doctor) shift; exec "$root/scripts/setup.sh" doctor "$@" ;;
+    qwen|pipeline|hybrid|shnf)
+        if [ ! -x "$root/.venv/bin/python" ]; then
+            echo 'SIN: missing .venv; follow docs/release.md, then run ./scripts/setup.sh gpu' >&2; exit 1
+        fi ;;
+esac
+case "${1:-}" in
     --help|-h)
         echo 'SIN — Super INference | SIN-SH — Super Inference Strix Halo'
         echo 'Usage: ./sin [generate MODEL PROMPT [COUNT] [MODE] | qwen MODEL [PROMPT] [OPTIONS] | shnf MODEL [OPTIONS] | hybrid MODEL PROMPT [OPTIONS] | pipeline MODEL PROMPT [--mtp]]'
-        echo 'Run ./sin qwen --help for GPU options, or ./sin without arguments for a self-test.'
+        echo 'Run ./sin doctor to check prerequisites, ./sin qwen --help for GPU options, or ./sin for the full-build self-test.'
         exit 0 ;;
     pipeline)
         shift
@@ -20,11 +27,14 @@ case "${1:-}" in
         shift
         export PYTHONPATH="$root"
         exec "$root/.venv/bin/python" -P -m qwen.shnf "$@" ;;
-    --version) echo 'SIN-SH 0.1.0 / ABI 1 / SHNF v1'; exit 0 ;;
+    --version) echo 'SIN-SH 0.2.0-preview.1 / ABI 1 / SHNF v1'; exit 0 ;;
 esac
 if [ "${1:-}" = qwen ]; then
     shift
     export PYTHONPATH="$root"
     exec "$root/.venv/bin/python" -P -m qwen "$@"
+fi
+if [ ! -x "$root/build/sin" ]; then
+    echo 'SIN: native front end not built. Use ./sin --help or follow docs/release.md for the full build.' >&2; exit 1
 fi
 exec "$root/build/sin" "$@"

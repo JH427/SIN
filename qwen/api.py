@@ -9,11 +9,24 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .gguf import require
+from . import require
 
 
 def compact(obj):
-    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    return json.dumps(obj, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+
+def strict_json(text):
+    # Do not let ambiguous keys, non-finite numbers or lone surrogates
+    # through to a downstream tool client.
+    def unique(pairs):
+        obj = dict(pairs)
+        require(len(obj) == len(pairs), "duplicate JSON key")
+        return obj
+
+    obj = json.loads(text, object_pairs_hook=unique)
+    compact(obj).encode()
+    return obj
 
 
 def chat_ids(e, messages, tools):
@@ -41,15 +54,23 @@ def chat_ids(e, messages, tools):
     require(isinstance(tools, list) and len(tools) <= 128, "invalid tools")
     names = set()
     for t in tools:
-        name = t["function"]["name"]
         require(
-            t["type"] == "function" and isinstance(name, str) and name not in names,
+            isinstance(t, dict) and isinstance(t.get("function"), dict), "invalid tool"
+        )
+        name = t["function"].get("name")
+        require(
+            t.get("type") == "function"
+            and isinstance(name, str)
+            and name.strip()
+            and name not in names,
             "invalid tool name",
         )
         names.add(name)
+    require(all(isinstance(m, dict) for m in messages), "invalid message")
     if tools or messages[0]["role"] == "system":
         start("system")
         if messages[0]["role"] == "system":
+            require(isinstance(messages[0].get("content"), str), "expected system text")
             put(messages[0]["content"])
             messages = messages[1:]
         if tools:
@@ -69,7 +90,7 @@ def chat_ids(e, messages, tools):
         end()
     for msg in messages:
         role = msg["role"]
-        content = msg.get("content") or ""
+        content = "" if msg.get("content") is None else msg["content"]
         require(
             role in ("system", "user", "assistant", "tool")
             and isinstance(content, str),
@@ -83,22 +104,28 @@ def chat_ids(e, messages, tools):
         else:
             put(content)
         if role == "assistant":
-            for tc in msg.get("tool_calls") or []:
-                f = tc["function"]
-                args = f["arguments"]
-                tag("<tool_call>")
-                put(
-                    "\n"
-                    + compact(
-                        {
-                            "name": f["name"],
-                            "arguments": json.loads(args)
-                            if isinstance(args, str)
-                            else args,
-                        }
-                    )
-                    + "\n"
+            calls = msg.get("tool_calls")
+            if calls is None:
+                calls = []
+            require(isinstance(calls, list), "invalid tool calls")
+            for tc in calls:
+                require(
+                    isinstance(tc, dict) and tc.get("type", "function") == "function",
+                    "invalid tool call",
                 )
+                f = tc["function"]
+                require(
+                    isinstance(f, dict)
+                    and isinstance(f.get("name"), str)
+                    and f["name"].strip(),
+                    "invalid tool name",
+                )
+                args = f["arguments"]
+                if isinstance(args, str):
+                    args = strict_json(args)
+                require(isinstance(args, dict), "invalid tool arguments")
+                tag("<tool_call>")
+                put("\n" + compact({"name": f["name"], "arguments": args}) + "\n")
                 tag("</tool_call>")
         end()
     start("assistant")
@@ -112,7 +139,7 @@ def chat_ids(e, messages, tools):
 
 def parse_call(raw, names):
     try:
-        obj = json.loads(raw)
+        obj = strict_json(raw)
         if obj["name"] not in names or not isinstance(obj["arguments"], dict):
             return None
         return {
@@ -120,7 +147,7 @@ def parse_call(raw, names):
             "id": "call_" + secrets.token_hex(8),
             "function": {"name": obj["name"], "arguments": compact(obj["arguments"])},
         }
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
         return None
 
 
@@ -138,9 +165,12 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def allowed(self):
-        if self.headers.get("Origin") or self.headers.get("Host", "").split(":")[
-            0
-        ] not in ("127.0.0.1", "localhost"):
+        hosts = self.headers.get_all("Host", [])
+        if (
+            "Origin" in self.headers
+            or len(hosts) != 1
+            or not re.fullmatch(r"(?:127\.0\.0\.1|localhost)(?::[0-9]{1,5})?", hosts[0])
+        ):
             self.reply(403, {"error": {"message": "loopback client required"}})
             return False
         return True
@@ -173,35 +203,61 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path not in ("/v1/completions", "/v1/chat/completions"):
             return self.reply(404, {"error": {"message": "unknown endpoint"}})
+        try:
+            self.post_completion()
+        except (ConnectionError, TimeoutError):
+            # A client may disconnect during any write, including an error.
+            pass
+
+    def post_completion(self):
+        busy = {"error": {"message": "busy"}}
+        if self.server.slot.locked():
+            return self.reply(429, busy)
+        lengths = self.headers.get_all("Content-Length", [])
+        if (
+            "Transfer-Encoding" in self.headers
+            or len(lengths) != 1
+            or not re.fullmatch(r"[0-9]{1,10}", lengths[0])
+            or not 0 < int(lengths[0]) <= 1048576
+            or len(self.headers.get_all("Content-Type", [])) != 1
+            or self.headers.get_content_type() != "application/json"
+        ):
+            return self.reply(400, {"error": {"message": "require JSON up to 1 MiB"}})
+        n = int(lengths[0])
+        body = self.rfile.read(n)
+        if len(body) != n:
+            return self.reply(400, {"error": {"message": "incomplete request"}})
+
+        # Do not let a stalled upload monopolize the model. Only this atomic
+        # acquisition authorizes access to the tokenizer and inference state.
         if not self.server.slot.acquire(False):
-            return self.reply(429, {"error": {"message": "busy"}})
+            return self.reply(429, busy)
         self.streaming = False
         try:
-            n = int(self.headers.get("Content-Length", 0))
-            require(
-                0 < n <= 1048576
-                and self.headers.get_content_type() == "application/json",
-                "require JSON up to 1 MiB",
-            )
-            req = json.loads(self.rfile.read(n))
-            require(isinstance(req, dict), "invalid request")
-            self.complete(req)
-        except (
-            ValueError,
-            TypeError,
-            KeyError,
-            AttributeError,
-            RecursionError,
-            OverflowError,
-        ) as err:
-            obj = {"error": {"message": str(err)[:300]}}
-            if self.streaming:
-                self.event(obj)
-                self.done()
-            else:
-                self.reply(400, obj)
+            try:
+                req = strict_json(body.decode())
+                require(isinstance(req, dict), "invalid request")
+                params = self.prepare(req)
+            except (KeyError, TypeError, UnicodeError, RecursionError, OverflowError):
+                return self.reply(400, {"error": {"message": "invalid request"}})
+            except ValueError as err:
+                return self.reply(400, {"error": {"message": str(err)[:300]}})
+            self.complete(*params)
         except (ConnectionError, TimeoutError):
-            pass
+            raise
+        except Exception:  # noqa: BLE001 - isolate engine failures at the HTTP boundary
+            obj = {"error": {"message": "generation failed"}}
+            if not self.streaming:
+                return self.reply(500, obj)
+            # Older clients may ignore an error-only event followed by DONE.
+            # Signal failure also to readers that only inspect choices.
+            choice = {"index": 0, "finish_reason": "error"}
+            if self.path == "/v1/chat/completions":
+                choice["delta"] = {}
+            else:
+                choice["text"] = ""
+            self.event(dict(obj, choices=[choice]))
+            self.done()
         finally:
             self.server.slot.release()
 
@@ -213,19 +269,23 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(b"data: [DONE]\n\n")
         self.wfile.flush()
 
-    def complete(self, req):
+    def prepare(self, req):
         e = self.server.engine
         b = e.bpe
         chat = self.path == "/v1/chat/completions"
         require(req.get("model", e.name) == e.name, "wrong model id")
         require(
-            req.get("n", 1) == 1 and not req.get("stop"),
+            type(req.get("n", 1)) is int
+            and req.get("n", 1) == 1
+            and req.get("stop") in (None, [], ""),
             "only n=1, no custom stop strings",
         )
         names = set()
         if chat:
-            ids, names = chat_ids(e, req["messages"], req.get("tools") or [])
+            tools = req.get("tools")
+            ids, names = chat_ids(e, req["messages"], [] if tools is None else tools)
         else:
+            require(isinstance(req.get("prompt"), str), "expected text prompt")
             ids = b.encode(req["prompt"])
         count = req.get("max_completion_tokens", req.get("max_tokens", 128))
         require(
@@ -233,6 +293,20 @@ class Handler(BaseHTTPRequestHandler):
             "invalid token budget or context exceeded",
         )
         stream = req.get("stream", False)
+        options = req.get("stream_options")
+        if options is None:
+            options = {}
+        require(
+            isinstance(stream, bool) and isinstance(options, dict),
+            "invalid stream options",
+        )
+        usage = options.get("include_usage", False)
+        require(isinstance(usage, bool), "invalid include_usage")
+        return chat, ids, names, count, stream, usage
+
+    def complete(self, chat, ids, names, count, stream, include_usage):
+        e = self.server.engine
+        b = e.bpe
         info = {
             "model": e.name,
             "id": ("chatcmpl-" if chat else "cmpl-") + secrets.token_hex(10),
@@ -260,20 +334,23 @@ class Handler(BaseHTTPRequestHandler):
                 chunk({"role": "assistant"})
         calls = []
         parts = []
-        pending = None
         decoder = codecs.getincrementaldecoder("utf-8")("replace")
 
         def emit(s):
             if not s:
                 return
-            parts.append(s)
             if stream:
                 chunk({"content": s})
+            else:
+                parts.append(s)
 
         # Control tags may be emitted as several ordinary tokens. Buffer only
         # potential full-message calls. Never promote examples in prose or
         # bare JSON to tool calls. The client, not this server, executes tools.
-        pending = "" if names else None
+        pending = [] if names else None
+        prefix = ""
+        opening = "<tool_call>"
+        i = 0
         for i, t in enumerate(e.generate(ids, count), 1):
             if t in b.end:
                 continue
@@ -281,18 +358,18 @@ class Handler(BaseHTTPRequestHandler):
             if pending is None:
                 emit(s)
             else:
-                pending += s
-                prefix = pending.lstrip()
-                if not (
-                    "<tool_call>".startswith(prefix) or prefix.startswith("<tool_call>")
-                ):
-                    emit(pending)
-                    pending = None
+                pending.append(s)
+                if prefix != opening:
+                    prefix = (prefix + s).lstrip()[: len(opening)]
+                    if not opening.startswith(prefix):
+                        emit("".join(pending))
+                        pending = None
+        require(i > 0, "no generated tokens")
         tail = decoder.decode(b"", final=True)
         if pending is None:
             emit(tail)
         else:
-            pending += tail
+            pending = "".join(pending) + tail
             match = re.fullmatch(
                 r"\s*<tool_call>(.*?)</tool_call>\s*", pending, re.DOTALL
             )
@@ -311,7 +388,7 @@ class Handler(BaseHTTPRequestHandler):
         }
         if stream:
             chunk({}, reason)
-            if (req.get("stream_options") or {}).get("include_usage"):
+            if include_usage:
                 self.event(dict(info, choices=[], usage=usage))
             self.done()
         else:

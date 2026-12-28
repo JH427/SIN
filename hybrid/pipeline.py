@@ -12,6 +12,8 @@ from .decode import LIB
 from .inspect_model import directory, require
 from .resident import I, P, Resident
 
+BANKS = 6
+
 
 class Weight(C.Structure):
     _fields_ = [("ptr", P), ("kind", I), ("cols", I), ("rows", I), ("stride", I)]
@@ -52,7 +54,20 @@ class Pipeline(Resident):
             for name in ("pipeline_bytes", "pipeline_model_bytes"):
                 getattr(g, name).restype = C.c_size_t
             g.pipeline_reset.argtypes = [P]
-            g.pipeline_run.argtypes = [P, P] + [I] * 7 + [C.POINTER(I)]
+            g.pipeline_run_v2.argtypes = [
+                P,
+                P,
+                I,
+                I,
+                C.POINTER(I),
+                I,
+                I,
+                I,
+                I,
+                C.POINTER(I),
+            ]
+            self.draft_vocab = 248320
+            self.min_gap = 0.0
             self.mem = self.alloc(g.pipeline_bytes())
 
             def weight(name, kinds):
@@ -121,31 +136,37 @@ class Pipeline(Resident):
 
     def forward(self, pos, tokens, bank, predict=False, score=True):
         require(
-            len(tokens) in (1, 2)
+            len(tokens) in (1, 2, 3, 4, 5, 6, 8, 16)
             and all(type(t) is int and 0 <= t < 248320 for t in tokens),
             "invalid token",
         )
-        scores = (I * 2)()
-        rc = self.ops.pipeline_run(
+        scores = (I * 16)()
+        rc = self.ops.pipeline_run_v2(
             self.mem,
             self.plan,
             pos,
             len(tokens),
-            tokens[0],
-            tokens[-1],
+            (I * len(tokens))(*tokens),
             bank,
             predict,
-            score,
+            2 if predict and score and self.min_gap > 0 else int(bool(score)),
+            self.draft_vocab,
             scores,
         )
         require(rc == 0, f"pipeline failure {rc}")
+        if predict and score:
+            self.gap = C.c_float.from_buffer(scores, C.sizeof(I)).value
         if score:
             return list(scores[: 1 if predict else len(tokens)])
         return []
 
-    def generate(self, ids, count, stop, mode="serial", paired_prompt=True):
+    def generate(
+        self, ids, count, stop, mode="serial", paired_prompt=True, *, width=1, tile=2
+    ):
         require(
             ids
+            and tile in (1, 2, 3, 4, 8, 16)
+            and 1 <= width < BANKS
             and 1 <= count <= 257 - len(ids)
             and mode in ("serial", "mtp", "perturb"),
             "invalid sequence",
@@ -155,7 +176,10 @@ class Pipeline(Resident):
         ids = list(ids)
         pos = bank = hits = trials = 0
         while pos < len(ids):
-            chunk = ids[pos : pos + (2 if paired_prompt else 1)]
+            span = min(len(ids) - pos, tile if paired_prompt else 1)
+            if span > 4:
+                span = 16 if span == 16 else (8 if span >= 8 else 4)
+            chunk = ids[pos : pos + span]
             end = pos + len(chunk)
             last = end == len(ids)
             pred = self.forward(pos, chunk, bank, score=last)
@@ -164,22 +188,33 @@ class Pipeline(Resident):
             if mode != "serial" and count > 1:
                 successors = ids[pos + 1 : end + 1] + (out if last else [])
                 guess = self.forward(pos, successors, bank, True, last)
-            bank ^= len(chunk) - 1
+            bank = (bank + len(chunk) - 1) % BANKS
             pos = end
         first = time.perf_counter()
         while len(out) < count and out[-1] not in stop:
-            trial = mode != "serial" and len(out) + 1 < count
+            limit = min(width, count - len(out) - 1) if mode != "serial" else 0
             chunk = [out[-1]]
-            if trial:
-                draft = guess[0] if mode == "mtp" else (guess[0] + 1) % 2048
-                chunk.append(draft)
-                trials += 1
+            if limit:
+                chunk.append(guess[0] if mode == "mtp" else (guess[0] + 1) % 2048)
+                while (
+                    len(chunk) <= limit
+                    and chunk[-1] not in stop
+                    and self.gap >= self.min_gap
+                ):
+                    chunk.extend(
+                        self.forward(pos + len(chunk) - 2, [chunk[-1]], bank, 2)
+                    )
+            trials += len(chunk) - 1
             answer = self.forward(pos, chunk, bank)
-            keep = 1 + int(trial and answer[0] == draft and answer[0] not in stop)
+            keep = 1
+            for draft, actual in zip(chunk[1:], answer):
+                if draft != actual or actual in stop:
+                    break
+                keep += 1
             hits += keep - 1
             out.extend(answer[:keep])
-            bank ^= keep - 1
-            if trial and len(out) + 1 < count and out[-1] not in stop:
+            bank = (bank + keep - 1) % BANKS
+            if limit and len(out) + 1 < count and out[-1] not in stop:
                 guess = self.forward(pos, answer[:keep], bank, True)
             pos += keep
         now = time.perf_counter()
@@ -187,6 +222,10 @@ class Pipeline(Resident):
         return {
             "ids": out,
             "mode": mode,
+            "min_gap": self.min_gap,
+            "draft_vocab": self.draft_vocab if mode != "serial" else None,
+            "width": width if mode != "serial" else 0,
+            "tile": tile if paired_prompt else 1,
             "hits": hits,
             "trials": trials,
             "prefill_ms": (first - start) * 1000,
@@ -201,16 +240,50 @@ def main():
     p.add_argument("prompt", nargs="?")
     p.add_argument("-n", type=int, default=7)
     p.add_argument("--mtp", action="store_true")
+    p.add_argument(
+        "--width",
+        type=int,
+        choices=range(1, BANKS),
+        default=1,
+        help="number of speculative tokens with --mtp",
+    )
+    p.add_argument(
+        "--tile",
+        type=int,
+        choices=(1, 2, 3, 4, 8, 16),
+        default=2,
+        help="prompt rows per target pass",
+    )
+    p.add_argument(
+        "--draft-vocab",
+        type=int,
+        default=248320,
+        help="restrict proposal IDs only; full target always scores 248320",
+    )
+    p.add_argument(
+        "--min-gap",
+        type=float,
+        default=0.0,
+        help="stop extending a draft below this top-two logit gap",
+    )
     args = p.parse_args()
+    if not 0 <= args.min_gap <= 100:
+        p.error("--min-gap must be 0..100")
+    if not 256 <= args.draft_vocab <= 248320:
+        p.error("--draft-vocab must be 256..248320")
     with open(args.model, "rb") as f:
         bpe = BPE(directory(f, tokenizer=True)[0])
     with Pipeline(args.model, LIB) as engine:
+        engine.draft_vocab = args.draft_vocab
+        engine.min_gap = args.min_gap
         if args.prompt is not None:
             result = engine.generate(
                 bpe.encode(args.prompt),
                 args.n,
                 bpe.end,
                 "mtp" if args.mtp else "serial",
+                width=args.width,
+                tile=args.tile,
             )
             result["text"] = b"".join(
                 bpe.decode(t) for t in result["ids"] if t not in bpe.end
@@ -227,7 +300,15 @@ def main():
                 ("mtp", True),
                 ("perturb", True),
             ]:
-                result = engine.generate(ids, len(expected), bpe.end, mode, paired)
+                result = engine.generate(
+                    ids,
+                    len(expected),
+                    bpe.end,
+                    mode,
+                    paired,
+                    width=args.width,
+                    tile=args.tile,
+                )
                 result.update(paired=paired, match=result["ids"] == expected)
                 print(json.dumps(result), flush=True)
                 errors += not result["match"]
