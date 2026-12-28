@@ -40,7 +40,7 @@ Type `/reset` for a fresh conversation or `/quit` to exit. `./sin models scan` f
 |---|---|---|
 | `./sin qwen` | Qwen3 0.6B Q4_0 · 8B Q4_1 · Coder 30B-A3B Instruct Q4_K_M | CLI and local API. Greedy, up to 16,384 positions or the model limit, whichever is smaller. |
 | `./sin pipeline` | Unsloth Qwen3.6-35B-A3B UD-Q4_K_XL · [Qwen3.8-27B Q4_K_M](docs/dense27.md) | Experimental GPU CLI and [streaming API](docs/hybrid-serving.md). 4,096 positions by default, native NextN, optional tools. [Experimental long builds](experimental/stock/README.md) are separate. |
-| `./sin four` | [Qwen4-35B-A3B stock UD-Q4_K_M](docs/qwen4.md) | Experimental, text only. 2,048 default; opt-in `make four-long` and `--ctx 16384` on main. No tools or prefix reuse. |
+| `./sin four` | [Qwen4-35B-A3B stock UD-Q4_K_M](docs/qwen4.md) | Experimental, text only. 2,048 default; opt-in `make four-long` and `--ctx 16384` on main. Optional single-prefix reuse. No tools. |
 | `./sin hybrid` | [35B reference decoder](docs/hybrid-decoder.md) | CPU or mixed HIP research path. Separate from GPU pipeline. |
 | `./sin generate` | TinyStories 260K F32 | Compiler lab only. Requires the full build. |
 
@@ -75,6 +75,12 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 ## Benchmarks
 
 **Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. Engine timings exclude loading and tokenization; HTTP client timings include tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
+
+### Experimental · Qwen4 long context
+
+![Qwen4 prefill and decode](assets/contexts4.svg)
+
+Vulkan processed these prompts much faster; SIN decoded faster on the three short continuations. For follow-ups with shared history, try `./sin chat MODEL --ctx 16384 --staged-load --prefix-cache` after `make four-long`. A 4,070-ID continuation reused 4,048 prompt positions and cut prefill from 18,976 to 121 ms in a separate SIN-only check. [Timing boundaries, raw records and negative results](experimental/forge/stride/README.md).
 
 ### Experimental · faster hybrid loading
 

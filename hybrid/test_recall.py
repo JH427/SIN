@@ -33,6 +33,13 @@ class Recall(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_recall(self, args)
 
+    def test_draft_tail_is_not_a_target_flag(self):
+        e = SimpleNamespace(draft_tail=True, draft_recall=True, min_gap=1)
+        self.assertEqual(score_flags(e, True, False), 8)
+        self.assertEqual(score_flags(e, True, True), 8 | 4 | 2)
+        self.assertEqual(score_flags(e, False, False), 0)
+        self.assertEqual(score_flags(e, False, True), 4 | 1)
+
     def test_scoring(self):
         for enabled, bit in [(True, 4), (False, 0)]:
             e = SimpleNamespace(draft_recall=enabled, min_gap=1)

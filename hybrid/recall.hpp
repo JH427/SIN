@@ -12,6 +12,9 @@ __global__ void collect_candidates(Memory *m, int pos) {
 __device__ inline int proposal_id(const int *recent, int prefix, int r) {
   return r < prefix ? r : recent[r - prefix];
 }
+#ifdef SIN_DRAFT6
+#include "../experimental/forge/draft6.hpp"
+#endif
 // Match gemv's packed dot order. Only one hidden row is scored per draft.
 template <int T>
 __global__ void proposal_rows(Memory *m, W output, int prefix) {
@@ -60,8 +63,13 @@ __global__ void recall_gap(Memory *m, int prefix) {
 static int recall_head(Memory *m, W output, int prefix, bool margin,
                        int *best) {
   int n = prefix + RecallSlots;
+#ifdef SIN_DRAFT6
+  if (output.kind == 106)
+    proposal6<<<(n + 3) / 4, 128>>>(m, output, prefix);
+  else
+#endif
 #ifdef SIN_WAVE32
-  if (output.kind == 108)
+      if (output.kind == 108)
     proposal_rows<108><<<(n + 3) / 4, 128>>>(m, output, prefix);
   else
 #endif

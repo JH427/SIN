@@ -40,10 +40,11 @@ def check_recall_library(engine):
 
 
 def score_flags(engine, predict, score):
+    tail = 8 if predict and getattr(engine, "draft_tail", False) else 0
     if not score:
-        return 0
+        return tail
     value = 2 if predict and engine.min_gap > 0 else int(score)
-    return value | (4 if engine.draft_recall else 0)
+    return tail | value | (4 if engine.draft_recall else 0)
 
 
 class Weight(C.Structure):
@@ -257,6 +258,12 @@ class Pipeline(Resident):
             and mode in ("serial", "mtp", "perturb"),
             "invalid sequence",
         )
+        if mode != "serial" and getattr(self, "draft_tail", False):
+            require(
+                hasattr(self.ops, "pipeline_tail_bit")
+                and self.ops.pipeline_tail_bit() == 8,
+                "rebuild the hybrid library for --draft-tail",
+            )
         if getattr(self, "draft_recall", False):
             require(
                 self.snapshot is None and 256 <= self.draft_vocab <= 65536,
@@ -443,6 +450,11 @@ def main():
     p.add_argument("-n", type=int, default=7)
     p.add_argument("--mtp", action="store_true")
     p.add_argument(
+        "--draft-tail",
+        action="store_true",
+        help="experimental: only update K/V for discarded NextN rows",
+    )
+    p.add_argument(
         "--draft-recall",
         action="store_true",
         help="supplement a draft prefix (default 8192) with 4096 recent target candidates",
@@ -497,6 +509,8 @@ def main():
     )
     args = p.parse_args()
     validate_recall(p, args)
+    if args.draft_tail and not args.mtp:
+        p.error("--draft-tail requires --mtp")
     if args.n <= 0:
         p.error("output count must be positive")
     if args.early_text and args.serve is None:
@@ -526,6 +540,9 @@ def main():
     if not Path(LIB).with_name(kind.binary).exists():
         p.error(f"run make {kind.binary[:-3]}")
     with kind(args.model, LIB) as engine:
+        engine.draft_tail = args.draft_tail
+        if args.draft_tail and not hasattr(engine.ops, "pipeline_tail_bit"):
+            p.error("rebuild the hybrid library for --draft-tail")
         if args.draft_recall:
             check_recall_library(engine)
         engine.draft_recall = args.draft_recall

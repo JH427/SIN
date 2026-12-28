@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 930 362" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4 · long-context MTP screen</title>
+<desc id="desc">SIN decodes faster on three ledger prompts but Vulkan processes each prompt much faster. At 16K the outputs differ.</desc>
+<rect width="930" height="362" rx="14" fill="#10141d"/>
+<g fill="#ecf3ff" font-family="system-ui,sans-serif" font-size="15">
+<text x="26" y="38" font-size="22" font-weight="bold">Qwen4 · long-context MTP</text>
+<text x="597" y="38" fill="#adc3df">■ Vulkan b13097</text><text x="785" y="38" fill="#50e4bd">■ SIN</text>
+<text x="26" y="78">Prompt IDs</text><text x="150" y="78">Prefill · seconds ↓</text><text x="536" y="78">Decode · tokens/s ↑</text>
+<text x="26" y="123">4,021</text>
+<rect x="150" y="95" width="10.4" height="16" rx="3" fill="#adc3df"/><text x="169.4" y="109" fill="#adc3df">2.86</text>
+<rect x="536" y="95" width="232.2" height="16" rx="3" fill="#adc3df"/><text x="777.2" y="109" fill="#adc3df">94.78</text>
+<rect x="150" y="120" width="63.8" height="16" rx="3" fill="#50e4bd"/><text x="222.8" y="134" fill="#50e4bd">17.49</text>
+<rect x="536" y="120" width="270.4" height="16" rx="3" fill="#50e4bd"/><text x="815.4" y="134" fill="#50e4bd">110.38</text>
+<text x="26" y="189">8,121</text>
+<rect x="150" y="161" width="22.1" height="16" rx="3" fill="#adc3df"/><text x="181.1" y="175" fill="#adc3df">6.07</text>
+<rect x="536" y="161" width="193.3" height="16" rx="3" fill="#adc3df"/><text x="738.3" y="175" fill="#adc3df">78.91</text>
+<rect x="150" y="186" width="132.5" height="16" rx="3" fill="#50e4bd"/><text x="291.5" y="200" fill="#50e4bd">36.29</text>
+<rect x="536" y="186" width="241.4" height="16" rx="3" fill="#50e4bd"/><text x="786.4" y="200" fill="#50e4bd">98.55</text>
+<text x="26" y="255">16,321</text>
+<rect x="150" y="227" width="47.1" height="16" rx="3" fill="#adc3df"/><text x="206.1" y="241" fill="#adc3df">12.89</text>
+<rect x="536" y="227" width="195.3" height="16" rx="3" fill="#adc3df"/><text x="740.3" y="241" fill="#adc3df">79.72</text>
+<rect x="150" y="252" width="270.5" height="16" rx="3" fill="#50e4bd"/><text x="429.5" y="266" fill="#50e4bd">74.10</text>
+<rect x="536" y="252" width="234.8" height="16" rx="3" fill="#50e4bd"/><text x="779.8" y="266" fill="#50e4bd">95.86</text>
+<text x="26" y="313" fill="#adc3df">One pass each · 32 outputs · width 4 · no reuse · internal engine clocks, not end-to-end latency.</text>
+<text x="26" y="340" fill="#adc3df">At 16,321 IDs the MTP outputs differ. SIN matches ordinary Vulkan on all three inputs.</text></g></svg>

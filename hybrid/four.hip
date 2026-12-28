@@ -46,6 +46,26 @@ struct FourState {
   Memory m;
   Four f;
 };
+// One immutable prefix, not a second full session. KV and raw QSA keys below
+// the cursor stay live. A partially filled pool is recomputed when closed.
+// PLE, unlike KV, wraps and needs a private copy across long continuations.
+struct FourSnapshot {
+  Snapshot recurrent;
+  decltype(Four::history) lexical;
+};
+extern "C" size_t four_snapshot_bytes() { return sizeof(FourSnapshot); }
+extern "C" int four_checkpoint(FourState *s, FourSnapshot *save, int pos,
+                               int bank, int restore) {
+  if (!s || !save)
+    return -1;
+  int rc = pipeline_checkpoint(&s->m, &save->recurrent, pos, bank, restore);
+  if (rc)
+    return rc;
+  auto live = s->f.history;
+  auto parked = save->lexical;
+  return hipMemcpyAsync(restore ? live : parked, restore ? parked : live,
+                        sizeof(save->lexical), hipMemcpyDeviceToDevice);
+}
 #include "hc4.hpp"
 __global__ void setup4(Four *f, const float *embedding) {
   int j = blockIdx.x * 256 + threadIdx.x, b = blockIdx.y, i = b * 2048 + j;
@@ -120,6 +140,8 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
     return -1;
   auto f = &s->f;
   auto m = &s->m;
+  bool tail = predict && (score & TailBit);
+  score &= ~TailBit;
   bool recall = score & RecallBit;
   score &= ~RecallBit;
   if (recall && vocab > 65536)
@@ -151,6 +173,25 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
         span = 8;
       project(a.l.eh, f->fused + b * 4096, f->x + b * 2048, span);
       b += span;
+    }
+    if (tail && (n > 1 || !score)) {
+      int past = n - int(score != 0);
+      mix4(f, a.attn, m->a, past);
+#ifdef SIN_QSA
+      auto &state = f->index;
+      auto w = model->index[10];
+      dense<30>(w.k, m->a, state.raw[10] + pos * 128, past);
+      qsa_pool(state.pooled[10], state.raw[10], (const float *)w.kn.p, pos,
+               past);
+#endif
+      draft_history(m, a.l, pos, past);
+      if (!score)
+        return hipGetLastError() == hipSuccess ? 0 : -5;
+      if (hipMemcpyAsync(f->x, f->x + past * 8192, 8192 * sizeof(float),
+                         hipMemcpyDeviceToDevice) != hipSuccess)
+        return -4;
+      pos += past;
+      n = 1;
     }
     block4(s, *model, 40, pos, n, bank);
   }

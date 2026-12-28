@@ -376,8 +376,12 @@ static void ffn(Memory *m, const Layer &l, int n) {
 #ifndef SIN_FOUR
   norm<<<n, 256>>>(m->x, l.post, m->a);
 #endif
-#ifdef SIN_FOUR
+#if defined(SIN_FOUR) || defined(SIN_ROUTE_PAIR)
+#ifdef SIN_ROUTE_PAIR
+  if (l.router.kind == 0 && l.shared.kind == 0) {
+#else
   if (n == 1 && l.router.kind == 0 && l.shared.kind == 0) {
+#endif
     direct2048<0, true>
         <<<dim3(257, n), 32>>>(l.router, l.shared, m->a, m->route, m->shared);
     topk<<<n, 32>>>(m->route, m->ids, m->prob, 256, 8);
@@ -403,11 +407,16 @@ static void ffn(Memory *m, const Layer &l, int n) {
 #endif
     dense<8, true>(l.sg, m->a, m->sg, n, l.su);
   project(l.sd, m->sg, m->sd, n);
-  if (n >= 4)
+#ifdef SIN_ROUTE_PAIR
+  constexpr int group_min = 2;
+#else
+  constexpr int group_min = 4;
+#endif
+  if (n >= group_min)
     grouped::schedule<<<1, 256>>>(m->ids, n * 8, &m->plan, 256);
 #define EXP(T, G, D, W, X, Y)                                                  \
   do {                                                                         \
-    if (n >= 4)                                                                \
+    if (n >= group_min)                                                        \
       run<T, G><<<dim3(W.rows / 4, n * 8), 128>>>(&m->plan, W, l.up,           \
                                                   (const float4 *)X, Y);       \
     else                                                                       \
@@ -560,6 +569,8 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
 // Normalize and rotate exactly the first 64 channels of each text head.
 __global__ void rotary(Memory *m, W qn, W kn, int idx, int pos) {
   int j = threadIdx.x, h = blockIdx.x, b = blockIdx.y;
+  if (gridDim.x == KV)
+    h += Heads; // key-only predictor history
   bool query = h < Heads;
   int head = query ? h : h - Heads;
   auto x =
@@ -635,7 +646,25 @@ template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
     scores[t] /= total;
   __syncthreads();
   float a = 0;
-  for (int t = 0; t < n; t++) {
+  int t = 0;
+#ifdef SIN_PREFETCH
+  // Explicit lookahead gives the CU multiple independent cache-line loads
+  // while retaining the reference's chronological FP32 accumulation order.
+  for (; t + 15 < n; t += 16) {
+    float v[16];
+#pragma unroll
+    for (int u = 0; u < 4; u++) {
+      int base = Indexed ? groups[b][t / 4 + u] * 4 : t + 4 * u;
+#pragma unroll
+      for (int k = 0; k < 4; k++)
+        v[4 * u + k] = m->val[idx][base + k][g * 256 + j];
+    }
+#pragma unroll
+    for (int u = 0; u < 16; u++)
+      a += scores[t + u] * v[u];
+  }
+#endif
+  for (; t < n; t++) {
     int row = Indexed ? groups[b][t / 4] * 4 + t % 4 : t;
     a += scores[t] * m->val[idx][row][g * 256 + j];
   }
@@ -666,6 +695,18 @@ static void attention(Memory *m, const Layer &l, int pos, int n, int idx) {
   else
     attend<4096><<<dim3(Heads, n), 256>>>(m, idx, pos);
   project(l.o, m->o, m->res, n);
+}
+// Earlier NextN rows have no downstream layer. Only their K/V (and QSA
+// index keys on Four) are observable when proposing the next token.
+constexpr int TailBit = 8;
+extern "C" int pipeline_tail_bit() { return TailBit; }
+static void draft_history(Memory *m, const Layer &l, int pos, int n) {
+  if (!n)
+    return;
+  constexpr int idx = Layers / 4;
+  project(l.k, m->a, m->k, n);
+  project(l.v, m->a, m->val[idx][pos], n);
+  rotary<<<dim3(KV, n), 256>>>(m, l.qn, l.kn, idx, pos);
 }
 static void block(Memory *m, const Layer &l, int i, int pos, int n, int bank) {
   norm<<<n, 256>>>(m->x, l.norm, m->a);
@@ -768,6 +809,8 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
       draft_vocab < 256 || draft_vocab > Vocab || predict > 2 ||
       (predict == 2 && n != 1))
     return -1;
+  bool tail = predict && (score & TailBit);
+  score &= ~TailBit;
   bool recall = score & RecallBit;
   score &= ~RecallBit;
   if (recall && draft_vocab > 65536)
@@ -806,6 +849,18 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
     norm<<<n, 256>>>(m->x, l.en, m->concat, 2 * Width);
     norm<<<n, 256>>>(m->hidden, l.hn, m->concat + Width, 2 * Width);
     dense<8>(l.eh, m->concat, m->x, n);
+    if (tail && (n > 1 || !score)) {
+      int past = n - int(score != 0);
+      norm<<<past, 256>>>(m->x, l.norm, m->a);
+      draft_history(m, l, pos, past);
+      if (!score)
+        return hipGetLastError() == hipSuccess ? 0 : -5;
+      if (hipMemcpyAsync(m->x, m->x + past * Width, Width * sizeof(float),
+                         hipMemcpyDeviceToDevice) != hipSuccess)
+        return -4;
+      pos += past;
+      n = 1;
+    }
     block(m, l, Layers, pos, n, bank);
     if (score) {
       if (n > 1 &&

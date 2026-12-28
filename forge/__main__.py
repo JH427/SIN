@@ -108,6 +108,11 @@ def parser():
     chat.add_argument("-n", type=int, default=256)
     chat.add_argument("--tuned", action="store_true")
     chat.add_argument(
+        "--prefix-cache",
+        action="store_true",
+        help="reuse an exact hybrid conversation prefix (no draft recall)",
+    )
+    chat.add_argument(
         "--staged-load",
         action="store_true",
         help="overlap mapped reads and hybrid GPU upload",
@@ -311,6 +316,7 @@ def main(argv=None):
                 args.tuned,
                 staged=args.staged_load,
                 ctx=args.ctx,
+                cache=args.prefix_cache,
             )
         if args.command == "run":
             from .runtime import run

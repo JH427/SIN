@@ -35,6 +35,11 @@ def session(engine, bpe, budget, initial=None):
                 return
             if text.strip() == "/reset":
                 history.clear()
+                if (
+                    getattr(getattr(engine, "engine", None), "snapshot", None)
+                    is not None
+                ):
+                    engine.engine.cached = None
                 continue
             if not text.strip():
                 continue
@@ -66,7 +71,7 @@ def session(engine, bpe, budget, initial=None):
             history = turn + [{"role": "assistant", "content": answer}]
 
 
-def chat(path, prompt=None, n=256, tuned=False, *, staged=False, ctx=None):
+def chat(path, prompt=None, n=256, tuned=False, *, staged=False, ctx=None, cache=False):
     from hybrid.serve import Adapter
 
     check(1 <= n <= 4096, "choose 1..4096 output tokens")
@@ -76,6 +81,12 @@ def chat(path, prompt=None, n=256, tuned=False, *, staged=False, ctx=None):
         if tuned
         else ["--mtp", "--tile", "16", "--width", "3", "--draft-vocab", "65536"]
     )
+
+    if cache:
+        check(
+            info["decoder"] != "qwen" and "--draft-recall" not in opts,
+            "prefix caching needs a hybrid without draft recall; omit --tuned",
+        )
 
     def value(k, default):
         return int(opts[opts.index(k) + 1]) if k in opts else default
@@ -91,6 +102,8 @@ def chat(path, prompt=None, n=256, tuned=False, *, staged=False, ctx=None):
                 "--draft-vocab", 8192 if engine.draft_recall else 248320
             )
             engine.min_gap = value("--min-gap", 0)
+            if cache:
+                engine.enable_prefix_cache()
             engine = Adapter(
                 engine,
                 bpe,

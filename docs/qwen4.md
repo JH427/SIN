@@ -13,11 +13,15 @@ make four
 ./sin four "$FIRST" "$SECOND" --serve 18747 --mtp --width 3 --draft-vocab 65536
 ```
 
-The API follows the [hybrid server](hybrid-serving.md) except for the default **2,048-position** limit, no tools or prefix reuse and a Qwen4-specific text template with reasoning effort off. The server is unauthenticated: do not forward it. The model ID is the first shard's resolved filename stem. The Qwen3 tool template is not interchangeable. No vision, sampling or IQ1 comparison model. This is not the Qwen3.8 Horizon Code preset.
+The API follows the [hybrid server](hybrid-serving.md) except for the default **2,048-position** limit, no tools and a Qwen4-specific text template with reasoning effort off. The server is unauthenticated: do not forward it. The model ID is the first shard's resolved filename stem. The Qwen3 tool template is not interchangeable. No vision, sampling or IQ1 comparison model. This is not the Qwen3.8 Horizon Code preset.
 
 ### Experimental 16K context (development branch)
 
-Build `make four-long` and pass `--ctx 16384` to `sin four`, `sin run` or `sin chat` for this model. Above 2,048 positions this selects a separate binary with [indexed attention](../hybrid/qsa.hpp) for both target and predictor. Context includes the prompt and generated IDs. This does not change the default build or extend prefix caching to Qwen4. See [validation and limitations](../experimental/forge/native/README.md#qwen4-indexed-attention).
+Build `make four-long` and pass `--ctx 16384` to `sin four`, `sin run` or `sin chat` for this model. Above 2,048 positions this selects a separate binary with [indexed attention](../hybrid/qsa.hpp) for both target and predictor. Context includes the prompt and generated IDs. This does not change the default build. See [validation and limitations](../experimental/forge/native/README.md#qwen4-indexed-attention).
+
+### Reuse a conversation (development branch)
+
+After rebuilding `make four` or `make four-long`, add `--prefix-cache` to a server or `sin chat`. One session retains an exact prompt prefix and a snapshot of recurrent, convolution and lexical state. This is not compatible with draft recall. Use `--mtp --draft-tail` on the server to skip historical predictor outputs while updating its caches. [Measurement details](../experimental/forge/stride/README.md).
 
 ### Reducing first-text latency
 

@@ -195,6 +195,23 @@ class Four(Resident):
             self.stack.close()
             raise
 
+    def enable_prefix_cache(self):
+        require(not self.draft_recall, "prefix caching conflicts with draft recall")
+        if self.snapshot is None:
+            require(
+                hasattr(self.ops, "four_checkpoint"), "rebuild four for prefix caching"
+            )
+            self.ops.four_snapshot_bytes.restype = C.c_size_t
+            self.ops.four_checkpoint.argtypes = [P, P, I, I, I]
+            self.snapshot = self.alloc(self.ops.four_snapshot_bytes())
+
+    def checkpoint(self, pos, bank, restore):
+        require(
+            self.ops.four_checkpoint(self.mem, self.snapshot, pos, bank, int(restore))
+            == 0,
+            "Qwen4 prefix transfer failed",
+        )
+
     def forward(self, pos, tokens, bank, predict=False, score=True):
         n = len(tokens)
         raw = None
@@ -256,9 +273,19 @@ def main():
     )
     p.add_argument("--mtp", action="store_true")
     p.add_argument(
+        "--draft-tail",
+        action="store_true",
+        help="experimental: only update K/V for discarded NextN rows",
+    )
+    p.add_argument(
         "--draft-recall",
         action="store_true",
         help="supplement a draft prefix (default 8192) with 4096 recent target candidates",
+    )
+    p.add_argument(
+        "--prefix-cache",
+        action="store_true",
+        help="serve one exact reusable Qwen4 prefix",
     )
     p.add_argument("--sidecar")
     p.add_argument("--tile", type=int, default=16, choices=[1, 2, 3, 4, 8, 16])
@@ -267,6 +294,8 @@ def main():
     p.add_argument("--min-gap", type=float, default=0.0)
     args = p.parse_args()
     validate_recall(p, args)
+    if args.draft_tail and not args.mtp:
+        p.error("--draft-tail requires --mtp")
     if not 256 <= args.draft_vocab <= 248320 or not 0 <= args.min_gap <= 100:
         p.error("invalid draft settings")
     if (args.serve is None) == (args.prompt is None) or (
@@ -285,11 +314,16 @@ def main():
         )
     if not Path(LIB).with_name(target + ".so").is_file():
         p.error("run make " + ("wave32" if target == "four-wave" else target))
+    if args.prefix_cache and args.serve is None:
+        p.error("--prefix-cache requires --serve")
     if args.early_text and args.serve is None:
         p.error("--early-text requires --serve")
     if args.sidecar and not args.mtp:
         p.error("--sidecar requires --mtp")
     with Four(args.first, args.second, args.sidecar, context=args.ctx) as e:
+        e.draft_tail = args.draft_tail
+        if args.draft_tail and not hasattr(e.ops, "pipeline_tail_bit"):
+            p.error("rebuild the hybrid library for --draft-tail")
         if args.draft_recall:
             check_recall_library(e)
         e.draft_recall = args.draft_recall
@@ -298,6 +332,8 @@ def main():
         if args.serve is not None:
             from .serve import serve
 
+            if args.prefix_cache:
+                e.enable_prefix_cache()
             e.early_text = args.early_text
 
             return serve(

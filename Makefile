@@ -216,3 +216,24 @@ shadow-head: build/hybrid/shadow.so
 build/hybrid/shadow.so: experimental/forge/shadow.hip hybrid/pipeline.hip hybrid/project.hip hybrid/recall.hpp hybrid/routes.hpp src/dequant.hpp src/selection.hpp src/jobs.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+# Optional measurement libraries; never selected by normal inference.
+.PHONY: draft6 qsa-prefetch route-pair
+draft6: hybrid-hip build/hybrid/pipeline-6.so build/hybrid/four-6.so
+qsa-prefetch: hybrid-hip build/hybrid/four-prefetch.so
+route-pair: hybrid-hip build/hybrid/pipeline-route.so build/hybrid/four-route.so
+build/hybrid/pipeline-6.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp experimental/forge/draft6.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_DRAFT6 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/four-6.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp experimental/forge/draft6.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_DRAFT6 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/four-prefetch.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_LONG -DSIN_QSA -DSIN_WAVE32 -DSIN_PREFETCH --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/pipeline-route.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_ROUTE_PAIR --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/four-route.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_ROUTE_PAIR --offload-arch=gfx1151 -shared -fPIC $< -o $@
