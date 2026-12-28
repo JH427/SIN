@@ -68,3 +68,18 @@ python -m experimental.stock.stream
 ```
 
 [120 SSE requests including warmups](stream4.jsonl). Input and output token counts agreed in all 30 timed pairs; 17 pairs also returned identical text. Median first text: SIN 147.06 ms, Vulkan 146.49 ms; SIN was first on **12/30**. Median end to end: SIN 331.25 ms, Vulkan 404.02 ms; SIN finished first on **28/30**, median paired saving **17.79%**. Among the 17 text matches, SIN finished first on 16, median paired saving 18.04%. A subset selected on output agreement need not be representative.
+
+### Opt-in first-text experiment
+
+The `--early-text` path scores only the last prompt row, emits the verified first ID before finishing predictor setup and handles prompt tails of 1–16 rows in a single pass. The older server remains the default. A first attempt that moved the yield and skipped unused head rows **without** the expanded tile dispatch won first text on only 14/30 prompts. The follow-up below uses all three changes. These are development results on a reused set, not an independent validation.
+
+```sh
+make four
+python -m experimental.heldout.check4 "$FIRST" "$SECOND" "$MTP"
+python -m experimental.heldout.stream4 "$FIRST" "$SECOND" "$MTP" "$VK_BIN" --early-text
+python -m experimental.stock.stream
+```
+
+[Repeat with 120 SSE requests](early4.jsonl), same protocol as above, fresh Vulkan controls. SIN delivered first text sooner on **27/30** (128.77 vs 145.36 ms median; median paired saving 10.16%) and finished sooner on **29/30** (315.08 vs 409.12 ms; median paired saving 20.73%). Among 17 timed pairs matching on visible text and both token counts, SIN won 16 on first text and 16 on completion. All 60 SIN texts including warmups matched the prior server. A [separate ID replay](early-check.json) closed each generator after one ID and restarted: 30/30 first IDs and all 30 complete continuations agreed with archived native MTP.
+
+[Expanded all-logit test](alltiles.jsonl): each tile size from 2 through 16 matched the serial FP32 target at all 128 positions, including separate rollback and stop checks.

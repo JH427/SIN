@@ -71,7 +71,14 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 On counting, **139.84 vs 101.00 tok/s** with identical 64 output IDs and width 5 on both engines. Prose and code took different paths across engines. All 108 SIN calls, including warmups, matched native serial. The chart selects each engine's best tested sidecar width per prompt, not a single automatic policy. SIN used a 65,536-row proposal head; the target scored all 248,320 IDs. Plain decode was close to Vulkan. [Results, settings, timers and limitations](experimental/stock/README.md).
 
-**What a client saw:** On 30 code prompts through the same streaming API, SIN finished first on **28/30** (median 331 ms vs 404 ms), but delivered first text sooner on only **12/30** (147 ms vs 146 ms). Of the 17 matching continuations, SIN finished first on 16. One timed pair per prompt, up to 16 output tokens, same 2,048-position limit. [Protocol and raw data](experimental/stock/README.md#streaming-client-check).
+**What a streaming client saw:** On 30 short code prompts, SIN's default server finished sooner on 28 but delivered first text sooner on only 12. The [opt-in `--early-text` path](docs/qwen4.md#reducing-first-text-latency) avoids extra prompt passes and sends the first verified ID before preparing the last draft. A repeat with fresh Vulkan controls measured:
+
+| Client metric · median | SIN early text | Vulkan b13097 | SIN faster |
+|---|---:|---:|---:|
+| First visible text | 129 ms | 145 ms | 27/30 |
+| Complete response | 315 ms | 409 ms | 29/30 |
+
+Same API, sidecar and 2,048-position limit. SIN width 3 vs Vulkan width 4, up to 16 outputs, one timed pair per prompt. **17/30** returned identical text; SIN won 16 of those on each metric. This reused development set is not a universal ranking. [Protocol and raw data](experimental/stock/README.md#opt-in-first-text-experiment).
 
 ### Qwen3.6 35B: how many tokens per pass?
 

@@ -15,6 +15,16 @@ make four
 
 The API follows the [hybrid server](hybrid-serving.md) except for the **2,048-position** limit, no tools or prefix reuse and a Qwen4-specific text template with reasoning effort off. The server is unauthenticated: do not forward it. The model ID is the first shard's resolved filename stem. The Qwen3 tool template is not interchangeable. No vision, sampling, IQ1 comparison model or long-range sparse indexer. This is not the Qwen3.8 Horizon Code preset.
 
+### Reducing first-text latency
+
+`--early-text` is an opt-in server experiment, not a default. Rebuild with `make four`. For example:
+
+```sh
+./sin four "$FIRST" "$SECOND" --serve 18747 --mtp --sidecar "$MTP" --width 3 --draft-vocab 65536 --early-text
+```
+
+The server processes a final prompt tile of any length from 1 to 16 without padding or splitting it into smaller passes. Only the last prompt row goes through the vocabulary projection. It yields that target's first ID before building the final predictor state, retaining the other hidden rows for the next step. Verification still scores every proposed position against the full target. This moves work across the first-token boundary, so compare **first text and total client time**, not decode rates alone. Server-side tool support is still disabled.
+
 ## Inspect without executing
 
 ```sh

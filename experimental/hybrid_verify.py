@@ -8,7 +8,7 @@ from pathlib import Path
 from hybrid.pipeline import BANKS, BPE, LIB, I, P, directory, pipeline_type, require
 
 
-def test(e, ids):
+def test(e, ids, tiles=(2, 3, 4, 5, 6, 8, 16)):
     e.ops.pipeline_logits.argtypes = [P, I, P]
 
     def logits(n):
@@ -24,7 +24,7 @@ def test(e, ids):
     for i, t in enumerate(ids):
         e.forward(i, [t], 0)
         oracle.append(logits(1))
-    for tile in (2, 3, 4, 5, 6, 8, 16):
+    for tile in tiles:
         reset()
         bank = 0
         for i in range(0, len(ids), tile):
@@ -66,7 +66,7 @@ def test(e, ids):
             {
                 "positions": len(ids),
                 "vocab": 248320,
-                "exact_tiles": [2, 3, 4, 5, 6, 8, 16],
+                "exact_tiles": list(tiles),
                 "rollback_exact": True,
                 "stop_checks": 5,
             }

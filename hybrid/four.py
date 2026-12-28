@@ -6,7 +6,17 @@ import json
 import mmap
 from pathlib import Path
 
-from .pipeline import ATTN, BPE, COMMON, LIB, NEXT, REC, Pipeline, Weight
+from .pipeline import (
+    ATTN,
+    BPE,
+    COMMON,
+    LAST_PROMPT_WINNER,
+    LIB,
+    NEXT,
+    REC,
+    Pipeline,
+    Weight,
+)
 from .ple4 import PLE
 from .qwen4 import FORMATS, directory, read_part, require
 from .resident import I, P, Resident
@@ -142,8 +152,7 @@ class Four(Resident):
         n = len(tokens)
         raw = None
         require(
-            n in (1, 2, 3, 4, 5, 6, 8, 16)
-            and all(type(t) is int and 0 <= t < 248320 for t in tokens),
+            1 <= n <= 16 and all(type(t) is int and 0 <= t < 248320 for t in tokens),
             "invalid tokens",
         )
         if not predict:
@@ -171,6 +180,8 @@ class Four(Resident):
         require(rc == 0, f"four_step failed {rc}")
         if predict and score:
             self.gap = C.c_float.from_buffer(scores, C.sizeof(I)).value
+        if score == LAST_PROMPT_WINNER:
+            return [scores[n - 1]]
         return list(scores[: 1 if predict else n]) if score else []
 
 
@@ -183,6 +194,11 @@ def main():
         "--serve", type=int, metavar="PORT", help="loopback text/chat; tools disabled"
     )
     p.add_argument("-n", type=int, default=16)
+    p.add_argument(
+        "--early-text",
+        action="store_true",
+        help="serve first verified ID before final draft preparation",
+    )
     p.add_argument("--mtp", action="store_true")
     p.add_argument("--sidecar")
     p.add_argument("--tile", type=int, default=16, choices=[1, 2, 3, 4, 8, 16])
@@ -200,6 +216,8 @@ def main():
         p.error("output count must be 1..2048")
     if not Path(LIB).with_name(Four.binary).is_file():
         p.error("run make four")
+    if args.early_text and args.serve is None:
+        p.error("--early-text requires --serve")
     if args.sidecar and not args.mtp:
         p.error("--sidecar requires --mtp")
     with Four(args.first, args.second, args.sidecar) as e:
@@ -207,6 +225,8 @@ def main():
         e.min_gap = args.min_gap
         if args.serve is not None:
             from .serve import serve
+
+            e.early_text = args.early_text
 
             return serve(
                 e,

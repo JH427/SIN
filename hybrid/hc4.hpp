@@ -37,25 +37,13 @@ __global__ void hc4_reduce(Four *s, float *y) {
   y[blockIdx.y * 2048 + j] = mixed * 0.25f;
 }
 
-// dense has no 7- or 9..15-row instantiations. Split only those tails,
-// keeping native tiles for the common prompt and verification lengths.
-template <int T> static void hc4_dense(W w, const float *x, float *y, int n) {
-  while (n > 0) {
-    int tile = n == 16 ? 16 : n >= 8 ? 8 : n == 7 ? 6 : n;
-    dense<T>(w, x, y, tile);
-    n -= tile;
-    x += tile * w.cols;
-    y += tile * w.rows;
-  }
-}
-
 static void hc4_project(W w, const float *x, float *y, int n) {
   if (w.kind == 13)
-    hc4_dense<13>(w, x, y, n);
+    dense<13>(w, x, y, n);
   else if (w.kind == 12)
-    hc4_dense<12>(w, x, y, n);
+    dense<12>(w, x, y, n);
   else
-    hc4_dense<8>(w, x, y, n);
+    dense<8>(w, x, y, n);
 }
 
 static void mix4(Four *s, Mix l, float *y, int n) {
@@ -144,8 +132,8 @@ __global__ void hc4_conv(Four *s, W conv, int pos) {
 
 static void ple4(Four *s, Ple l, int pos, int n) {
   if (n > 1) {
-    hc4_dense<30>(l.key, s->ple, s->buf[0], n);
-    hc4_dense<30>(l.value, s->ple, s->buf[1], n);
+    dense<30>(l.key, s->ple, s->buf[0], n);
+    dense<30>(l.value, s->ple, s->buf[1], n);
   } else {
     direct2048<30, false>
         <<<dim3(8192, n), 32>>>(l.key, {}, s->ple, s->buf[0], nullptr);

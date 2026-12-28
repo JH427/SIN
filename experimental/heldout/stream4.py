@@ -121,6 +121,8 @@ def run(args, native):
             "-ot",
             "per_layer_token_embd=CPU",
         ]
+    if native and args.early_text:
+        cmd.append("--early-text")
     proc = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL)
     try:
         for _ in range(240):
@@ -163,6 +165,7 @@ if __name__ == "__main__":
     p.add_argument("mtp")
     p.add_argument("bin", type=Path)
     p.add_argument("--rounds", type=int, default=1)
+    p.add_argument("--early-text", action="store_true")
     args = p.parse_args()
     require(args.rounds > 0, "positive rounds required")
     run(args, False)

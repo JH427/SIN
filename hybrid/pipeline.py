@@ -13,6 +13,7 @@ from .inspect_model import directory, require
 from .resident import I, P, Resident
 
 BANKS = 6
+LAST_PROMPT_WINNER = 3  # four_step score mode for early emission
 
 
 class Weight(C.Structure):
@@ -212,6 +213,7 @@ class Pipeline(Resident):
         # The predictor KV at t depends on the *successor* token t+1. Include
         # this boundary token in the key, but consume it again to get logits.
         predictor = mode != "serial" and count > 1
+        early = getattr(self, "early_text", False)
         prior, self.cached = self.cached, None
         anchor = None
         if prior and predictor == prior[0] and ids[: len(prior[1])] == prior[1]:
@@ -223,7 +225,7 @@ class Pipeline(Resident):
         reused = pos
         while pos < len(ids):
             span = min(len(ids) - pos, tile if paired_prompt else 1)
-            if span > 4:
+            if span > 4 and not early:
                 span = 16 if span == 16 else (8 if span >= 8 else 4)
             chunk = ids[pos : pos + span]
             end = pos + len(chunk)
@@ -231,16 +233,24 @@ class Pipeline(Resident):
             if last and self.snapshot and pos >= 3 and pos > reused:
                 self.checkpoint(pos, bank, False)
                 anchor = (predictor, ids[: pos + 1])
-            pred = self.forward(pos, chunk, bank, score=last)
+            # A text server needs only the last prompt winner. Preserve
+            # every hidden row until the predictor consumes its successors.
+            pred = self.forward(
+                pos, chunk, bank, score=LAST_PROMPT_WINNER if last and early else last
+            )
             if last:
                 out = [pred[-1]]
+                if early:
+                    first = time.perf_counter()
+                    yield out[0]
             if predictor:
                 successors = ids[pos + 1 : end + 1] + (out if last else [])
                 guess = self.forward(pos, successors, bank, True, last)
             bank = (bank + len(chunk) - 1) % BANKS
             pos = end
-        first = time.perf_counter()
-        yield out[0]
+        if not early:
+            first = time.perf_counter()
+            yield out[0]
         while len(out) < count and out[-1] not in stop:
             limit = min(width, count - len(out) - 1) if mode != "serial" else 0
             chunk = [out[-1]]

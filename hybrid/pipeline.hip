@@ -229,6 +229,16 @@ void dense(W w, const float *x, float *y, int n, W up = {}) {
     TILE(6);
     TILE(8);
     TILE(16);
+#ifdef SIN_FOUR
+    TILE(7);
+    TILE(9);
+    TILE(10);
+    TILE(11);
+    TILE(12);
+    TILE(13);
+    TILE(14);
+    TILE(15);
+#endif
   }
 #undef TILE
 }
@@ -409,7 +419,8 @@ __global__ void convolve(float *history, const float *columns, W taps,
 // First input is always consumed. Later rows land in successive banks;
 // rejecting it costs a cursor decision, never a device-to-host state copy.
 template <int N, bool SigmoidGate = false>
-__global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
+__global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank,
+                      int rows = N) {
   int h = blockIdx.x, j = threadIdx.x;
   __shared__ float buf[128];
   auto reduce = [&](float x) {
@@ -425,7 +436,7 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
     return r;
   };
   __shared__ float q[128], k[128];
-  for (int b = 0; b < N; b++) {
+  for (int b = 0; b < (N == 0 ? rows : N); b++) {
     auto src = m->q + b * Channels;
     float qi = src[(h % 16) * 128 + j], ki = src[2048 + (h % 16) * 128 + j];
     q[j] = qi * rsqrtf((reduce(qi * qi) + 1e-6f) * 128);
@@ -482,7 +493,13 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
   project(l.beta, m->a, m->beta, n);
   convolve<<<dim3(Channels / 256, n), 256>>>(m->conv[idx][0], m->columns,
                                              l.taps, m->q, pos);
-  if (n == 16)
+#ifdef SIN_FOUR
+  if (n == 7 || (n > 8 && n < 16)) {
+    delta<0, SigmoidGate>
+        <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank, n);
+  } else
+#endif
+      if (n == 16)
     delta<16, SigmoidGate>
         <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 8)

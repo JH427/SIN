@@ -15,4 +15,4 @@ if __name__ == "__main__":
     args = p.parse_args()
     with Four(args.first, args.second, args.sidecar) as e:
         ids = e.bpe.encode(Path("experimental/research/recurrent.md").read_text())
-        test(e, ids[: args.positions])
+        test(e, ids[: args.positions], range(2, 17))

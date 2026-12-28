@@ -53,4 +53,6 @@ def report(path):
 
 
 if __name__ == "__main__":
-    report(Path(__file__).with_name("stream4.jsonl"))
+    for filename in ("stream4.jsonl", "early4.jsonl"):
+        print(filename)
+        report(Path(__file__).with_name(filename))

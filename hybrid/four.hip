@@ -97,9 +97,8 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
                          const int *tokens, const u8 *raw, int bank,
                          int predict, int score, int vocab, int *best) {
   if (!s || !model || !tokens || !best || n < 1 || n > Rows || pos < 0 ||
-      pos > 2048 - n || bank < 0 || bank >= Banks ||
-      (n > Banks && n != 8 && n != 16) || predict < 0 || predict > 2 ||
-      (predict == 2 && n != 1) || vocab < 256 || vocab > Vocab)
+      pos > 2048 - n || bank < 0 || bank >= Banks || predict < 0 ||
+      predict > 2 || (predict == 2 && n != 1) || vocab < 256 || vocab > Vocab)
     return -1;
   auto f = &s->f;
   auto m = &s->m;
@@ -144,7 +143,14 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
   W output = predict ? model->proposal : model->output;
   if (predict)
     output.rows = vocab;
-  dense<8>(output, m->a, m->logits, count);
+  const float *rows = m->a;
+  if (!predict && score == 3) {
+    // Prompt-only projection. Do not compact the residual streams: the
+    // draft still needs all n rows after the first token has been sent.
+    rows += (n - 1) * Width;
+    count = 1;
+  }
+  dense<8>(output, rows, m->logits, count);
   select_best<false>
       <<<dim3(256, count), 256>>>(m->logits, output.rows, m->parts, m->best);
   select_best<true><<<dim3(1, count), 256>>>(nullptr, 0, m->parts, m->best);
@@ -158,6 +164,8 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
   for (int i = 0; i < count; i++)
     if (best[i] < 0 || best[i] >= output.rows)
       return -5;
+  if (!predict && score == 3)
+    best[n - 1] = best[0];
   return 0;
 }
 } // namespace hybrid_gpu
