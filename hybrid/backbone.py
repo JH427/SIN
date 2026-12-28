@@ -4,9 +4,10 @@ import argparse
 import ctypes as C
 import json
 import math
-import mmap
 from array import array
 from dataclasses import dataclass
+
+from forge.io import mapping, model_open
 
 from .delta import Reference
 from .inspect_model import TYPES, directory, plan, require
@@ -39,7 +40,7 @@ class Backbone:
 
     def __init__(self, path, library=LIBRARY):
         raw = {}
-        with open(path, "rb") as f:
+        with model_open(path) as f:
             meta, shapes, types = directory(f, raw)
             self.info = p = plan(meta, shapes, types)
             a = meta.get("general.alignment", 32)
@@ -81,7 +82,7 @@ class Backbone:
                 self.tensors[name] = Binding(shapes[name], kind, start + offset)
             require(len(raw) == 733 + 20 * len(p["mtp"]), "unexpected tensor set")
             self.project = native(library)
-            self.data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY)
+            self.data = mapping(f)
 
     def __enter__(self):
         return self

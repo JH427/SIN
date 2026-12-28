@@ -45,10 +45,12 @@ def directory(
     types_by_id=TYPES,
     max_extent=2**20,
     qwen4_ple=False,
+    field_positions=None,
 ):
     info = os.fstat(f.fileno())
     require(stat.S_ISREG(info.st_mode), "expected regular file")
-    limit = min(info.st_size, 64 << 20)
+    file_size = getattr(f, "size", info.st_size)
+    limit = min(file_size, 64 << 20)
 
     def take(n):
         require(f.tell() + n <= limit, "truncated or oversized directory")
@@ -115,6 +117,8 @@ def directory(
         require(name not in tensors and 1 <= rank <= 4, "duplicate tensor or rank")
         shape = tuple(number("Q") for _ in range(rank))
         kind, offset = number("I"), number("Q")
+        if field_positions is not None:
+            field_positions[name] = f.tell() - 8
         require(kind in types_by_id, "unsupported GGML type")
         label, block, size = types_by_id[kind]
         require(all(0 < n <= max_extent for n in shape), "invalid extent")
@@ -128,7 +132,7 @@ def directory(
     start = (f.tell() + align - 1) // align * align
     end = 0
     for offset, stop in sorted(regions):
-        require(end <= offset and start + stop <= info.st_size, "overlap or truncation")
+        require(end <= offset and start + stop <= file_size, "overlap or truncation")
         end = stop
     return meta, tensors, types
 

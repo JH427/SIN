@@ -2,7 +2,7 @@
 # Build only from a trusted checkout and already-provisioned dependencies.
 set -euo pipefail
 usage() {
-    echo 'Usage: scripts/setup.sh [--allow-local-mk] {doctor [gpu|full]|gpu|full}'
+    echo 'Usage: scripts/setup.sh [--allow-local-mk] {doctor [gpu|forge|full]|gpu|forge|full}'
     echo 'Offline. See docs/release.md for prerequisites and verification.'
 }
 invalid() { usage >&2; exit 2; }
@@ -11,12 +11,12 @@ if [[ ${1-} == --allow-local-mk ]]; then allow_local=yes; shift; fi
 case ${1-} in
     -h|--help) usage; exit 0 ;;
     doctor) action=doctor; shift ;;
-    gpu|full) action=build ;;
+    gpu|forge|full) action=build ;;
     *) invalid ;;
 esac
 (( $# <= 1 )) || invalid
 mode=${1-gpu}
-case $mode in gpu|full) ;; *) invalid ;; esac
+case $mode in gpu|forge|full) ;; *) invalid ;; esac
 unset CDPATH MAKEFLAGS GNUMAKEFLAGS MAKEFILES MFLAGS TAR_OPTIONS
 cd -- "$(dirname -- "$0")/.."
 failed=0
@@ -67,6 +67,7 @@ done
 [[ $render == yes ]] || problem 'No accessible DRM render node.'
 grep -qsE '^gfx_target_version[[:space:]]+110501$' /sys/class/kfd/kfd/topology/nodes/*/properties ||
     problem 'KFD topology does not advertise gfx1151 (110501).'
+if [[ $mode == forge ]] && ! command -v g++ >/dev/null; then problem 'Need g++ to build hybrid decoders.'; fi
 if [[ $mode == full ]]; then
     ./scripts/toolchain.sh --verify || problem 'Need verified tools/ from scripts/toolchain.sh.'
 fi
@@ -75,6 +76,8 @@ echo "Preflight passed ($mode); HIP runtime not tested."
 [[ $action == build ]] || exit 0
 if [[ $mode == gpu ]]; then
     make -j4 gpu
+elif [[ $mode == forge ]]; then
+    make -j4 forge
 else
     args=("BLOOD=$PWD/tools/blood" "FTLC=$PWD/tools/ftlc")
     make -j4 "${args[@]}" all

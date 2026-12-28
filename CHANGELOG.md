@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — FORGE
+
+- [SHNF v2 compiler](docs/forge.md), checked reversible tensor relocation, native section loading and one-file Qwen4 including the optional predictor. Original GGUF execution, v1 paired cache and C ABI 1 retained.
+- `sin chat`, automatic `sin run` dispatch, named library, local discovery, verified compilation, restoration, benchmarking and optional measured presets. `./scripts/setup.sh forge` builds all short-context decoders.
+- [Local measurements](experimental/forge/README.md) include the startup regression. The format does not introduce a new quantizer or a default inference speed claim.
+
 ## 0.3.0 — APEX
 
 - [Draft recall](docs/recall.md) reuses recent target candidates for NextN proposals on all three hybrid families. Disabled by default. Rebuild all private HIP libraries; no change to C ABI 1 or SHNF v1.

@@ -3,9 +3,10 @@
 import argparse
 import json
 import math
-import mmap
 import os
 import stat
+
+from forge.io import mapping, model_open
 
 from .backbone import Binding
 from .inspect_model import directory, plan, require
@@ -125,10 +126,10 @@ class Dense27:
 
     def __init__(self, path):
         require(stat.S_ISREG(os.stat(path).st_mode), "expected regular file")
-        with open(path, "rb") as f:
+        with model_open(path) as f:
             self.info, self.tensors = layout(f)
             self.eps = self.info["rms_epsilon"]
-            self.data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY)
+            self.data = mapping(f)
 
     def __enter__(self):
         return self

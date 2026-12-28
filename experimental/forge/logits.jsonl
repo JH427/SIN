@@ -1,0 +1,4 @@
+{"architecture": "qwen35moe", "positions": 32, "exact_logits": 7946240}
+{"architecture": "qwen35", "positions": 32, "exact_logits": 7946240}
+{"architecture": "qwen4exp", "positions": 32, "exact_logits": 7946240}
+{"architecture": "qwen3moe", "positions": 32, "exact_logits": 4861952}

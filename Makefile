@@ -9,6 +9,8 @@ OBJ := build/dispatch.o build/gcc.o build/clang.o build/gpu.o build/resident.o b
 .PHONY: all test clean run gpu
 all: build/sin build/worker build/warforge build/sin-sh runtime/lib/libwarforge.so
 gpu: $(LIB)
+.PHONY: forge
+forge: gpu pipeline pipeline27 pipeline27-twin four
 build/warforge build/sin-sh: build/sin
 	ln -sfn sin $@
 runtime/lib/libwarforge.so: $(LIB)
@@ -98,6 +100,7 @@ phase4-lab: | build
 
 .PHONY: check-cpu check-hybrid race
 check-cpu:
+	python3 -B -m unittest forge.test_format forge.test_cli
 	python3 -B -m unittest discover -s tests -p 'test*api.py'
 	python3 -m unittest discover -s tests -p 'test_policy.py'
 	python3 -B -m hybrid.test_inspect

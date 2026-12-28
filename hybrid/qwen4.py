@@ -5,6 +5,8 @@ import os
 import stat
 import sys
 
+from forge.io import model_open
+
 from .inspect_model import TYPES, directory, require
 
 FORMATS = TYPES | {20: ("IQ4_NL", 32, 18), 23: ("IQ4_XS", 256, 136)}
@@ -113,7 +115,7 @@ def manifest(sidecar=False):
 def read_part(path, part):
     require(stat.S_ISREG(os.stat(path).st_mode), "expected regular file")
     raw = {}
-    with open(path, "rb") as f:
+    with model_open(path) as f:
         meta, shapes, counts = directory(
             f,
             raw,

@@ -1,0 +1,98 @@
+"""An in-process greedy chat session. No port, tools or persistent transcript."""
+
+import codecs
+import sys
+
+from .bench import _open
+from .format import inspect
+from .io import check
+from .runtime import preset
+
+
+def clean(s):
+    # A model response must not write terminal escape sequences.
+    return "".join(c for c in s if c in "\n\t" or c.isprintable())
+
+
+def session(engine, bpe, budget, initial=None):
+    from qwen.api import chat_ids
+
+    history = []
+    if initial is None:
+        print("SIN · /reset clears the conversation · /quit exits", file=sys.stderr)
+    while True:
+        try:
+            text = (
+                initial
+                if initial is not None
+                else input("you › " if sys.stdin.isatty() else "")
+            )
+        except EOFError:
+            return
+        if initial is None:
+            if text.strip() in ("/quit", "/exit"):
+                return
+            if text.strip() == "/reset":
+                history.clear()
+                continue
+            if not text.strip():
+                continue
+        turn = [*history, {"role": "user", "content": text}]
+        try:
+            ids, _ = getattr(engine, "chat_ids", chat_ids)(engine, turn, [])
+            count = min(budget, engine.cfg.ctx - len(ids))
+            check(count > 0, "context exhausted")
+        except ValueError as e:
+            if initial is not None:
+                raise
+            print(f"{e}; try /reset", file=sys.stderr)
+            continue
+        decoder = codecs.getincrementaldecoder("utf8")("replace")
+        chunks = []
+        if initial is None and sys.stdin.isatty():
+            print("sin › ", end="", flush=True)
+        for token in engine.generate(ids, count):
+            if token not in bpe.end:
+                part = decoder.decode(bpe.decode(token))
+                chunks.append(part)
+                print(clean(part), end="", flush=True)
+        chunks.append(decoder.decode(b"", final=True))
+        print(clean(chunks[-1]), flush=True)
+        if initial is not None:
+            return
+        answer = "".join(chunks)
+        if answer.strip():
+            history = turn + [{"role": "assistant", "content": answer}]
+
+
+def chat(path, prompt=None, n=256, tuned=False):
+    from hybrid.serve import Adapter
+
+    check(1 <= n <= 4096, "choose 1..4096 output tokens")
+    info = inspect(path)
+    opts = (
+        preset(path)
+        if tuned
+        else ["--mtp", "--tile", "16", "--width", "3", "--draft-vocab", "65536"]
+    )
+
+    def value(k, default):
+        return int(opts[opts.index(k) + 1]) if k in opts else default
+
+    with _open(path, info, twin="--twin" in opts) as (engine, bpe):
+        if info["decoder"] != "qwen":
+            engine.early_text = True
+            engine.draft_recall = "--draft-recall" in opts
+            engine.draft_vocab = value(
+                "--draft-vocab", 8192 if engine.draft_recall else 248320
+            )
+            engine.min_gap = value("--min-gap", 0)
+            engine = Adapter(
+                engine,
+                bpe,
+                path,
+                engine.context,
+                value("--width", 0),
+                value("--tile", 16),
+            )
+        session(engine, bpe, n, prompt)

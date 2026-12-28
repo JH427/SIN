@@ -1,4 +1,6 @@
-# Persistent SHNF gate/up cache
+# Persistent SHNF v1 gate/up cache
+
+For complete, independently loadable models use [SHNF v2 and FORGE](forge.md). This page covers the older optional partial cache.
 
 For a compatible Qwen3 Coder GGUF on gfx1151, run this twice from the project root:
 

@@ -4,10 +4,11 @@ import ctypes as C
 import functools
 import itertools
 import math
-import mmap
 import struct
 
 import regex
+
+from forge.io import mapping
 
 from . import require
 
@@ -33,7 +34,7 @@ BLOCKS = {0: (1, 4), 2: (32, 18), 3: (32, 20), 12: (256, 144), 14: (256, 210)}
 
 class GGUF:
     def __init__(self, file, context):
-        self.data = mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_COPY)
+        self.data = mapping(file)
         d = self.data
         require(d.read(8) == b"GGUF\x03\0\0\0", "expected GGUF v3")
         nt, nk = self.num("Q"), self.num("Q")

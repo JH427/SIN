@@ -11,6 +11,8 @@ import os
 import stat
 from itertools import accumulate, count, islice
 
+from forge.io import model_open
+
 from .inspect_model import directory, require
 from .qwen4 import FORMATS, ROWS, TABLE
 
@@ -65,7 +67,7 @@ class PLE:
 
     def __init__(self, path):
         require(stat.S_ISREG(os.stat(path).st_mode), "expected regular file")
-        with open(path, "rb", buffering=0) as f:
+        with model_open(path) as f:
             raw = {}
             meta, shapes, _ = directory(
                 f, raw, allow_split=True, types_by_id=FORMATS, max_extent=ROWS
@@ -80,7 +82,9 @@ class PLE:
                 "expected IQ4_NL PLE table",
             )
             # No alignment override in this split-only directory.
-            self._base = (f.tell() + 31) // 32 * 32 + raw[TABLE][1]
+            self._base = (
+                getattr(f, "base", 0) + (f.tell() + 31) // 32 * 32 + raw[TABLE][1]
+            )
             self._file = os.fdopen(os.dup(f.fileno()), "rb", buffering=0)
 
     def gather(self, tokens):

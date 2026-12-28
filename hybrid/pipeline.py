@@ -6,6 +6,7 @@ import json
 import time
 from pathlib import Path
 
+from forge.io import model_open
 from qwen.gguf import BPE
 
 from .decode import LIB
@@ -502,7 +503,7 @@ def main():
         p.error("--min-gap must be 0..100")
     if not 256 <= args.draft_vocab <= 248320:
         p.error("--draft-vocab must be 256..248320")
-    with open(args.model, "rb") as f:
+    with model_open(args.model) as f:
         metadata = directory(f, tokenizer=True)[0]
         bpe = BPE(metadata)
     if args.prompt is not None:

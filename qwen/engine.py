@@ -10,6 +10,8 @@ import time
 from pathlib import Path
 from statistics import median
 
+from forge.io import model_open
+
 from .gguf import BLOCKS, BPE, GGUF, Config, Tensor, require
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -130,7 +132,7 @@ class Engine:
             "SHNF cache requires fast mode",
         )
         self.path = Path(path).resolve()
-        with self.path.open("rb") as f:
+        with model_open(self.path) as f:
             model = GGUF(f, context)
             try:
                 self.cfg = model.cfg

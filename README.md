@@ -1,33 +1,38 @@
 <p align="center"><img src="assets/sin-warp-throat.webp" width="100%" alt="SIN — Super INference for Strix Halo. An eyeless biomechanical skull swallows blood-red trails of light."></p>
 
 <p align="center"><strong>One APU. One memory pool. Make every fetch count.</strong></p>
-<p align="center"><code>v0.3.0 · APEX</code> &nbsp; <code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code></p>
+<p align="center"><code>v0.4.0 · FORGE</code> &nbsp; <code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code></p>
 <p align="center"><a href="#first-light">Build &amp; run</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#architecture">Architecture</a> · <a href="#local-api">Local API</a> · <a href="docs/release.md">Release guide</a></p>
 
-**SIN-SH** is a local LLM inference engine for AMD Strix Halo. It reads quantized GGUF weights and runs its own HIP transformer on the Radeon 8060S. Neither llama.cpp nor PyTorch is required for inference.
+**SIN-SH** is a local LLM inference engine for AMD Strix Halo. It reads quantized GGUF and SHNF v2 weights and runs its own HIP transformer on the Radeon 8060S. Neither llama.cpp nor PyTorch is required for inference.
 
 How many correct tokens can one pass through the weights produce? A dense model can reuse weights across several proposed positions. A mixture-of-experts model may need different experts at each position. SIN lets you run the target alone, verify proposals from a smaller model, or look for continuations in text you already have.
 
-**[v0.3.0 — APEX](https://github.com/JH427/SIN/releases/tag/v0.3.0)** adds [native Qwen4](docs/qwen4.md), [draft recall](docs/recall.md), and [paired output projections for dense 27B](experimental/apex/README.md). These fast paths are opt-in. Rebuild your decoder after upgrading.
+**[v0.4.0 — FORGE](https://github.com/JH427/SIN/releases/tag/v0.4.0)** compiles local GGUFs into [self-contained SHNF v2 models](docs/forge.md). Chat in the terminal, run a raw continuation or serve a model without choosing the decoder yourself. GGUF still runs directly. Rebuild after upgrading.
 
 ## First light
 
-Use a clean checkout as a regular user on **Linux x86-64 with Strix Halo**. You'll need ROCm with `hipcc`, access to the GPU, GNU Make, GCC and Clang with C23 and `znver5` support, and Python 3.11+ with `venv`. Tested with ROCm 7.2, GCC 16 and Clang 23. See the [release guide](docs/release.md) for prerequisites and verification.
+Use a clean checkout as a regular user on **Linux x86-64 with Strix Halo**. You'll need ROCm with `hipcc`, access to the GPU, GNU Make, G++ with C++17, GCC and Clang with C23 and `znver5` support, and Python 3.11+ with `venv`. Tested with ROCm 7.2, GCC 16 and Clang 23. See the [release guide](docs/release.md) for prerequisites and verification.
 
 ```sh
-git clone --branch v0.3.0 https://github.com/JH427/SIN.git
+git clone --branch v0.4.0 https://github.com/JH427/SIN.git
 cd SIN
 python3 -m venv .venv
 .venv/bin/python -m pip install --only-binary=:all: --no-deps -r requirements.txt
-./scripts/setup.sh doctor gpu
-./scripts/setup.sh gpu
+./scripts/setup.sh doctor forge
+./scripts/setup.sh forge
 
-# Replace the path with your own trusted local GGUF.
+# Use a supported local GGUF. Conversion is optional.
 export SMALL=/path/to/Qwen3-0.6B-Q4_0.gguf
-./sin qwen "$SMALL" 'The capital of France is' -n 16 --ctx 512
+./sin chat "$SMALL" 'What is the capital of France?' -n 32
+./sin compile "$SMALL"
+./sin models list
+./sin chat Qwen3-0.6B
 ```
 
-The setup script works offline after provisioning. `doctor` checks prerequisites, not HIP execution. The GPU build uses `make -j4 gpu` and needs neither Blood nor FTLC. Models are not included or downloaded. On first load, Qwen checks for `gfx1151` and wave32, calibrates matrix shapes and saves a local profile. There is no CPU fallback. `./sin-sh` is an alias for `./sin`.
+The setup script works offline after provisioning. `doctor` checks prerequisites, not HIP execution. The FORGE build includes conventional Qwen3, both short hybrid pipelines, paired 27B and Qwen4. For conventional Qwen3 alone use `./scripts/setup.sh gpu`. Neither build needs Blood or FTLC. Models are not included or downloaded. On first load, Qwen checks for `gfx1151` and wave32, calibrates matrix shapes and saves a local profile. There is no CPU fallback. `./sin-sh` is an alias for `./sin`.
+
+Type `/reset` for a fresh conversation or `/quit` to exit. `./sin models scan` finds candidates in local snapshots. `./sin run MODEL 'prefix'` performs raw generation. Short names must identify a single compiled model. To add the optional `sin` command to `~/.local/bin` without overwriting an existing launcher, run `./scripts/install-user.sh` and keep the checkout in place.
 
 ### Choose a decoder
 
@@ -70,6 +75,12 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 ## Benchmarks
 
 **Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. Engine timings exclude loading and tokenization; HTTP client timings include tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
+
+### FORGE · one-time model compilation
+
+![Four models totaling 88.74 GiB compiled and verified in 158.6 seconds on one Strix Halo machine.](assets/forge.svg)
+
+Six GGUF files became four independently loadable models. **3,142 tensors, 6.01 MiB total layout overhead.** All four 32-ID continuations and 28,700,672 target logits matched their original GGUF controls. The layout alone produced similar decode rates and slower startup in this screen. [Raw measurements, tuning and limits](experimental/forge/README.md).
 
 ### APEX · time to complete 16 tokens
 
@@ -139,6 +150,10 @@ For a different bottleneck, [grouping routed experts during Coder prefill](exper
 The [Qwen controller](qwen/engine.py) calls `runtime/lib/libsin.so` through Python `ctypes`. [HIP kernels](src/qwen.hip) keep packed weights and attention state on the GPU. **ASCEND** scores the current token and proposals in one causal pass. At the first mismatch it emits the target's correction; if every proposal matches, it can emit a bonus token. Rejected positions never become visible history.
 
 **DOMINION** measures time per emitted token and can switch strategies or stop drafting. `--source FILE` indexes only explicitly named UTF-8 files, up to 64 KiB each and 512 KiB total. They provide candidates, not prompt context. See the [execution guide](docs/engine.md) for tuning and the [SHNF layout](docs/shnf.md) for persistent paired expert weights.
+
+### How FORGE loads a model
+
+The [compiler](forge/format.py) relocates tensors in execution order, aligns them to 4 KiB, records reverse mappings and verifies source digests. [Bounded views](forge/io.py) expose only the requested section without extracting it to another file. Qwen4 can keep its target, file-backed lexical table and optional predictor together. Quantization blocks stay intact; the HIP kernels are shared with the GGUF path. The [SHNF v1 cache](docs/shnf.md) is separate.
 
 ### How APEX verifies hybrid models
 

@@ -1,5 +1,7 @@
 # SIN experiments
 
+[FORGE · SHNF v2 conversion and runtime controls](forge/README.md)
+
 [APEX · hybrid prompt processing and draft recall](apex/README.md) · [Stock Qwen4 control runs](stock/README.md) · [Hybrid serving](hybrid_preview/README.md)
 
 ## Phase VI

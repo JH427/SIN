@@ -1,4 +1,4 @@
-# SIN v0.3.0 — APEX · source build and release checks
+# SIN v0.4.0 — FORGE · source build and release checks
 
 Build in a fresh, trusted checkout on **Linux x86-64, Zen 5, Strix Halo
 (gfx1151)**, as an ordinary user. No system installation is needed by SIN.
@@ -39,7 +39,9 @@ python3 -m venv .venv
   --only-binary=:all: --no-deps -r requirements.txt
 ```
 
-**GPU (recommended):**
+**FORGE (recommended):** `./scripts/setup.sh doctor forge` then `./scripts/setup.sh forge` builds the short-context GPU decoders in one step. Requires G++ with C++17. Start with [the compiler and chat guide](forge.md). No model compilation or discovery happens during setup.
+
+**Conventional GPU only:**
 
 ```sh
 ./scripts/setup.sh doctor gpu
@@ -74,7 +76,7 @@ local tree, not PATH copies. To work offline, transfer the intact verified
 ./scripts/setup.sh full
 ```
 
-Both modes reject `local.mk` because Make evaluates it as code. For a
+All modes reject `local.mk` because Make evaluates it as code. For a
 reviewed developer override only, put `--allow-local-mk` **before** the
 command, e.g. `./scripts/setup.sh --allow-local-mk doctor gpu`. Don't use
 this for release verification. Start fresh after changing toolchains;

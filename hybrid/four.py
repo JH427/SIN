@@ -3,8 +3,9 @@
 import argparse
 import ctypes as C
 import json
-import mmap
 from pathlib import Path
+
+from forge.io import mapping, model_open
 
 from .pipeline import (
     ATTN,
@@ -45,14 +46,14 @@ class Four(Resident):
         read_part(first, 0)
         read_part(second, 1)
         self.raw = {}
-        with open(first, "rb") as f:
+        with model_open(first) as f:
             meta, self.shapes, _ = directory(
                 f, self.raw, allow_split=True, types_by_id=FORMATS, tokenizer=True
             )
             self.bpe = BPE(meta)
             align = meta.get("general.alignment", 32)
             self.start = (f.tell() + align - 1) // align * align
-            self.data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY)
+            self.data = mapping(f)
 
     def bind(self):
         def weight(name, draft=False):
@@ -126,12 +127,12 @@ class Four(Resident):
                 C.POINTER(I),
             ]
             if self.sidecar:
-                with open(self.sidecar, "rb") as src:
+                with model_open(self.sidecar) as src:
                     self.draft_raw = {}
                     meta, _, _ = directory(src, self.draft_raw)
                     align = meta.get("general.alignment", 32)
                     start = (src.tell() + align - 1) // align * align
-                    with mmap.mmap(src.fileno(), 0, access=mmap.ACCESS_COPY) as data:
+                    with mapping(src) as data:
                         ptr = self.alloc(len(data))
                         self.draft_base = ptr + start
                         require(

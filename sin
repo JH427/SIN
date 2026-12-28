@@ -4,6 +4,12 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export LD_LIBRARY_PATH="$root/runtime/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 case "${1:-}" in
     doctor) shift; exec "$root/scripts/setup.sh" doctor "$@" ;;
+    inspect|compile|verify|run|chat|benchmark|models|restore|tune)
+        if [ ! -x "$root/.venv/bin/python" ]; then
+            echo 'SIN: missing .venv; see docs/release.md' >&2; exit 1
+        fi
+        export PYTHONPATH="$root"
+        exec "$root/.venv/bin/python" -P -m forge "$@" ;;
     qwen|pipeline|hybrid|shnf|four)
         if [ ! -x "$root/.venv/bin/python" ]; then
             echo 'SIN: missing .venv; follow docs/release.md, then run ./scripts/setup.sh gpu' >&2; exit 1
@@ -13,6 +19,8 @@ case "${1:-}" in
     --help|-h)
         echo 'SIN — Super INference | SIN-SH — Super Inference Strix Halo'
         echo 'Usage: ./sin [generate MODEL PROMPT [COUNT] [MODE] | qwen MODEL [PROMPT] [OPTIONS] | shnf MODEL [OPTIONS] | hybrid MODEL PROMPT [OPTIONS] | pipeline MODEL [PROMPT] [OPTIONS] | four FIRST SECOND [PROMPT] [OPTIONS]]'
+        echo 'FORGE: ./sin inspect|compile|verify|restore|run|chat|benchmark|models|tune --help'
+        echo 'Quick start: ./sin models list; ./sin chat MODEL; ./sin run MODEL PROMPT'
         echo 'Run ./sin doctor to check prerequisites, ./sin qwen --help for GPU options, or ./sin for the full-build self-test.'
         exit 0 ;;
     four)
@@ -31,7 +39,7 @@ case "${1:-}" in
         shift
         export PYTHONPATH="$root"
         exec "$root/.venv/bin/python" -P -m qwen.shnf "$@" ;;
-    --version) echo 'SIN-SH 0.3.0 APEX / ABI 1 / SHNF v1'; exit 0 ;;
+    --version) echo 'SIN-SH 0.4.0 FORGE / ABI 1 / SHNF v2 + v1 cache'; exit 0 ;;
 esac
 if [ "${1:-}" = qwen ]; then
     shift
