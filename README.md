@@ -2,7 +2,7 @@
 
 <p align="center"><strong>One APU. One memory pool. Make every fetch count.</strong></p>
 <p align="center"><code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code> &nbsp; <code>Research preview</code></p>
-<p align="center"><a href="#first-light">Run it</a> · <a href="docs/engine.md">Inside SIN</a> · <a href="experimental/README.md">SIN Experimental</a> · <a href="experimental/RESEARCH.md">Research map</a></p>
+<p align="center"><a href="#first-light">Run it</a> · <a href="docs/engine.md">Inside SIN</a> · <a href="experimental/README.md">SIN Experimental</a> · <a href="experimental/research/README.md">Pre-Phase VI research</a></p>
 
 **SIN-SH** is a local LLM inference engine built for AMD Strix Halo. It reads quantized GGUF weights, runs its own HIP transformer on the Radeon 8060S, and lets Zen 5 propose continuations the GPU must verify. No llama.cpp or PyTorch inference dependency.
 

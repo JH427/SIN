@@ -1,5 +1,7 @@
 # Phase VI · SIN Experimental
 
+Read the [pre-Phase VI evidence review](research/README.md) for the updated literature, quantitative estimates and comparison protocol.
+
 **Research plan, not benchmark results or a support matrix.** The question for SIN-SH is how to reduce time to a *correct, complete response* on one Radeon 8060S. The first experiment should be a decision **not** to speculate when the target is already cheap. The second should measure how much expert work the verifier actually shares. Neither requires training a model.
 
 The links below distinguish three kinds of evidence: repository measurements, primary sources describing mechanisms elsewhere, and proposed SIN experiments. All thresholds are proposed decision rules, not published performance figures. Passing a gate earns a larger replication, not a default change.
