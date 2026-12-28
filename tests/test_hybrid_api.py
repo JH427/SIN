@@ -101,6 +101,19 @@ class TestHybridAPI(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_four_template(self):
+        e = Adapter(Mock(binary="four.so"), Bytes(), "q4.gguf", 2048, 3, 16)
+        ids, tools = e.chat_ids(
+            e, [USER, {"role": "assistant", "content": " yes "}, USER], []
+        )
+        self.assertFalse(tools)
+        self.assertEqual(
+            b"".join(e.bpe.decode(t) for t in ids),
+            b"<|im_start|>system\nReasoning effort is set to off.<|im_end|>\n<|im_start|>user\n hello <|im_end|>\n<|im_start|>assistant\n<think></think>yes<|im_end|>\n<|im_start|>user\n hello <|im_end|>\n<|im_start|>assistant\n<think></think>",
+        )
+        with self.assertRaises(ValueError):
+            e.chat_ids(e, [USER], [TOOL])
+
     def test_chat_template(self):
         messages = [
             {"role": "system", "content": " brief\n"},

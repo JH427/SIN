@@ -333,6 +333,10 @@ def chat_ids(e, messages, tools):
         parts.append(f"<|im_start|>{role}\n{text}")
     require(expected == "assistant", "expected final user query or tool result")
     parts.append("<|im_end|>\n<|im_start|>assistant\n" + THINK)
+    return encode_parts(e, parts), specs
+
+
+def encode_parts(e, parts):
     ids = []
     for i, piece in enumerate(SPECIAL.split("".join(parts))):
         if i % 2:
@@ -340,4 +344,31 @@ def chat_ids(e, messages, tools):
         elif piece:
             ids.extend(e.bpe.encode(piece))
         require(len(ids) <= e.cfg.ctx, "context exceeded")
-    return ids, specs
+    return ids
+
+
+def four_chat_ids(e, messages, tools):
+    """Qwen4 text-only subset, reasoning_effort=off. No XML tools."""
+    require(
+        not tools and isinstance(messages, list) and 0 < len(messages) <= 512,
+        "expected plain messages",
+    )
+    parts = ["<|im_start|>system\nReasoning effort is set to off.<|im_end|>\n"]
+    expected = "user"
+    for i, msg in enumerate(messages):
+        require(
+            isinstance(msg, dict) and msg.keys() == {"role", "content"},
+            "expected role and text",
+        )
+        role = msg["role"]
+        text = plain(msg["content"])
+        require(text.strip(), "empty content")
+        if i or role != "system":
+            require(role == expected, "unexpected role")
+            expected = "assistant" if role == "user" else "user"
+        if role == "assistant":
+            text = "<think></think>" + text.strip()
+        parts.append(f"<|im_start|>{role}\n{text}<|im_end|>\n")
+    require(expected == "assistant", "expected final user")
+    parts.append("<|im_start|>assistant\n<think></think>")
+    return encode_parts(e, parts), {}

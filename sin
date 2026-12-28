@@ -4,7 +4,7 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export LD_LIBRARY_PATH="$root/runtime/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 case "${1:-}" in
     doctor) shift; exec "$root/scripts/setup.sh" doctor "$@" ;;
-    qwen|pipeline|hybrid|shnf)
+    qwen|pipeline|hybrid|shnf|four)
         if [ ! -x "$root/.venv/bin/python" ]; then
             echo 'SIN: missing .venv; follow docs/release.md, then run ./scripts/setup.sh gpu' >&2; exit 1
         fi ;;
@@ -12,9 +12,13 @@ esac
 case "${1:-}" in
     --help|-h)
         echo 'SIN — Super INference | SIN-SH — Super Inference Strix Halo'
-        echo 'Usage: ./sin [generate MODEL PROMPT [COUNT] [MODE] | qwen MODEL [PROMPT] [OPTIONS] | shnf MODEL [OPTIONS] | hybrid MODEL PROMPT [OPTIONS] | pipeline MODEL [PROMPT] [OPTIONS]]'
+        echo 'Usage: ./sin [generate MODEL PROMPT [COUNT] [MODE] | qwen MODEL [PROMPT] [OPTIONS] | shnf MODEL [OPTIONS] | hybrid MODEL PROMPT [OPTIONS] | pipeline MODEL [PROMPT] [OPTIONS] | four FIRST SECOND [PROMPT] [OPTIONS]]'
         echo 'Run ./sin doctor to check prerequisites, ./sin qwen --help for GPU options, or ./sin for the full-build self-test.'
         exit 0 ;;
+    four)
+        shift
+        export PYTHONPATH="$root"
+        exec "$root/.venv/bin/python" -P -m hybrid.four "$@" ;;
     pipeline)
         shift
         export PYTHONPATH="$root"

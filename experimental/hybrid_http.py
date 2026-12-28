@@ -9,7 +9,8 @@ from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 
-def smoke(path):
+def smoke(path, second=None):
+    context = 2048 if second else 4096
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -28,8 +29,7 @@ def smoke(path):
     p = subprocess.Popen(
         [
             "./sin",
-            "pipeline",
-            path,
+            *(["four", path, second] if second else ["pipeline", path]),
             "--serve",
             str(port),
             "--mtp",
@@ -53,7 +53,7 @@ def smoke(path):
         else:
             raise TimeoutError("startup timed out")
         model = json.loads(fetch("/v1/models"))["data"][0]
-        assert model["meta"]["n_ctx"] == 4096
+        assert model["meta"]["n_ctx"] == context
         text = json.loads(
             fetch(
                 "/v1/completions",
@@ -97,7 +97,7 @@ def smoke(path):
     print(
         json.dumps(
             {
-                "context": 4096,
+                "context": context,
                 "completion": text,
                 "chat": plain,
                 "stream_match": True,
@@ -109,5 +109,10 @@ def smoke(path):
 
 
 if __name__ == "__main__":
-    for model in sys.argv[1:]:
-        smoke(model)
+    if sys.argv[1:2] == ["--four"]:
+        if len(sys.argv) != 4:
+            raise SystemExit("--four FIRST SECOND")
+        smoke(*sys.argv[2:])
+    else:
+        for model in sys.argv[1:]:
+            smoke(model)

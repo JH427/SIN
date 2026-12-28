@@ -102,6 +102,7 @@ check-cpu:
 	python3 -m unittest discover -s tests -p 'test_policy.py'
 	python3 -B -m hybrid.test_inspect
 	python3 -B -m hybrid.test_dense27
+	python3 -B -m unittest hybrid.test_qwen4 hybrid.test_ple4
 	python3 -B -m experimental.context_suite --self-test
 	python3 -B -m hybrid.test_delta
 check-hybrid:
@@ -160,3 +161,17 @@ pipeline27: hybrid-hip build/hybrid/pipeline27.so
 build/hybrid/pipeline27.so: hybrid/pipeline.hip hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_DENSE27 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: pipeline-long pipeline27-long
+pipeline-long: hybrid-hip build/hybrid/pipeline-long.so
+pipeline27-long: hybrid-hip build/hybrid/pipeline27-long.so
+build/hybrid/pipeline27-long.so: LONG_FLAGS=-DSIN_DENSE27
+build/hybrid/pipeline-long.so build/hybrid/pipeline27-long.so: hybrid/pipeline.hip hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_LONG $(LONG_FLAGS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: four
+four: hybrid-hip build/hybrid/four.so
+build/hybrid/four.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC $< -o $@

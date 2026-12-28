@@ -15,7 +15,7 @@ def run(args):
         with args.reference.open() as f:
             cases = {x["case"]: x for x in map(json.loads, f) if x["mode"] == "serial"}
         for width in args.widths:
-            reference(args, width, cases, prompts)
+            reference(args, width, cases, prompts, runtime_lib=args.runtime_lib)
         return
     with open(args.model, "rb") as f:
         bpe = BPE(directory(f, tokenizer=True)[0])
@@ -50,6 +50,11 @@ if __name__ == "__main__":
     p.add_argument("--rounds", type=int, default=3)
     p.add_argument("--reference", type=Path)
     p.add_argument("--bin", type=Path)
+    p.add_argument(
+        "--runtime-lib",
+        type=Path,
+        help="additional library directory for the external server",
+    )
     p.add_argument("--widths", type=int, nargs="+", default=[0, 3, 5])
     args = p.parse_args()
     require(

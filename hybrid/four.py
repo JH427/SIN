@@ -1,0 +1,240 @@
+"""Experimental native Qwen4-35B-A3B stock text inference; greedy with optional NextN."""
+
+import argparse
+import ctypes as C
+import json
+import mmap
+from pathlib import Path
+
+from .pipeline import ATTN, BPE, COMMON, LIB, NEXT, REC, Pipeline, Weight
+from .ple4 import PLE
+from .qwen4 import FORMATS, directory, read_part, require
+from .resident import I, P, Resident
+
+
+class Four(Resident):
+    generate = Pipeline.generate
+    stream = Pipeline.stream
+    binary = "four.so"
+    context = 2048
+    snapshot = None
+    cached = None
+    draft_vocab = 248320
+    min_gap = 0.0
+
+    def __init__(self, first, second, sidecar=None):
+        self.history = []
+        self.sidecar = sidecar
+        if sidecar:
+            read_part(sidecar, 2)
+        self.second = second
+        read_part(first, 0)
+        read_part(second, 1)
+        self.raw = {}
+        with open(first, "rb") as f:
+            meta, self.shapes, _ = directory(
+                f, self.raw, allow_split=True, types_by_id=FORMATS, tokenizer=True
+            )
+            self.bpe = BPE(meta)
+            align = meta.get("general.alignment", 32)
+            self.start = (f.tell() + align - 1) // align * align
+            self.data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY)
+
+    def bind(self):
+        def weight(name, draft=False):
+            if name is None:
+                return Weight()
+            key = name if name.endswith(("ssm_a", "ssm_dt.bias")) else name + ".weight"
+            shape = self.shapes[key]
+            separate = self.sidecar and (draft or key.startswith("blk.40."))
+            kind, offset = (self.draft_raw if separate else self.raw)[key]
+            base = self.draft_base if separate else self.weights + self.start
+            _, block, size = FORMATS[kind]
+            return Weight(
+                base + offset,
+                kind,
+                shape[0],
+                shape[1] if len(shape) > 1 else 1,
+                shape[0] // block * size,
+            )
+
+        names = [
+            "token_embd",
+            "output",
+            "output_hc_norm",
+            "output_hc_down",
+            "output_hc_up",
+        ]
+        names += [
+            "blk.1.ple_" + x
+            for x in ("key", "value", "norm_query", "norm_key", "norm_conv", "conv1d")
+        ]
+        for i in range(41):
+            keys = [None, None] + COMMON[2:]
+            if i % 4 == 3 or i == 40:
+                keys += ATTN + [None] * len(REC)
+            else:
+                keys += (
+                    [None] * len(ATTN)
+                    + ["attn_qkv_gate", None, None, "ssm_beta_alpha"]
+                    + REC[4:]
+                )
+            keys += [*NEXT[:3], None] if i == 40 else [None] * len(NEXT)
+            for side in ("attn", "ffn"):
+                keys += ["hc_" + side + "_" + x for x in ("norm", "down_inject", "up")]
+            names.extend("blk." + str(i) + "." + x if x else None for x in keys)
+        names += ["blk.40.nextn.hc_head_" + x for x in ("norm", "down", "up")]
+        return (Weight * (len(names) + 2))(
+            *(weight(n) for n in names),
+            weight("token_embd", True),
+            weight("output", True),
+        )
+
+    def __enter__(self):
+        super().__enter__()
+        try:
+            self.ple = PLE(self.second)
+            self.stack.callback(self.ple.close)
+            self.ops = g = C.CDLL(str(Path(LIB).with_name("four.so")))
+            g.four_bytes.restype = g.four_model_bytes.restype = C.c_size_t
+            g.pipeline_reset.argtypes = [P]
+            g.four_step.argtypes = [
+                P,
+                P,
+                I,
+                I,
+                C.POINTER(I),
+                C.c_char_p,
+                I,
+                I,
+                I,
+                I,
+                C.POINTER(I),
+            ]
+            if self.sidecar:
+                with open(self.sidecar, "rb") as src:
+                    self.draft_raw = {}
+                    meta, _, _ = directory(src, self.draft_raw)
+                    align = meta.get("general.alignment", 32)
+                    start = (src.tell() + align - 1) // align * align
+                    with mmap.mmap(src.fileno(), 0, access=mmap.ACCESS_COPY) as data:
+                        ptr = self.alloc(len(data))
+                        self.draft_base = ptr + start
+                        require(
+                            self.gpu.hipMemcpy(
+                                ptr,
+                                C.addressof(C.c_char.from_buffer(data)),
+                                len(data),
+                                1,
+                            )
+                            == 0,
+                            "upload failed",
+                        )
+            self.plan = self.bind()
+            require(C.sizeof(self.plan) == g.four_model_bytes(), "rebuild four")
+            self.mem = self.alloc(g.four_bytes())
+            return self
+        except BaseException:
+            self.stack.close()
+            raise
+
+    def forward(self, pos, tokens, bank, predict=False, score=True):
+        n = len(tokens)
+        raw = None
+        require(
+            n in (1, 2, 3, 4, 5, 6, 8, 16)
+            and all(type(t) is int and 0 <= t < 248320 for t in tokens),
+            "invalid tokens",
+        )
+        if not predict:
+            require(0 <= pos <= len(self.history), "invalid history")
+            self.history[pos:] = tokens
+            raw = b"".join(
+                self.ple.gather(self.history[max(0, i - 2) : i + 1])
+                for i in range(pos, pos + n)
+            )
+            require(len(raw) == 1152 * n, "invalid PLE rows")
+        scores = (I * 16)()
+        rc = self.ops.four_step(
+            self.mem,
+            self.plan,
+            pos,
+            n,
+            (I * n)(*tokens),
+            raw,
+            bank,
+            predict,
+            2 if predict and score and self.min_gap > 0 else int(score),
+            self.draft_vocab,
+            scores,
+        )
+        require(rc == 0, f"four_step failed {rc}")
+        if predict and score:
+            self.gap = C.c_float.from_buffer(scores, C.sizeof(I)).value
+        return list(scores[: 1 if predict else n]) if score else []
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("first")
+    p.add_argument("second")
+    p.add_argument("prompt", nargs="?")
+    p.add_argument(
+        "--serve", type=int, metavar="PORT", help="loopback text/chat; tools disabled"
+    )
+    p.add_argument("-n", type=int, default=16)
+    p.add_argument("--mtp", action="store_true")
+    p.add_argument("--sidecar")
+    p.add_argument("--tile", type=int, default=16, choices=[1, 2, 3, 4, 8, 16])
+    p.add_argument("--width", type=int, choices=range(1, 6), default=3)
+    p.add_argument("--draft-vocab", type=int, default=248320)
+    p.add_argument("--min-gap", type=float, default=0.0)
+    args = p.parse_args()
+    if not 256 <= args.draft_vocab <= 248320 or not 0 <= args.min_gap <= 100:
+        p.error("invalid draft settings")
+    if (args.serve is None) == (args.prompt is None) or (
+        args.serve is not None and not 1 <= args.serve <= 65535
+    ):
+        p.error("provide a prompt or --serve PORT")
+    if not 1 <= args.n <= 2048:
+        p.error("output count must be 1..2048")
+    if not Path(LIB).with_name(Four.binary).is_file():
+        p.error("run make four")
+    if args.sidecar and not args.mtp:
+        p.error("--sidecar requires --mtp")
+    with Four(args.first, args.second, args.sidecar) as e:
+        e.draft_vocab = args.draft_vocab
+        e.min_gap = args.min_gap
+        if args.serve is not None:
+            from .serve import serve
+
+            return serve(
+                e,
+                e.bpe,
+                args.first,
+                e.context,
+                args.serve,
+                args.width if args.mtp else 0,
+                args.tile,
+            )
+        result = e.generate(
+            e.bpe.encode(args.prompt),
+            args.n,
+            e.bpe.end,
+            "mtp" if args.mtp else "serial",
+            tile=args.tile,
+            width=args.width,
+        )
+        result["text"] = b"".join(
+            e.bpe.decode(t) for t in result["ids"] if t not in e.bpe.end
+        ).decode(errors="replace")
+        print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        raise SystemExit(130) from None
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"sin four: {error}") from None

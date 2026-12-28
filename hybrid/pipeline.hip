@@ -14,9 +14,14 @@ constexpr int Width = 5120, Layers = 64, Heads = 24, KV = 4, FF = 17408;
 #else
 constexpr int Width = 2048, Layers = 40, Heads = 16, KV = 2;
 #endif
-constexpr int Context = 4096, Vocab = 248320, Inner = Heads * 256,
-              ValueHeads = Inner / 128, Channels = 4096 + Inner,
-              State = ValueHeads * 128 * 128, Pitch = KV * 256;
+#ifdef SIN_LONG
+constexpr int Context = 16384;
+#else
+constexpr int Context = 4096;
+#endif
+constexpr int Vocab = 248320, Inner = Heads * 256, ValueHeads = Inner / 128,
+              Channels = 4096 + Inner, State = ValueHeads * 128 * 128,
+              Pitch = KV * 256;
 struct W {
   const u8 *p;
   int kind, cols, rows, stride;
@@ -44,8 +49,6 @@ struct Memory {
   // 16 new columns plus three prior columns fit without overlap. Rejected
   // suffixes cannot overwrite history needed to replay a committed prefix.
   float conv[Layers * 3 / 4][32][Channels], columns[Rows * Channels];
-  float key[Layers / 4 + 1][Context][Pitch],
-      val[Layers / 4 + 1][Context][Pitch];
   float x[Rows * Width], a[Rows * Width], q[Rows * 2 * Inner], k[Rows * Pitch],
       z[Rows * Inner], o[Rows * Inner], res[Rows * Width];
   float alpha[Rows * ValueHeads], beta[Rows * ValueHeads];
@@ -60,6 +63,13 @@ struct Memory {
   int ids[Rows * 8];
   grouped::Plan plan;
 #endif
+#ifdef SIN_LONG
+  // Long scores are scratch for one layer, one slice per active CTA. Avoid
+  // fitting 16K floats plus reduction storage into a single LDS allocation.
+  float attention_scores[Rows][Heads][Context];
+#endif
+  float key[Layers / 4 + 1][Context][Pitch],
+      val[Layers / 4 + 1][Context][Pitch];
 };
 __device__ float sig(float a) { return 1.f / (1.f + expf(-a)); }
 __device__ float sum32(float a) {
@@ -124,7 +134,14 @@ __device__ float4 signed4(unsigned v, float d) {
   return make_float4(int8_t(v) * d, int8_t(v >> 8) * d, int8_t(v >> 16) * d,
                      int8_t(v >> 24) * d);
 }
+#ifdef SIN_FOUR
+#include "iq4.hpp"
+#endif
 template <int T> __device__ inline Eight strip(const u8 *row, int i) {
+#ifdef SIN_FOUR
+  if constexpr (T == 23)
+    return iqstrip(row, i);
+#endif
   if constexpr (T == 8) {
     const auto p = row + i / 4 * 34;
     int offset = i % 4 * 8;
@@ -164,7 +181,7 @@ __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
   auto u = Glu ? up.p + idx * up.stride : nullptr;
   x += (Expert && !Down ? b / 8 : b) * w.cols;
   float sum[N] = {}, other[N] = {};
-  if constexpr (T == 8 || T == 12 || T == 13 || T == 14) {
+  if constexpr (T == 8 || T == 12 || T == 13 || T == 14 || T == 23) {
     auto a = (const float4 *)x;
     for (int j = lane; j < w.cols / 8; j += 32) {
       auto v = strip<T>(p, j);
@@ -260,32 +277,87 @@ static void ffn(Memory *m, const Layer &l, int n) {
 }
 #else
 static void project(W w, const float *x, float *y, int n) {
+#ifdef SIN_FOUR
+  if (w.kind == 13)
+    return dense<13>(w, x, y, n);
+  if (w.kind == 12)
+    return dense<12>(w, x, y, n);
+#endif
   if (w.kind == 0)
     dense<0>(w, x, y, n);
   else
     dense<8>(w, x, y, n);
 }
+// Stock MoE uses 256 routed logits and one independent shared gate. Issue
+// both projections together, preserving the scalar per-lane FMA order.
+template <int T, bool Router>
+__global__ void direct2048(W w, W shared, const float *x, float *y,
+                           float *gate) {
+  int b = blockIdx.y, r = blockIdx.x, lane = threadIdx.x % 32;
+  if (r >= w.rows + int(Router))
+    return;
+  auto p = (Router && r == w.rows) ? shared.p : w.p + size_t(r) * w.stride;
+  float s = 0;
+#pragma unroll
+  for (int j = 0; j < 64; j++) {
+    int k = 32 * j + lane;
+    s = fmaf(value<T>(p, k), x[b * 2048 + k], s);
+  }
+  s = sum32(s);
+  if (!lane) {
+    if (Router && r == w.rows)
+      gate[b] = s;
+    else
+      y[b * w.rows + r] = s;
+  }
+}
+
 __global__ void finish(Memory *m) {
   int i = blockIdx.x * 256 + threadIdx.x, b = i / 2048;
-  float a = m->x[i] + sig(m->shared[b]) * m->sd[i];
+  float a = sig(m->shared[b]) * m->sd[i];
+#ifndef SIN_FOUR
+  a += m->x[i];
+#endif
   for (int j = 0; j < 8; j++)
     a = fmaf(m->prob[b * 8 + j], m->down[(b * 8 + j) * 2048 + i % 2048], a);
+#ifdef SIN_FOUR
+  m->res[i] = a;
+#else
   m->x[i] = a;
+#endif
 }
 #include "routes.hpp"
 static void ffn(Memory *m, const Layer &l, int n) {
+#ifndef SIN_FOUR
   norm<<<n, 256>>>(m->x, l.post, m->a);
-  if (l.router.kind == 30)
-    dense<30>(l.router, m->a, m->route, n);
+#endif
+#ifdef SIN_FOUR
+  if (n == 1 && l.router.kind == 0 && l.shared.kind == 0) {
+    direct2048<0, true>
+        <<<dim3(257, n), 32>>>(l.router, l.shared, m->a, m->route, m->shared);
+    topk<<<n, 32>>>(m->route, m->ids, m->prob, 256, 8);
+  } else
+#endif
+  {
+    if (l.router.kind == 30)
+      dense<30>(l.router, m->a, m->route, n);
+    else
+      dense<0>(l.router, m->a, m->route, n);
+    topk<<<n, 32>>>(m->route, m->ids, m->prob, 256, 8);
+    if (l.shared.kind == 30)
+      dense<30>(l.shared, m->a, m->shared, n);
+    else
+      dense<0>(l.shared, m->a, m->shared, n);
+  }
+#ifdef SIN_FOUR
+  if (l.sg.kind == 13)
+    dense<13, true>(l.sg, m->a, m->sg, n, l.su);
+  else if (l.sg.kind == 12)
+    dense<12, true>(l.sg, m->a, m->sg, n, l.su);
   else
-    dense<0>(l.router, m->a, m->route, n);
-  topk<<<n, 32>>>(m->route, m->ids, m->prob, 256, 8);
-  if (l.shared.kind == 30)
-    dense<30>(l.shared, m->a, m->shared, n);
-  else
-    dense<0>(l.shared, m->a, m->shared, n);
-  dense<8, true>(l.sg, m->a, m->sg, n, l.su);
-  dense<8>(l.sd, m->sg, m->sd, n);
+#endif
+    dense<8, true>(l.sg, m->a, m->sg, n, l.su);
+  project(l.sd, m->sg, m->sd, n);
   if (n >= 4)
     grouped::schedule<<<1, 256>>>(m->ids, n * 8, &m->plan, 256);
 #define EXP(T, G, D, W, X, Y)                                                  \
@@ -297,11 +369,21 @@ static void ffn(Memory *m, const Layer &l, int n) {
       gemv<T, 1, G, true, D>                                                   \
           <<<dim3(W.rows / 4, n * 8), 128>>>(W, l.up, X, Y, m->ids);           \
   } while (0)
-  if (l.gate.kind == 12)
+#ifdef SIN_FOUR
+  if (l.gate.kind == 23)
+    EXP(23, true, false, l.gate, m->a, m->gate);
+  else
+#endif
+      if (l.gate.kind == 12)
     EXP(12, true, false, l.gate, m->a, m->gate);
   else
     EXP(13, true, false, l.gate, m->a, m->gate);
-  if (l.down.kind == 13)
+#ifdef SIN_FOUR
+  if (l.down.kind == 12)
+    EXP(12, false, true, l.down, m->gate, m->down);
+  else
+#endif
+      if (l.down.kind == 13)
     EXP(13, false, true, l.down, m->gate, m->down);
   else
     EXP(14, false, true, l.down, m->gate, m->down);
@@ -326,7 +408,7 @@ __global__ void convolve(float *history, const float *columns, W taps,
 }
 // First input is always consumed. Later rows land in successive banks;
 // rejecting it costs a cursor decision, never a device-to-host state copy.
-template <int N>
+template <int N, bool SigmoidGate = false>
 __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
   int h = blockIdx.x, j = threadIdx.x;
   __shared__ float buf[128];
@@ -349,7 +431,9 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
     q[j] = qi * rsqrtf((reduce(qi * qi) + 1e-6f) * 128);
     k[j] = ki * rsqrtf(reduce(ki * ki) + 1e-6f);
     __syncthreads();
-    float alpha = m->alpha[b * ValueHeads + h] + f(bias, h);
+    float alpha = ((SigmoidGate && N == 1) ? m->beta[32 + h]
+                                           : m->alpha[b * ValueHeads + h]) +
+                  f(bias, h);
     float decay =
         expf(f(a, h) * (fmaxf(alpha, 0) + log1pf(expf(-fabsf(alpha)))));
     auto before =
@@ -367,13 +451,31 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
       z += q[i] * v;
     }
     int index = b * Inner + h * 128 + j;
-    float gate = m->z[index];
-    m->o[index] = z * rsqrtf(reduce(z * z) / 128 + 1e-6f) * f(scale, j) * gate *
-                  sig(gate);
+    float gate =
+        (SigmoidGate && N == 1) ? m->columns[8192 + index] : m->z[index];
+    float normalized = z * rsqrtf(reduce(z * z) / 128 + 1e-6f) * f(scale, j);
+    m->o[index] = (SigmoidGate ? normalized : normalized * gate) * sig(gate);
   }
 }
+template <bool SigmoidGate = false>
 static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
                       int bank) {
+  // For a single Qwen4 token the contiguous gate and alpha rows fit
+  // unused batch scratch. Leave them there for delta instead of issuing
+  // two small projections. Other architectures do not have fused weights.
+  if constexpr (SigmoidGate) {
+    if (n == 1) {
+      W qkvz = l.qkv, ba = l.beta;
+      qkvz.rows = 12288;
+      ba.rows = 64;
+      project(qkvz, m->a, m->columns, 1);
+      project(ba, m->a, m->beta, 1);
+      convolve<<<32, 256>>>(m->conv[idx][0], m->columns, l.taps, m->q, pos);
+      delta<1, true><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+      project(l.ssm_out, m->o, m->res, 1);
+      return;
+    }
+  }
   project(l.qkv, m->a, m->columns, n);
   project(l.z, m->a, m->z, n);
   project(l.alpha, m->a, m->alpha, n);
@@ -381,21 +483,29 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
   convolve<<<dim3(Channels / 256, n), 256>>>(m->conv[idx][0], m->columns,
                                              l.taps, m->q, pos);
   if (n == 16)
-    delta<16><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<16, SigmoidGate>
+        <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 8)
-    delta<8><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<8, SigmoidGate>
+        <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 6)
-    delta<6><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<6, SigmoidGate>
+        <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 5)
-    delta<5><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<5, SigmoidGate>
+        <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 4)
-    delta<4><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<4, SigmoidGate>
+        <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 3)
-    delta<3><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<3, SigmoidGate>
+        <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 2)
-    delta<2><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<2, SigmoidGate>
+        <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else
-    delta<1><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<1, SigmoidGate>
+        <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   project(l.ssm_out, m->o, m->res, n);
 }
 // Normalize and rotate exactly the first 64 channels of each text head.
@@ -423,7 +533,12 @@ template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
   int j = threadIdx.x, h = blockIdx.x, b = blockIdx.y, g = h / (Heads / KV),
       n = pos + b + 1;
   auto q = m->q + b * 2 * Inner + h * 512;
-  __shared__ float scores[Capacity];
+  __shared__ float local[Capacity];
+  float *scores = local;
+#ifdef SIN_LONG
+  if constexpr (Capacity == 1)
+    scores = m->attention_scores[b][h];
+#endif
   int lane = j % 32;
   for (int t = j / 32; t < n; t += 8) {
     float dot = 0;
@@ -472,8 +587,12 @@ static void attention(Memory *m, const Layer &l, int pos, int n, int idx) {
     attend<256><<<dim3(Heads, n), 256>>>(m, idx, pos);
   else if (pos + n <= 1024)
     attend<1024><<<dim3(Heads, n), 256>>>(m, idx, pos);
+#ifdef SIN_LONG
+  else if (pos + n > 4096)
+    attend<1><<<dim3(Heads, n), 256>>>(m, idx, pos);
+#endif
   else
-    attend<Context><<<dim3(Heads, n), 256>>>(m, idx, pos);
+    attend<4096><<<dim3(Heads, n), 256>>>(m, idx, pos);
   project(l.o, m->o, m->res, n);
 }
 static void block(Memory *m, const Layer &l, int i, int pos, int n, int bank) {

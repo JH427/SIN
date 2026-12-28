@@ -8,6 +8,8 @@
 
 How many correct tokens can one pass through the weights produce? A dense model can reuse weights across several proposed positions. A mixture-of-experts model may need different experts at each position. SIN lets you run the target alone, verify proposals from a smaller model, or look for continuations in text you already have.
 
+**New on main, after preview 2:** [native Qwen4-35B-A3B](docs/qwen4.md) with stock split weights, embedded or separate NextN, CLI and streaming text API. Build with `make four` after setup. The published preview 2 archive predates this path.
+
 ## First light
 
 Use a clean checkout as a regular user on **Linux x86-64 with Strix Halo**. You'll need ROCm with `hipcc`, access to the GPU, GNU Make, GCC and Clang with C23 and `znver5` support, and Python 3.11+ with `venv`. Tested with ROCm 7.2, GCC 16 and Clang 23. See the [release guide](docs/release.md) for prerequisites and verification.
@@ -32,7 +34,8 @@ The setup script works offline after provisioning. `doctor` checks prerequisites
 | Command | Tested weights | Scope |
 |---|---|---|
 | `./sin qwen` | Qwen3 0.6B Q4_0 · 8B Q4_1 · Coder 30B-A3B Instruct Q4_K_M | CLI and local API. Greedy, up to 16,384 positions or the model limit, whichever is smaller. |
-| `./sin pipeline` | Unsloth Qwen3.6-35B-A3B UD-Q4_K_XL · [Qwen3.8-27B Q4_K_M](docs/dense27.md) | Experimental GPU CLI and [streaming API](docs/hybrid-serving.md). Up to 4,096 consumed positions, native NextN, optional tools. |
+| `./sin pipeline` | Unsloth Qwen3.6-35B-A3B UD-Q4_K_XL · [Qwen3.8-27B Q4_K_M](docs/dense27.md) | Experimental GPU CLI and [streaming API](docs/hybrid-serving.md). 4,096 positions by default, native NextN, optional tools. [Experimental long builds](experimental/stock/README.md) are separate. |
+| `./sin four` | [Qwen4-35B-A3B stock UD-Q4_K_M](docs/qwen4.md) | Experimental, text only. 2,048 positions. No tools or prefix reuse. |
 | `./sin hybrid` | [35B reference decoder](docs/hybrid-decoder.md) | CPU or mixed HIP research path. Separate from GPU pipeline. |
 | `./sin generate` | TinyStories 260K F32 | Compiler lab only. Requires the full build. |
 
@@ -56,13 +59,23 @@ make pipeline27
 ./sin pipeline "$HYBRID27" 'def fibonacci(n):' --mtp --width 3 --tile 16 --draft-vocab 65536 -n 64
 ```
 
-For `--draft FILE`, both models must fit in memory and agree on vocabulary and stop IDs. Each hybrid instead uses a predictor inside the same GGUF.
+For `--draft FILE`, both models must fit in memory and agree on vocabulary and stop IDs. The Qwen3 hybrid pipelines use a predictor in the same GGUF. Qwen4 can also use a separate predictor.
 
 ## Benchmarks
 
 **Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. These figures exclude loading and tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
 
-### 35B: how many tokens per pass?
+### Qwen4 35B: a matched counting result
+
+![Qwen4 decode with separate MTP: SIN 90.30, 78.30, 139.84 versus Vulkan 67.56, 68.21, 101.00 tokens per second on prose, code, counting.](assets/qwen4.svg)
+
+On counting, **139.84 vs 101.00 tok/s** with identical 64 output IDs and width 5 on both engines. Prose and code took different paths across engines. All 108 SIN calls, including warmups, matched native serial. The chart selects each engine's best tested sidecar width per prompt, not a single automatic policy. SIN used a 65,536-row proposal head; the target scored all 248,320 IDs. Plain decode was close to Vulkan. [Results, settings, timers and limitations](experimental/stock/README.md).
+
+**What a client saw:** On 30 code prompts through the same streaming API, SIN finished first on **28/30** (median 331 ms vs 404 ms), but delivered first text sooner on only **12/30** (147 ms vs 146 ms). Of the 17 matching continuations, SIN finished first on 16. One timed pair per prompt, up to 16 output tokens, same 2,048-position limit. [Protocol and raw data](experimental/stock/README.md#streaming-client-check).
+
+### Qwen3.6 35B: how many tokens per pass?
+
+On two [frozen sets](experimental/heldout/README.md) of 30 prompts each, width 3 saved **25.99%** median paired whole-call time on code and **6.50%** on multilingual text against **SIN serial**, with matching IDs. These 16-output tests are separate from the following 64-output comparison.
 
 ![Median decode throughput for Qwen3.6 35B: SIN with up to five proposals reaches 110.49, 99.52 and 120.43 tokens per second on prose, code and counting.](assets/decode.svg)
 

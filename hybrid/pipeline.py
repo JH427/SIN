@@ -337,8 +337,21 @@ class Pipeline27(Pipeline):
         return fields
 
 
-def pipeline_type(meta):
-    return Pipeline27 if meta.get("general.architecture") == "qwen35" else Pipeline
+class Long35(Pipeline):
+    context = 16384
+    binary = "pipeline-long.so"
+
+
+class Long27(Pipeline27):
+    context = 16384
+    binary = "pipeline27-long.so"
+
+
+def pipeline_type(meta, ctx=4096):
+    dense = meta.get("general.architecture") == "qwen35"
+    if ctx > 4096:
+        return Long27 if dense else Long35
+    return Pipeline27 if dense else Pipeline
 
 
 def main():
@@ -392,8 +405,8 @@ def main():
         p.error("--prefix-cache requires --serve")
     if args.tools and args.serve is None:
         p.error("--tools requires --serve")
-    if not 1 <= args.ctx <= 4096:
-        p.error("context must be 1..4096")
+    if not 1 <= args.ctx <= 16384:
+        p.error("context must be 1..16384")
     if args.serve is not None and (
         args.prompt is not None or not 1 <= args.serve <= 65535
     ):
@@ -409,9 +422,9 @@ def main():
         ids = bpe.encode(args.prompt)
         if not ids or len(ids) + args.n > args.ctx + 1:
             p.error("empty prompt or context exceeded")
-    kind = pipeline_type(metadata)
+    kind = pipeline_type(metadata, args.ctx)
     if not Path(LIB).with_name(kind.binary).exists():
-        p.error("run make pipeline27" if kind is Pipeline27 else "run make pipeline")
+        p.error(f"run make {kind.binary[:-3]}")
     with kind(args.model, LIB) as engine:
         engine.draft_vocab = args.draft_vocab
         engine.min_gap = args.min_gap

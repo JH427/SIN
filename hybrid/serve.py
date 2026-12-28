@@ -33,12 +33,20 @@ class Adapter:
             and bpe.end == {248044, 248046},
             "expected Qwen hybrid chat and stop tokens",
         )
+        if getattr(engine, "binary", None) == "four.so":
+            from .tool_chat import four_chat_ids
+
+            require(not tools, "Qwen4 tools not supported")
+            self.chat_ids = four_chat_ids
         self.engine = engine
         self.bpe = bpe
         self.name = Path(model).resolve().stem
         self.cfg = SimpleNamespace(ctx=ctx)
         self.tools = tools
-        self.preserve_thinking = getattr(engine, "binary", None) == "pipeline27.so"
+        self.preserve_thinking = getattr(engine, "binary", None) in (
+            "pipeline27.so",
+            "pipeline27-long.so",
+        )
         self.width = width
         self.tile = tile
 

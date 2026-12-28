@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 960 398" width="960" height="398">
+<title id="title">Stock Qwen4 35B-A3B · decode tokens per second</title>
+<desc id="desc">Best measured sidecar width per task. Counting outputs agree; prose and code differ between engines.</desc>
+<rect width="960" height="398" rx="14" fill="#141218"/>
+<g font-family="system-ui,sans-serif" fill="#fff1ee">
+<text x="28" y="40" font-size="25">Qwen4 35B-A3B   /   stock UD-Q4_K_M</text>
+<text x="741" y="40" font-size="17">Decode · tokens/s</text>
+<text x="28" y="105" font-size="20">Prose</text>
+<text x="158" y="91" font-size="17">SIN · 3</text>
+<rect x="264" y="74" width="370.2" height="21" fill="#ff705e"/>
+<text x="644.2" y="91" font-size="17">90.30</text>
+<text x="158" y="121" font-size="17">Vulkan · 2</text>
+<rect x="264" y="104" width="277.0" height="21" fill="#aaa7bd"/>
+<text x="551.0" y="121" font-size="17">67.56</text>
+<text x="28" y="193" font-size="20">Code</text>
+<text x="158" y="179" font-size="17">SIN · 3</text>
+<rect x="264" y="162" width="321.0" height="21" fill="#ff705e"/>
+<text x="595.0" y="179" font-size="17">78.30</text>
+<text x="158" y="209" font-size="17">Vulkan · 4</text>
+<rect x="264" y="192" width="279.7" height="21" fill="#aaa7bd"/>
+<text x="553.7" y="209" font-size="17">68.21</text>
+<text x="28" y="281" font-size="20">Counting</text>
+<text x="158" y="267" font-size="17">SIN · 5</text>
+<rect x="264" y="250" width="573.3" height="21" fill="#ff705e"/>
+<text x="847.3" y="267" font-size="17">139.84</text>
+<text x="158" y="297" font-size="17">Vulkan · 5</text>
+<rect x="264" y="280" width="414.1" height="21" fill="#aaa7bd"/>
+<text x="688.1" y="297" font-size="17">101.00</text>
+<text x="28" y="352" font-size="18">Best tested MTP width per prompt · same sidecar · 64 outputs · Radeon 8060S</text>
+<text x="28" y="379" font-size="16">Only counting matched across engines. Different timers and limits. Development prompts, not a ranking.</text>
+</g></svg>

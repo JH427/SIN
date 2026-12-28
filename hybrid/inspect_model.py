@@ -22,6 +22,13 @@ TYPES = {
     30: ("BF16", 1, 2),
 }
 SCALARS = "BbHhIif?xxQqd"
+# GGUF array element type and exact count for the stock first shard.
+_PLE_ARRAYS = {
+    "qwen4exp.ple.layers": (5, 1),
+    "qwen4exp.ple.layer_multipliers": (10, 3),
+    "qwen4exp.ple.head_offsets": (10, 16),
+    "qwen4exp.ple.head_vocab_sizes": (10, 16),
+}
 
 
 def require(ok, why):
@@ -29,7 +36,16 @@ def require(ok, why):
         raise ValueError(why)
 
 
-def directory(f, bindings=None, *, tokenizer=False):
+def directory(
+    f,
+    bindings=None,
+    *,
+    tokenizer=False,
+    allow_split=False,
+    types_by_id=TYPES,
+    max_extent=2**20,
+    qwen4_ple=False,
+):
     info = os.fstat(f.fileno())
     require(stat.S_ISREG(info.st_mode), "expected regular file")
     limit = min(info.st_size, 64 << 20)
@@ -61,10 +77,16 @@ def directory(f, bindings=None, *, tokenizer=False):
         key = string(512).decode()
         require(key not in meta, "duplicate metadata key")
         t = number("I")
+        ple_spec = _PLE_ARRAYS.get(key) if qwen4_ple else None
+        require(not ple_spec or t == 9, "expected PLE array")
         if t == 9:
             subtype, count = number("I"), number("Q")
             budget -= count
             require(budget >= 0, "array element limit")
+            if ple_spec:
+                require((subtype, count) == ple_spec, "invalid PLE array")
+                meta[key] = tuple(number(scalar(subtype)) for _ in range(count))
+                continue
             if subtype == 8:
                 if tokenizer and key in (
                     "tokenizer.ggml.tokens",
@@ -86,16 +108,16 @@ def directory(f, bindings=None, *, tokenizer=False):
 
     align = meta.get("general.alignment", 32)
     require(type(align) is int and align in (32, 64, 128, 256), "alignment")
-    require(meta.get("split.count", 1) == 1, "sharded GGUF unsupported")
+    require(allow_split or meta.get("split.count", 1) == 1, "sharded GGUF unsupported")
     tensors, regions, types = {}, [], Counter()
     for _ in range(nt):
         name, rank = string(256).decode(), number("I")
         require(name not in tensors and 1 <= rank <= 4, "duplicate tensor or rank")
         shape = tuple(number("Q") for _ in range(rank))
         kind, offset = number("I"), number("Q")
-        require(kind in TYPES, "unsupported GGML type")
-        label, block, size = TYPES[kind]
-        require(all(0 < n <= 2**20 for n in shape), "invalid extent")
+        require(kind in types_by_id, "unsupported GGML type")
+        label, block, size = types_by_id[kind]
+        require(all(0 < n <= max_extent for n in shape), "invalid extent")
         require(not shape[0] % block and not offset % align, "unaligned tensor")
         length = math.prod(shape) // block * size
         regions.append((offset, offset + length))
