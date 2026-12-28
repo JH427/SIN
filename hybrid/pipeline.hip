@@ -6,41 +6,60 @@
 #include "../src/selection.hpp"
 #include "project.hip"
 #include <algorithm>
-namespace pipe35 {
-constexpr int Context = 256, Width = 2048, Vocab = 248320,
-              State = 32 * 128 * 128;
+namespace hybrid_gpu {
+// Separate binaries keep the common projection and recurrence kernels
+// specialized for the actual GGUF architecture. No padded activations.
+#ifdef SIN_DENSE27
+constexpr int Width = 5120, Layers = 64, Heads = 24, KV = 4, FF = 17408;
+#else
+constexpr int Width = 2048, Layers = 40, Heads = 16, KV = 2;
+#endif
+constexpr int Context = 4096, Vocab = 248320, Inner = Heads * 256,
+              ValueHeads = Inner / 128, Channels = 4096 + Inner,
+              State = ValueHeads * 128 * 128, Pitch = KV * 256;
 struct W {
   const u8 *p;
   int kind, cols, rows, stride;
 };
 // Field order shared with pipeline.py. Missing entries are never dispatched.
 struct Layer {
-  W norm, post, gate, up, down, sg, su, sd, router, shared;
+  W norm, post, gate, up, down;
+#ifndef SIN_DENSE27
+  W sg, su, sd, router, shared;
+#endif
   W q, k, v, qn, kn, o;
   W qkv, z, alpha, beta, dt, a, taps, ssm_norm, ssm_out;
   W en, hn, eh, head_norm;
 };
 struct Model {
   W embedding, final, output;
-  Layer layer[41];
+  Layer layer[Layers + 1];
 };
 constexpr int Rows = 16, Banks = 6;
 struct Inputs {
   int token[Rows];
 };
 struct Memory {
-  float state[Banks][30][State];
-  float conv[30][Context][8192];
-  float key[11][Context][512], val[11][Context][512];
-  float x[Rows * 2048], a[Rows * 2048], q[Rows * 8192], k[Rows * 512],
-      z[Rows * 4096], o[Rows * 4096], res[Rows * 2048];
-  float alpha[Rows * 32], beta[Rows * 32], route[Rows * 256], prob[Rows * 8],
-      shared[Rows], gate[Rows * 4096], sg[Rows * 512], sd[Rows * 2048],
-      down[Rows * 16384];
-  float hidden[Rows * 2048], concat[Rows * 4096], logits[Rows * Vocab];
-  int ids[Rows * 8], best[Rows];
+  float state[Banks][Layers * 3 / 4][State];
+  // 16 new columns plus three prior columns fit without overlap. Rejected
+  // suffixes cannot overwrite history needed to replay a committed prefix.
+  float conv[Layers * 3 / 4][32][Channels], columns[Rows * Channels];
+  float key[Layers / 4 + 1][Context][Pitch],
+      val[Layers / 4 + 1][Context][Pitch];
+  float x[Rows * Width], a[Rows * Width], q[Rows * 2 * Inner], k[Rows * Pitch],
+      z[Rows * Inner], o[Rows * Inner], res[Rows * Width];
+  float alpha[Rows * ValueHeads], beta[Rows * ValueHeads];
+  float hidden[Rows * Width], concat[Rows * Width * 2], logits[Rows * Vocab];
+  int best[Rows];
   Choice parts[Rows * 256];
+#ifdef SIN_DENSE27
+  float gate[Rows * FF];
+#else
+  float route[Rows * 256], prob[Rows * 8], shared[Rows], gate[Rows * 4096],
+      sg[Rows * 512], sd[Rows * Width], down[Rows * 16384];
+  int ids[Rows * 8];
   grouped::Plan plan;
+#endif
 };
 __device__ float sig(float a) { return 1.f / (1.f + expf(-a)); }
 __device__ float sum32(float a) {
@@ -68,22 +87,36 @@ __device__ float f(W w, int i) {
              ? ((const float *)w.p)[i]
              : __uint_as_float(unsigned(((const uint16_t *)w.p)[i]) << 16);
 }
-__global__ void norm(const float *x, W w, float *y, int pitch = 2048) {
+__global__ void norm(const float *x, W w, float *y, int pitch = Width) {
   int i = threadIdx.x;
-  x += blockIdx.x * 2048;
+  x += blockIdx.x * Width;
   y += blockIdx.x * pitch;
   float s = 0;
-  for (int j = i; j < 2048; j += 256)
+  for (int j = i; j < Width; j += 256)
     s = fmaf(x[j], x[j], s);
-  float r = rsqrtf(sum256(s) / 2048 + 1e-6f);
-  for (int j = i; j < 2048; j += 256)
+  float r = rsqrtf(sum256(s) / Width + 1e-6f);
+  for (int j = i; j < Width; j += 256)
     y[j] = x[j] * r * f(w, j);
 }
 __global__ void embed(W w, Inputs inputs, float *y) {
   int t = blockIdx.x * 256 + threadIdx.x;
   int token = inputs.token[blockIdx.y];
   auto p = w.p + size_t(token) * w.stride;
-  y[blockIdx.y * 2048 + t] = value<8>(p, t);
+  float v;
+  switch (w.kind) {
+  case 12:
+    v = value<12>(p, t);
+    break;
+  case 13:
+    v = value<13>(p, t);
+    break;
+  case 14:
+    v = value<14>(p, t);
+    break;
+  default:
+    v = value<8>(p, t);
+  }
+  y[blockIdx.y * Width + t] = v;
 }
 __device__ inline float halfat(const u8 *p) { return h(p); }
 #include "../src/dequant.hpp"
@@ -186,6 +219,52 @@ __global__ void add(float *x, const float *z) {
   int i = blockIdx.x * 256 + threadIdx.x;
   x[i] += z[i];
 }
+#ifdef SIN_DENSE27
+static void project(W w, const float *x, float *y, int n) {
+  switch (w.kind) {
+  case 0:
+    dense<0>(w, x, y, n);
+    break;
+  case 8:
+    dense<8>(w, x, y, n);
+    break;
+  case 12:
+    dense<12>(w, x, y, n);
+    break;
+  case 13:
+    dense<13>(w, x, y, n);
+    break;
+  case 14:
+    dense<14>(w, x, y, n);
+    break;
+  }
+}
+static void ffn(Memory *m, const Layer &l, int n) {
+  norm<<<n, 256>>>(m->x, l.post, m->a);
+  switch (l.gate.kind) {
+  case 8:
+    dense<8, true>(l.gate, m->a, m->gate, n, l.up);
+    break;
+  case 12:
+    dense<12, true>(l.gate, m->a, m->gate, n, l.up);
+    break;
+  case 13:
+    dense<13, true>(l.gate, m->a, m->gate, n, l.up);
+    break;
+  case 14:
+    dense<14, true>(l.gate, m->a, m->gate, n, l.up);
+    break;
+  }
+  project(l.down, m->gate, m->res, n);
+  add<<<n *(Width / 256), 256>>>(m->x, m->res);
+}
+#else
+static void project(W w, const float *x, float *y, int n) {
+  if (w.kind == 0)
+    dense<0>(w, x, y, n);
+  else
+    dense<8>(w, x, y, n);
+}
 __global__ void finish(Memory *m) {
   int i = blockIdx.x * 256 + threadIdx.x, b = i / 2048;
   float a = m->x[i] + sig(m->shared[b]) * m->sd[i];
@@ -194,7 +273,7 @@ __global__ void finish(Memory *m) {
   m->x[i] = a;
 }
 #include "routes.hpp"
-static void moe(Memory *m, const Layer &l, int n) {
+static void ffn(Memory *m, const Layer &l, int n) {
   norm<<<n, 256>>>(m->x, l.post, m->a);
   if (l.router.kind == 30)
     dense<30>(l.router, m->a, m->route, n);
@@ -229,13 +308,21 @@ static void moe(Memory *m, const Layer &l, int n) {
 #undef EXP
   finish<<<n * 8, 256>>>(m);
 }
-__global__ void convolve(const float *history, W taps, float *qkv, int pos) {
+#endif
+__global__ void convolve(float *history, const float *columns, W taps,
+                         float *qkv, int pos) {
   int j = blockIdx.x * 256 + threadIdx.x, t = pos + blockIdx.y;
   float s = 0;
-  for (int k = 0; k < 4; k++)
-    if (t + k >= 3)
-      s = fmaf(history[(t + k - 3) * 8192 + j], f(taps, 4 * j + k), s);
-  qkv[blockIdx.y * 8192 + j] = s * sig(s);
+  for (int k = 0; k < 4; k++) {
+    int col = t + k - 3;
+    if (col >= 0) {
+      float v = col < pos ? history[(col % 32) * Channels + j]
+                          : columns[(col - pos) * Channels + j];
+      s = fmaf(v, f(taps, 4 * j + k), s);
+    }
+  }
+  history[(t % 32) * Channels + j] = columns[blockIdx.y * Channels + j];
+  qkv[blockIdx.y * Channels + j] = s * sig(s);
 }
 // First input is always consumed. Later rows land in successive banks;
 // rejecting it costs a cursor decision, never a device-to-host state copy.
@@ -257,12 +344,12 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
   };
   __shared__ float q[128], k[128];
   for (int b = 0; b < N; b++) {
-    auto src = m->q + b * 8192;
+    auto src = m->q + b * Channels;
     float qi = src[(h % 16) * 128 + j], ki = src[2048 + (h % 16) * 128 + j];
     q[j] = qi * rsqrtf((reduce(qi * qi) + 1e-6f) * 128);
     k[j] = ki * rsqrtf(reduce(ki * ki) + 1e-6f);
     __syncthreads();
-    float alpha = m->alpha[b * 32 + h] + f(bias, h);
+    float alpha = m->alpha[b * ValueHeads + h] + f(bias, h);
     float decay =
         expf(f(a, h) * (fmaxf(alpha, 0) + log1pf(expf(-fabsf(alpha)))));
     auto before =
@@ -271,14 +358,15 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
     float pred = 0;
     for (int i = 0; i < 128; i++)
       pred += k[i] * (before[i * 128] * decay);
-    float dx = sig(m->beta[b * 32 + h]) * (src[4096 + h * 128 + j] - pred);
+    float dx =
+        sig(m->beta[b * ValueHeads + h]) * (src[4096 + h * 128 + j] - pred);
     float z = 0;
     for (int i = 0; i < 128; i++) {
       float v = before[i * 128] * decay + k[i] * dx;
       after[i * 128] = v;
       z += q[i] * v;
     }
-    int index = b * 4096 + h * 128 + j;
+    int index = b * Inner + h * 128 + j;
     float gate = m->z[index];
     m->o[index] = z * rsqrtf(reduce(z * z) / 128 + 1e-6f) * f(scale, j) * gate *
                   sig(gate);
@@ -286,35 +374,37 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank) {
 }
 static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
                       int bank) {
-  dense<8>(l.qkv, m->a, m->conv[idx][pos], n);
-  dense<8>(l.z, m->a, m->z, n);
-  dense<0>(l.alpha, m->a, m->alpha, n);
-  dense<0>(l.beta, m->a, m->beta, n);
-  convolve<<<dim3(32, n), 256>>>(m->conv[idx][0], l.taps, m->q, pos);
+  project(l.qkv, m->a, m->columns, n);
+  project(l.z, m->a, m->z, n);
+  project(l.alpha, m->a, m->alpha, n);
+  project(l.beta, m->a, m->beta, n);
+  convolve<<<dim3(Channels / 256, n), 256>>>(m->conv[idx][0], m->columns,
+                                             l.taps, m->q, pos);
   if (n == 16)
-    delta<16><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<16><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 8)
-    delta<8><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<8><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 6)
-    delta<6><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<6><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 5)
-    delta<5><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<5><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 4)
-    delta<4><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<4><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 3)
-    delta<3><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<3><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else if (n == 2)
-    delta<2><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+    delta<2><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
   else
-    delta<1><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
-  dense<8>(l.ssm_out, m->o, m->res, n);
+    delta<1><<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
+  project(l.ssm_out, m->o, m->res, n);
 }
 // Normalize and rotate exactly the first 64 channels of each text head.
 __global__ void rotary(Memory *m, W qn, W kn, int idx, int pos) {
   int j = threadIdx.x, h = blockIdx.x, b = blockIdx.y;
-  bool query = h < 16;
-  int head = query ? h : h - 16;
-  auto x = query ? m->q + b * 8192 + head * 512 : m->k + b * 512 + head * 256;
+  bool query = h < Heads;
+  int head = query ? h : h - Heads;
+  auto x =
+      query ? m->q + b * 2 * Inner + head * 512 : m->k + b * Pitch + head * 256;
   auto y = query ? x : m->key[idx][pos + b] + head * 256;
   float a = x[j];
   float inv = rsqrtf(sum256(a * a) / 256 + 1e-6f);
@@ -329,11 +419,11 @@ __global__ void rotary(Memory *m, W qn, W kn, int idx, int pos) {
   } else
     y[j] = v[j];
 }
-__global__ void attend(Memory *m, int idx, int pos) {
-  int j = threadIdx.x, h = blockIdx.x, b = blockIdx.y, g = h / 8,
+template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
+  int j = threadIdx.x, h = blockIdx.x, b = blockIdx.y, g = h / (Heads / KV),
       n = pos + b + 1;
-  auto q = m->q + b * 8192 + h * 512;
-  __shared__ float scores[Context];
+  auto q = m->q + b * 2 * Inner + h * 512;
+  __shared__ float scores[Capacity];
   int lane = j % 32;
   for (int t = j / 32; t < n; t += 8) {
     float dot = 0;
@@ -345,9 +435,11 @@ __global__ void attend(Memory *m, int idx, int pos) {
       scores[t] = dot / 16;
   }
   __syncthreads();
-  // Broadcast a stable softmax, one score per thread. The bound is Context.
+  // Maintain the original 256-thread reduction order for short histories.
   __shared__ float maxima[8];
-  float val = j < n ? scores[j] : -INFINITY, mx = val;
+  float mx = -INFINITY;
+  for (int t = j; t < n; t += 256)
+    mx = fmaxf(mx, scores[t]);
   for (int d = 16; d; d /= 2)
     mx = fmaxf(mx, __shfl_xor(mx, d, 32));
   if (!lane)
@@ -356,32 +448,42 @@ __global__ void attend(Memory *m, int idx, int pos) {
   mx = maxima[lane % 8];
   for (int d = 4; d; d /= 2)
     mx = fmaxf(mx, __shfl_xor(mx, d, 32));
-  float coeff = expf(val - mx);
-  float total = sum256(coeff);
-  if (j < n)
-    scores[j] = coeff / total;
+  float subtotal = 0;
+  for (int t = j; t < n; t += 256) {
+    float a = expf(scores[t] - mx);
+    scores[t] = a;
+    subtotal += a;
+  }
+  float total = sum256(subtotal);
+  for (int t = j; t < n; t += 256)
+    scores[t] /= total;
   __syncthreads();
   float a = 0;
   for (int t = 0; t < n; t++)
     a += scores[t] * m->val[idx][t][g * 256 + j];
-  m->o[b * 4096 + h * 256 + j] = a * sig(q[256 + j]);
+  m->o[b * Inner + h * 256 + j] = a * sig(q[256 + j]);
 }
 static void attention(Memory *m, const Layer &l, int pos, int n, int idx) {
-  dense<8>(l.q, m->a, m->q, n);
-  dense<8>(l.k, m->a, m->k, n);
-  dense<8>(l.v, m->a, m->val[idx][pos], n);
-  rotary<<<dim3(18, n), 256>>>(m, l.qn, l.kn, idx, pos);
-  attend<<<dim3(16, n), 256>>>(m, idx, pos);
-  dense<8>(l.o, m->o, m->res, n);
+  project(l.q, m->a, m->q, n);
+  project(l.k, m->a, m->k, n);
+  project(l.v, m->a, m->val[idx][pos], n);
+  rotary<<<dim3(Heads + KV, n), 256>>>(m, l.qn, l.kn, idx, pos);
+  if (pos + n <= 256)
+    attend<256><<<dim3(Heads, n), 256>>>(m, idx, pos);
+  else if (pos + n <= 1024)
+    attend<1024><<<dim3(Heads, n), 256>>>(m, idx, pos);
+  else
+    attend<Context><<<dim3(Heads, n), 256>>>(m, idx, pos);
+  project(l.o, m->o, m->res, n);
 }
 static void block(Memory *m, const Layer &l, int i, int pos, int n, int bank) {
   norm<<<n, 256>>>(m->x, l.norm, m->a);
-  if (i == 40 || i % 4 == 3)
+  if (i == Layers || i % 4 == 3)
     attention(m, l, pos, n, i / 4);
   else
     recurrent(m, l, pos, n, i - i / 4, bank);
-  add<<<n * 8, 256>>>(m->x, m->res);
-  moe(m, l, n);
+  add<<<n *(Width / 256), 256>>>(m->x, m->res);
+  ffn(m, l, n);
 }
 // Compute the top-two logit gap for a single provisional draft. This is a
 // heuristic about the predictor, never an acceptance criterion for the target.
@@ -408,7 +510,7 @@ __global__ void gap(const float *logits, int n, int *best) {
 static int head(Memory *m, W normw, W output, int n, int *best,
                 bool margin = false) {
   norm<<<n, 256>>>(m->x, normw, m->a);
-  dense<8>(output, m->a, m->logits, n);
+  project(output, m->a, m->logits, n);
   select_best<false>
       <<<dim3(256, n), 256>>>(m->logits, output.rows, m->parts, m->best);
   select_best<true><<<dim3(1, n), 256>>>(nullptr, 0, m->parts, m->best);
@@ -423,6 +525,36 @@ static int head(Memory *m, W normw, W output, int n, int *best,
       return -3;
   return 0;
 }
+// A single-session prefix needs only one GDN bank and the three preceding
+// convolution columns. KV remains in place below the protected cursor.
+struct Snapshot {
+  float state[Layers * 3 / 4][State], conv[Layers * 3 / 4][3][Channels];
+};
+__global__ void transfer_columns(Memory *m, Snapshot *s, int pos,
+                                 bool restore) {
+  int l = blockIdx.z, k = blockIdx.y, j = blockIdx.x * 256 + threadIdx.x;
+  auto &a = m->conv[l][(pos + k - 3) % 32][j];
+  auto &b = s->conv[l][k][j];
+  if (restore)
+    a = b;
+  else
+    b = a;
+}
+extern "C" size_t pipeline_snapshot_bytes() { return sizeof(Snapshot); }
+extern "C" int pipeline_checkpoint(Memory *m, Snapshot *s, int pos, int bank,
+                                   int restore) {
+  if (!m || !s || pos < 3 || pos >= Context || bank < 0 || bank >= Banks)
+    return -1;
+  void *live = m->state[bank];
+  void *parked = s->state;
+  if (hipMemcpyAsync(restore ? live : parked, restore ? parked : live,
+                     sizeof(s->state), hipMemcpyDeviceToDevice) != hipSuccess)
+    return -2;
+  transfer_columns<<<dim3(Channels / 256, 3, Layers * 3 / 4), 256>>>(m, s, pos,
+                                                                     restore);
+  return hipGetLastError();
+}
+extern "C" int pipeline_context() { return Context; }
 extern "C" size_t pipeline_bytes() { return sizeof(Memory); }
 extern "C" size_t pipeline_model_bytes() { return sizeof(Model); }
 extern "C" int pipeline_reset(Memory *m) {
@@ -445,27 +577,27 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
       return -1;
     inputs.token[i] = tokens[i];
   }
-  if (predict == 2 && hipMemcpyAsync(m->hidden, m->x, 2048 * sizeof(float),
+  if (predict == 2 && hipMemcpyAsync(m->hidden, m->x, Width * sizeof(float),
                                      hipMemcpyDeviceToDevice) != hipSuccess)
     return -4;
-  embed<<<dim3(8, n), 256>>>(model->embedding, inputs, m->x);
+  embed<<<dim3(Width / 256, n), 256>>>(model->embedding, inputs, m->x);
   if (!predict) {
-    for (int i = 0; i < 40; i++)
+    for (int i = 0; i < Layers; i++)
       block(m, model->layer[i], i, pos, n, bank);
-    if (hipMemcpyAsync(m->hidden, m->x, n * 2048 * sizeof(float),
+    if (hipMemcpyAsync(m->hidden, m->x, n * Width * sizeof(float),
                        hipMemcpyDeviceToDevice) != hipSuccess)
       return -4;
     if (score)
       return head(m, model->final, model->output, n, best);
   } else {
-    auto &l = model->layer[40];
-    norm<<<n, 256>>>(m->x, l.en, m->concat, 4096);
-    norm<<<n, 256>>>(m->hidden, l.hn, m->concat + 2048, 4096);
+    auto &l = model->layer[Layers];
+    norm<<<n, 256>>>(m->x, l.en, m->concat, 2 * Width);
+    norm<<<n, 256>>>(m->hidden, l.hn, m->concat + Width, 2 * Width);
     dense<8>(l.eh, m->concat, m->x, n);
-    block(m, l, 40, pos, n, bank);
+    block(m, l, Layers, pos, n, bank);
     if (score) {
       if (n > 1 &&
-          hipMemcpyAsync(m->x, m->x + (n - 1) * 2048, 2048 * sizeof(float),
+          hipMemcpyAsync(m->x, m->x + (n - 1) * Width, Width * sizeof(float),
                          hipMemcpyDeviceToDevice) != hipSuccess)
         return -4;
       // Limit only proposal work. The verifier above always scores the full
@@ -477,11 +609,11 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
   }
   return hipGetLastError() == hipSuccess ? 0 : -5;
 }
-} // namespace pipe35
+} // namespace hybrid_gpu
 // Test only: compare whole vocabularies, not just winners, across tile widths.
-extern "C" int pipeline_logits(pipe35::Memory *m, int n, float *out) {
-  if (!m || !out || n < 1 || n > pipe35::Rows)
+extern "C" int pipeline_logits(hybrid_gpu::Memory *m, int n, float *out) {
+  if (!m || !out || n < 1 || n > hybrid_gpu::Rows)
     return -1;
-  return hipMemcpy(out, m->logits, n * pipe35::Vocab * sizeof(float),
+  return hipMemcpy(out, m->logits, n * hybrid_gpu::Vocab * sizeof(float),
                    hipMemcpyDeviceToHost);
 }

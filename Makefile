@@ -98,9 +98,11 @@ phase4-lab: | build
 
 .PHONY: check-cpu check-hybrid race
 check-cpu:
-	python3 -B -m unittest discover -s tests -p 'test_api.py'
+	python3 -B -m unittest discover -s tests -p 'test*api.py'
 	python3 -m unittest discover -s tests -p 'test_policy.py'
 	python3 -B -m hybrid.test_inspect
+	python3 -B -m hybrid.test_dense27
+	python3 -B -m experimental.context_suite --self-test
 	python3 -B -m hybrid.test_delta
 check-hybrid:
 	python3 -B -m hybrid.test_delta --hip
@@ -152,3 +154,9 @@ build/vicache/kv.so: experimental/kv.cpp
 kv-probe: gpu build/vicache/kv.so
 	.venv/bin/python -B -m experimental.kv --self-test
 	.venv/bin/python -B -m experimental.kv "$(DENSE)" --positions 512
+
+.PHONY: pipeline27
+pipeline27: hybrid-hip build/hybrid/pipeline27.so
+build/hybrid/pipeline27.so: hybrid/pipeline.hip hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_DENSE27 --offload-arch=gfx1151 -shared -fPIC $< -o $@

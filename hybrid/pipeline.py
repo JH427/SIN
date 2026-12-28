@@ -1,4 +1,4 @@
-"""Resident gfx1151 Qwen3.6-35B-A3B XL engine. Single sequence, greedy only."""
+"""Resident gfx1151 Qwen3.6-35B-A3B XL and Qwen3.8-27B engine. Single sequence, greedy only."""
 
 import argparse
 import ctypes as C
@@ -47,12 +47,17 @@ NEXT = ["nextn.enorm", "nextn.hnorm", "nextn.eh_proj", "nextn.shared_head_norm"]
 
 
 class Pipeline(Resident):
+    context = 4096
+    binary = "pipeline.so"
+    fixtures = "greedy.jsonl"
+
     def __enter__(self):
         super().__enter__()
         try:
-            g = self.ops = C.CDLL(str(Path(LIB).with_name("pipeline.so")))
+            g = self.ops = C.CDLL(str(Path(LIB).with_name(self.binary)))
             for name in ("pipeline_bytes", "pipeline_model_bytes"):
                 getattr(g, name).restype = C.c_size_t
+            require(g.pipeline_context() == self.context, "rebuild with make pipeline")
             g.pipeline_reset.argtypes = [P]
             g.pipeline_run_v2.argtypes = [
                 P,
@@ -66,6 +71,10 @@ class Pipeline(Resident):
                 I,
                 C.POINTER(I),
             ]
+            g.pipeline_snapshot_bytes.restype = C.c_size_t
+            g.pipeline_checkpoint.argtypes = [P, P, I, I, I]
+            self.snapshot = None
+            self.cached = None
             self.draft_vocab = 248320
             self.min_gap = 0.0
             self.mem = self.alloc(g.pipeline_bytes())
@@ -81,58 +90,62 @@ class Pipeline(Resident):
                     t.stride,
                 )
 
-            require(
-                self.info["mtp"] == [40]
-                and self.tensors["output.weight"].shape == (2048, 248320)
-                and self.tensors["token_embd.weight"].shape == (2048, 248320),
-                "requires XL with NextN",
-            )
-            fields = [
-                weight("token_embd.weight", [8]),
-                weight("output_norm.weight", [0]),
-                weight("output.weight", [8]),
-            ]
-            for i in range(41):
-                base = len(fields)
-                attn = i % 4 == 3 or i == 40
-                for names, active, kinds in [
-                    (
-                        COMMON,
-                        True,
-                        [
-                            (0,),
-                            (0,),
-                            (12, 13),
-                            (12, 13),
-                            (13, 14),
-                            (8,),
-                            (8,),
-                            (8,),
-                            (0, 30),
-                            (0, 30),
-                        ],
-                    ),
-                    (ATTN, attn, [(8,), (8,), (8,), (0,), (0,), (8,)]),
-                    (REC, not attn, [(8,), (8,)] + [(0,)] * 6 + [(8,)]),
-                    (NEXT, i == 40, [(0,), (0,), (8,), (0,)]),
-                ]:
-                    for name, allowed in zip(names, kinds, strict=True):
-                        suffix = "" if name in ("ssm_dt.bias", "ssm_a") else ".weight"
-                        fields.append(
-                            weight(f"blk.{i}.{name}{suffix}", allowed)
-                            if active
-                            else Weight()
-                        )
-                require(
-                    fields[base + 2].kind == fields[base + 3].kind,
-                    "gate/up types differ",
-                )
+            fields = self.bind(weight)
             self.plan = (Weight * len(fields))(*fields)
             require(C.sizeof(self.plan) == g.pipeline_model_bytes(), "ABI mismatch")
             return self
         except BaseException:
             self.stack.close()
             raise
+
+    def bind(self, weight):
+        require(
+            self.info["mtp"] == [40]
+            and self.tensors["output.weight"].shape == (2048, 248320)
+            and self.tensors["token_embd.weight"].shape == (2048, 248320),
+            "requires XL with NextN",
+        )
+        fields = [
+            weight("token_embd.weight", [8]),
+            weight("output_norm.weight", [0]),
+            weight("output.weight", [8]),
+        ]
+        for i in range(41):
+            base = len(fields)
+            attn = i % 4 == 3 or i == 40
+            for names, active, kinds in [
+                (
+                    COMMON,
+                    True,
+                    [
+                        (0,),
+                        (0,),
+                        (12, 13),
+                        (12, 13),
+                        (13, 14),
+                        (8,),
+                        (8,),
+                        (8,),
+                        (0, 30),
+                        (0, 30),
+                    ],
+                ),
+                (ATTN, attn, [(8,), (8,), (8,), (0,), (0,), (8,)]),
+                (REC, not attn, [(8,), (8,)] + [(0,)] * 6 + [(8,)]),
+                (NEXT, i == 40, [(0,), (0,), (8,), (0,)]),
+            ]:
+                for name, allowed in zip(names, kinds, strict=True):
+                    suffix = "" if name in ("ssm_dt.bias", "ssm_a") else ".weight"
+                    fields.append(
+                        weight(f"blk.{i}.{name}{suffix}", allowed)
+                        if active
+                        else Weight()
+                    )
+            require(
+                fields[base + 2].kind == fields[base + 3].kind,
+                "gate/up types differ",
+            )
+        return fields
 
     def forward(self, pos, tokens, bank, predict=False, score=True):
         require(
@@ -160,21 +173,54 @@ class Pipeline(Resident):
             return list(scores[: 1 if predict else len(tokens)])
         return []
 
-    def generate(
+    def enable_prefix_cache(self):
+        if self.snapshot is None:
+            self.snapshot = self.alloc(self.ops.pipeline_snapshot_bytes())
+
+    def checkpoint(self, pos, bank, restore):
+        require(
+            self.ops.pipeline_checkpoint(
+                self.mem, self.snapshot, pos, bank, int(restore)
+            )
+            == 0,
+            "prefix transfer failed",
+        )
+
+    def generate(self, *args, **kwargs):
+        # Drain the same token stream used by HTTP, retaining the final metrics.
+        stream = self.stream(*args, **kwargs)
+        while True:
+            try:
+                next(stream)
+            except StopIteration as done:
+                return done.value
+
+    def stream(
         self, ids, count, stop, mode="serial", paired_prompt=True, *, width=1, tile=2
     ):
         require(
             ids
             and tile in (1, 2, 3, 4, 8, 16)
             and 1 <= width < BANKS
-            and 1 <= count <= 257 - len(ids)
+            and 1 <= count <= self.context + 1 - len(ids)
             and mode in ("serial", "mtp", "perturb"),
             "invalid sequence",
         )
         start = time.perf_counter()
-        require(self.ops.pipeline_reset(self.mem) == 0, "reset failed")
         ids = list(ids)
         pos = bank = hits = trials = 0
+        # The predictor KV at t depends on the *successor* token t+1. Include
+        # this boundary token in the key, but consume it again to get logits.
+        predictor = mode != "serial" and count > 1
+        prior, self.cached = self.cached, None
+        anchor = None
+        if prior and predictor == prior[0] and ids[: len(prior[1])] == prior[1]:
+            pos = len(prior[1]) - 1
+            self.checkpoint(pos, 0, True)
+            anchor = prior
+        else:
+            require(self.ops.pipeline_reset(self.mem) == 0, "reset failed")
+        reused = pos
         while pos < len(ids):
             span = min(len(ids) - pos, tile if paired_prompt else 1)
             if span > 4:
@@ -182,15 +228,19 @@ class Pipeline(Resident):
             chunk = ids[pos : pos + span]
             end = pos + len(chunk)
             last = end == len(ids)
+            if last and self.snapshot and pos >= 3 and pos > reused:
+                self.checkpoint(pos, bank, False)
+                anchor = (predictor, ids[: pos + 1])
             pred = self.forward(pos, chunk, bank, score=last)
             if last:
                 out = [pred[-1]]
-            if mode != "serial" and count > 1:
+            if predictor:
                 successors = ids[pos + 1 : end + 1] + (out if last else [])
                 guess = self.forward(pos, successors, bank, True, last)
             bank = (bank + len(chunk) - 1) % BANKS
             pos = end
         first = time.perf_counter()
+        yield out[0]
         while len(out) < count and out[-1] not in stop:
             limit = min(width, count - len(out) - 1) if mode != "serial" else 0
             chunk = [out[-1]]
@@ -213,13 +263,18 @@ class Pipeline(Resident):
                 keep += 1
             hits += keep - 1
             out.extend(answer[:keep])
+            yield from answer[:keep]
             bank = (bank + keep - 1) % BANKS
             if limit and len(out) + 1 < count and out[-1] not in stop:
                 guess = self.forward(pos, answer[:keep], bank, True)
             pos += keep
         now = time.perf_counter()
         require(pos == len(ids) + len(out) - 1, "cursor drift")
+        # Publish only on generator exhaustion. A closed or failed stream
+        # invalidates reuse even when its last yielded token was correct.
+        self.cached = anchor
         return {
+            "reused": reused,
             "ids": out,
             "mode": mode,
             "min_gap": self.min_gap,
@@ -232,6 +287,58 @@ class Pipeline(Resident):
             "wall_ms": (now - start) * 1000,
             "decode_tps": (len(out) - 1) / max(now - first, 1e-9),
         }
+
+
+class Pipeline27(Pipeline):
+    """Dense Qwen3.8 with independent weight validation, shared GPU controller."""
+
+    binary = "pipeline27.so"
+    fixtures = "greedy27.jsonl"
+
+    def __init__(self, path, library=None):
+        from .dense27 import Dense27
+
+        model = Dense27(path)
+        self.data = model.data
+        self.info = model.info
+        self.tensors = model.tensors
+        self.eps = model.eps
+
+    def bind(self, weight):
+        # Dense27 validates all 866 names, dimensions and mixed-quant assignments.
+        def get(name):
+            return weight(name, (0, 8, 12, 13, 14))
+
+        fields = [
+            get(name + ".weight") for name in ("token_embd", "output_norm", "output")
+        ]
+        for i in range(65):
+            attn = i % 4 == 3 or i == 64
+            for names, active in (
+                (
+                    [
+                        "attn_norm",
+                        "post_attention_norm",
+                        "ffn_gate",
+                        "ffn_up",
+                        "ffn_down",
+                    ],
+                    True,
+                ),
+                (ATTN, attn),
+                (REC, not attn),
+                (NEXT, i == 64),
+            ):
+                for name in names:
+                    suffix = "" if name in ("ssm_dt.bias", "ssm_a") else ".weight"
+                    fields.append(
+                        get(f"blk.{i}.{name}{suffix}") if active else Weight()
+                    )
+        return fields
+
+
+def pipeline_type(meta):
+    return Pipeline27 if meta.get("general.architecture") == "qwen35" else Pipeline
 
 
 def main():
@@ -266,19 +373,67 @@ def main():
         default=0.0,
         help="stop extending a draft below this top-two logit gap",
     )
+    p.add_argument("--ctx", type=int, default=4096, help="server context limit")
+    p.add_argument("--serve", type=int, metavar="PORT", help="loopback text/chat API")
+    p.add_argument(
+        "--tools",
+        action="store_true",
+        help="opt in to hybrid tool-call parsing for trusted local clients",
+    )
+    p.add_argument(
+        "--prefix-cache",
+        action="store_true",
+        help="reuse one prompt checkpoint within a trusted local server",
+    )
     args = p.parse_args()
+    if args.n <= 0:
+        p.error("output count must be positive")
+    if args.prefix_cache and args.serve is None:
+        p.error("--prefix-cache requires --serve")
+    if args.tools and args.serve is None:
+        p.error("--tools requires --serve")
+    if not 1 <= args.ctx <= 4096:
+        p.error("context must be 1..4096")
+    if args.serve is not None and (
+        args.prompt is not None or not 1 <= args.serve <= 65535
+    ):
+        p.error("use --serve PORT without a prompt")
     if not 0 <= args.min_gap <= 100:
         p.error("--min-gap must be 0..100")
     if not 256 <= args.draft_vocab <= 248320:
         p.error("--draft-vocab must be 256..248320")
     with open(args.model, "rb") as f:
-        bpe = BPE(directory(f, tokenizer=True)[0])
-    with Pipeline(args.model, LIB) as engine:
+        metadata = directory(f, tokenizer=True)[0]
+        bpe = BPE(metadata)
+    if args.prompt is not None:
+        ids = bpe.encode(args.prompt)
+        if not ids or len(ids) + args.n > args.ctx + 1:
+            p.error("empty prompt or context exceeded")
+    kind = pipeline_type(metadata)
+    if not Path(LIB).with_name(kind.binary).exists():
+        p.error("run make pipeline27" if kind is Pipeline27 else "run make pipeline")
+    with kind(args.model, LIB) as engine:
         engine.draft_vocab = args.draft_vocab
         engine.min_gap = args.min_gap
+        if args.serve is not None:
+            from .serve import serve
+
+            if args.prefix_cache:
+                engine.enable_prefix_cache()
+
+            return serve(
+                engine,
+                bpe,
+                args.model,
+                args.ctx,
+                args.serve,
+                args.width if args.mtp else 0,
+                args.tile,
+                tools=args.tools,
+            )
         if args.prompt is not None:
             result = engine.generate(
-                bpe.encode(args.prompt),
+                ids,
                 args.n,
                 bpe.end,
                 "mtp" if args.mtp else "serial",
@@ -291,7 +446,7 @@ def main():
             print(json.dumps(result))
             return
         errors = 0
-        for line in Path(__file__).with_name("greedy.jsonl").read_text().splitlines():
+        for line in Path(__file__).with_name(engine.fixtures).read_text().splitlines():
             text, ids, expected, _ = json.loads(line)
             require(ids == bpe.encode(text), "tokenizer drift")
             for mode, paired in [
@@ -318,4 +473,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        raise SystemExit(130) from None
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"sin pipeline: {error}") from None

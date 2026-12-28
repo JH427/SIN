@@ -12,7 +12,7 @@ esac
 case "${1:-}" in
     --help|-h)
         echo 'SIN — Super INference | SIN-SH — Super Inference Strix Halo'
-        echo 'Usage: ./sin [generate MODEL PROMPT [COUNT] [MODE] | qwen MODEL [PROMPT] [OPTIONS] | shnf MODEL [OPTIONS] | hybrid MODEL PROMPT [OPTIONS] | pipeline MODEL PROMPT [--mtp]]'
+        echo 'Usage: ./sin [generate MODEL PROMPT [COUNT] [MODE] | qwen MODEL [PROMPT] [OPTIONS] | shnf MODEL [OPTIONS] | hybrid MODEL PROMPT [OPTIONS] | pipeline MODEL [PROMPT] [OPTIONS]]'
         echo 'Run ./sin doctor to check prerequisites, ./sin qwen --help for GPU options, or ./sin for the full-build self-test.'
         exit 0 ;;
     pipeline)
@@ -27,7 +27,7 @@ case "${1:-}" in
         shift
         export PYTHONPATH="$root"
         exec "$root/.venv/bin/python" -P -m qwen.shnf "$@" ;;
-    --version) echo 'SIN-SH 0.2.0-preview.1 / ABI 1 / SHNF v1'; exit 0 ;;
+    --version) echo 'SIN-SH 0.2.0-preview.2 / ABI 1 / SHNF v1'; exit 0 ;;
 esac
 if [ "${1:-}" = qwen ]; then
     shift

@@ -283,7 +283,9 @@ class Handler(BaseHTTPRequestHandler):
         names = set()
         if chat:
             tools = req.get("tools")
-            ids, names = chat_ids(e, req["messages"], [] if tools is None else tools)
+            ids, names = getattr(e, "chat_ids", chat_ids)(
+                e, req["messages"], [] if tools is None else tools
+            )
         else:
             require(isinstance(req.get("prompt"), str), "expected text prompt")
             ids = b.encode(req["prompt"])
@@ -373,7 +375,14 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(
                 r"\s*<tool_call>(.*?)</tool_call>\s*", pending, re.DOTALL
             )
-            call = parse_call(match[1], names) if match else None
+            # Hybrid calls may have a trailing XML suffix. Never upgrade
+            # incomplete output to an executable request at a length cutoff.
+            complete = t in b.end or not hasattr(e, "parse_call")
+            call = (
+                getattr(e, "parse_call", parse_call)(match[1], names)
+                if match and complete
+                else None
+            )
             if call:
                 if stream:
                     chunk({"tool_calls": [dict(call, index=0)]})

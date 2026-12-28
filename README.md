@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/sin-warp-throat.webp" width="100%" alt="SIN — Super INference for Strix Halo. An eyeless biomechanical skull swallows blood-red trails of light."></p>
 
 <p align="center"><strong>One APU. One memory pool. Make every fetch count.</strong></p>
-<p align="center"><code>0.2.0 preview</code> &nbsp; <code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code></p>
+<p align="center"><code>0.2.0 preview 2</code> &nbsp; <code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code></p>
 <p align="center"><a href="#first-light">Build &amp; run</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#architecture">Architecture</a> · <a href="#local-api">Local API</a> · <a href="docs/release.md">Release guide</a></p>
 
 **SIN-SH** is a local LLM inference engine for AMD Strix Halo. It reads quantized GGUF weights and runs its own HIP transformer on the Radeon 8060S. Neither llama.cpp nor PyTorch is required for inference.
@@ -32,8 +32,8 @@ The setup script works offline after provisioning. `doctor` checks prerequisites
 | Command | Tested weights | Scope |
 |---|---|---|
 | `./sin qwen` | Qwen3 0.6B Q4_0 · 8B Q4_1 · Coder 30B-A3B Instruct Q4_K_M | CLI and local API. Greedy, up to 16,384 positions or the model limit, whichever is smaller. |
-| `./sin pipeline` | Unsloth Qwen3.6-35B-A3B UD-Q4_K_XL with NextN | Separate GPU experiment. Exact geometry and encodings only, raw text, up to 256 consumed positions, no API. |
-| `./sin hybrid` | [35B reference decoder](docs/hybrid-decoder.md) | CPU or mixed HIP research path. Qwen3.8 27B is [inspection only](docs/hybrid.md). |
+| `./sin pipeline` | Unsloth Qwen3.6-35B-A3B UD-Q4_K_XL · [Qwen3.8-27B Q4_K_M](docs/dense27.md) | Experimental GPU CLI and [streaming API](docs/hybrid-serving.md). Up to 4,096 consumed positions, native NextN, optional tools. |
+| `./sin hybrid` | [35B reference decoder](docs/hybrid-decoder.md) | CPU or mixed HIP research path. Separate from GPU pipeline. |
 | `./sin generate` | TinyStories 260K F32 | Compiler lab only. Requires the full build. |
 
 ```sh
@@ -49,9 +49,14 @@ export HYBRID=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
 make pipeline
 ./sin pipeline "$HYBRID" 'The capital of France is' --mtp --tile 16 \
   --width 5 --draft-vocab 65536 --min-gap 3 -n 64
+
+# Dense hybrid, same CLI, separate geometry.
+export HYBRID27=/path/to/Qwen3.8-27B-Q4_K_M.gguf
+make pipeline27
+./sin pipeline "$HYBRID27" 'def fibonacci(n):' --mtp --width 3 --tile 16 --draft-vocab 65536 -n 64
 ```
 
-For `--draft FILE`, both models must fit in memory and agree on vocabulary and stop IDs. The 35B experiment instead uses a predictor inside the same GGUF.
+For `--draft FILE`, both models must fit in memory and agree on vocabulary and stop IDs. Each hybrid instead uses a predictor inside the same GGUF.
 
 ## Benchmarks
 
@@ -67,7 +72,13 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 - [llama.cpp b13097 Vulkan/RADV](experimental/preview/vk.jsonl): same GGUF and input IDs. Widths 1–5 are maximum draft counts. Both engines had one warmup and five measured calls per configuration, 64 outputs. SIN rotates modes; Vulkan runs in separate server processes. Decode excludes prompt and first token. Timing boundaries and context allocations differ.
 - [Correctness](experimental/preview/exact.jsonl): every target logit matched serial SIN byte-for-byte across seven tile sizes on a 256-position forced history, including a separate partial-rollback replay. This is not proof of cross-engine equivalence.
 
-These fixtures informed tuning. On three new prompts, SIN led on Rust and database explanation but **lost on translation** (72.50 vs 91.81 tok/s with matching IDs). Read the [fresh prompts](experimental/preview/README.md#fresh-prompts) before extrapolating. The 35B benchmark path is **not** the Horizon Code server.
+These fixtures informed tuning. On three new prompts, SIN led on Rust and database explanation but **lost on translation** (72.50 vs 91.81 tok/s with matching IDs). Read the [fresh prompts](experimental/preview/README.md#fresh-prompts) before extrapolating. These preview 1 numbers measure raw generation, not the cost of an agent turn.
+
+### 27B: same output, Vulkan still ahead
+
+![Qwen3.8 27B greedy code continuation. SIN serial 11.46, SIN width 3 28.45 and Vulkan width 5 33.68 tokens per second.](assets/dense27.svg)
+
+All 24 runs matched on 64 output IDs. Native speculation reduced SIN's median generation time from 6.12 to 2.85 seconds, but the fastest tested Vulkan setting still finished sooner. One prompt, three timed turns per setting. [Raw data, different timing boundaries, context and rollback checks](experimental/hybrid_preview/README.md).
 
 ### Qwen3: when drafting costs more than it saves
 
@@ -105,9 +116,9 @@ In the separate TinyStories lab, [Blood](runtime/main.blood) drives the native C
 
 The [toolchain bootstrap](scripts/toolchain.sh) downloads and verifies Blood 0.0.25 and FTLC 0.4.28 for a fresh `tools/` directory. If already provisioned, use `./scripts/toolchain.sh --verify` instead. Full setup builds the native front end and scheduler workers. Bare `./sin` runs the native self-test only after this build.
 
-### How the 35B path differs
+### How the hybrid paths differ
 
-The [GPU pipeline](hybrid/pipeline.hip) runs 30 recurrent blocks and ten attention blocks. [NextN](hybrid/pipeline.py) can propose up to five tokens beyond a confirmed token. The target scores the entire causal window in one pass. Six state banks preserve every possible accepted prefix. Rejected rows need no host copy. At four or more rows, grouped expert projections reuse weights across matching routes. This path does not use the Qwen lookup workers.
+The [GPU pipeline](hybrid/pipeline.hip) runs 30 recurrent and ten attention blocks on 35B. The 27B specialization runs 48 recurrent and 16 attention blocks with dense SwiGLU instead of routed experts. [NextN](hybrid/pipeline.py) can propose up to five tokens beyond a confirmed token. The target scores the entire causal window in one pass. Six state banks preserve every possible accepted prefix. Rejected rows need no host copy. On 35B at four or more rows, grouped expert projections reuse weights across matching routes. This path does not use the Qwen lookup workers.
 
 `--tile 16` batches prompt rows. `--draft-vocab 65536` limits **only** the proposal head, never the target's 248,320 logits. `--min-gap 3` stops extending the chain when the two highest proposal logits are less than three apart. These settings can waste work on less predictable prompts or languages with many high token IDs. Omit `--mtp` to run the target alone.
 
@@ -137,9 +148,11 @@ With [Horizon Code](https://github.com/JH427/horizon-code/blob/main/docs/sin.md)
 
 ```sh
 horizon-code -sin-command /absolute/path/to/SIN/sin -sin-model "$CODER" -capability safe
+# Or select the new hybrid server (also works with "$HYBRID"):
+horizon-code -sin-command /absolute/path/to/SIN/sin -sin-model "$HYBRID27" -sin-pipeline -capability safe
 ```
 
-Horizon starts a private loopback server, verifies its identity and context, and stops it on exit. Omit the SIN flags to use the original launcher. This uses the **Qwen3 API**, not the raw 35B benchmark path. The harness owns tool execution and permission checks.
+Horizon starts a private loopback server, verifies its identity and context, and stops it on exit. Omit the SIN flags to use the original launcher. The hybrid option uses one 4,096-position session with a GPU checkpoint and [single-call tool adapter](docs/hybrid-serving.md), not the conventional two-branch cache. Large histories and file reads can exhaust the budget. The harness owns tool execution and permission checks.
 
 ## Reproduce the checks
 

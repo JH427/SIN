@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-preview.2
+
+- New Qwen3.8-27B Q4_K_M dense GPU path with native NextN. `make pipeline27` builds the new specialization. Rebuild the 35B library with `make pipeline` too; the internal layout changed. No change to public C ABI or SHNF.
+- 4,096-position hybrid context, ring-buffer convolution and optional single-session recurrent checkpoint. [Boundary and throughput results](experimental/hybrid_preview/README.md) include the 27B loss to Vulkan.
+- Opt-in loopback hybrid chat, verified-token SSE, strict single tool calls and feedback for Horizon Code. Greedy text only. No authentication, automatic model provisioning or claim of general tool reliability. See [usage and limits](docs/hybrid-serving.md).
+
 ## 0.2.0-preview.1
 
 Source preview for Linux x86-64 on AMD Strix Halo (gfx1151), not a stable API release. Model weights and external toolchains are not distributed. The public C ABI remains version 1 and SHNF remains version 1. Rebuild native code before using the new Python controller. Do not reuse an older `pipeline.so`.

@@ -5,7 +5,7 @@ import ctypes as C
 import json
 from pathlib import Path
 
-from hybrid.pipeline import BANKS, BPE, LIB, I, P, Pipeline, directory, require
+from hybrid.pipeline import BANKS, BPE, LIB, I, P, directory, pipeline_type, require
 
 
 def test(e, ids):
@@ -77,10 +77,16 @@ def test(e, ids):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("model")
+    p.add_argument(
+        "--positions", type=int, choices=[32, 64, 128, 256, 512], default=256
+    )
     args = p.parse_args()
     with open(args.model, "rb") as f:
-        bpe = BPE(directory(f, tokenizer=True)[0])
-    tokens = bpe.encode(Path("experimental/research/recurrent.md").read_text())[:256]
-    require(len(tokens) == 256, "short text")
-    with Pipeline(args.model, LIB) as e:
+        meta = directory(f, tokenizer=True)[0]
+        bpe = BPE(meta)
+    tokens = bpe.encode(Path("experimental/research/recurrent.md").read_text())[
+        : args.positions
+    ]
+    require(len(tokens) == args.positions, "short text")
+    with pipeline_type(meta)(args.model, LIB) as e:
         test(e, tokens)

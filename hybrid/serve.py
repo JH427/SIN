@@ -1,0 +1,109 @@
+"""Loopback-only HTTP adapter for an already resident SIN hybrid pipeline."""
+
+import sys
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from types import SimpleNamespace
+
+from qwen import require
+from qwen.api import Handler
+
+from .tool_chat import TOOL_IDS, chat_ids, parse_call
+
+
+class Adapter:
+    chat_ids = staticmethod(chat_ids)
+    parse_call = staticmethod(parse_call)
+
+    def __init__(self, engine, bpe, model, ctx, width, tile, tools=False):
+        # Pin the delimiters used by both hybrid chat templates. Do not
+        # silently encode a missing delimiter as ordinary prompt text.
+        tags = {
+            "<|endoftext|>": 248044,
+            "<|im_start|>": 248045,
+            "<|im_end|>": 248046,
+            "<think>": 248068,
+            "</think>": 248069,
+        }
+        if tools:
+            tags.update(TOOL_IDS)
+        require(
+            all(bpe.ids.get(s) == i for s, i in tags.items())
+            and bpe.end == {248044, 248046},
+            "expected Qwen hybrid chat and stop tokens",
+        )
+        self.engine = engine
+        self.bpe = bpe
+        self.name = Path(model).resolve().stem
+        self.cfg = SimpleNamespace(ctx=ctx)
+        self.tools = tools
+        self.preserve_thinking = getattr(engine, "binary", None) == "pipeline27.so"
+        self.width = width
+        self.tile = tile
+
+    def generate(self, ids, count):
+        mode = "mtp" if self.width else "serial"
+        return self.engine.stream(
+            ids, count, self.bpe.end, mode, width=max(1, self.width), tile=self.tile
+        )
+
+
+class HybridHandler(Handler):
+    def prepare(self, req):
+        chat = self.path == "/v1/chat/completions"
+        allowed = {
+            "messages" if chat else "prompt",
+            "model",
+            "temperature",
+            "n",
+            "stop",
+            "max_tokens",
+            "max_completion_tokens",
+            "stream",
+            "stream_options",
+        }
+        if chat and self.server.engine.tools:
+            allowed.update(("tools", "tool_choice", "parallel_tool_calls"))
+            require(
+                req.get("tool_choice", "auto") == "auto"
+                and req.get("parallel_tool_calls", False) is False,
+                "only automatic single calls supported",
+            )
+            require(isinstance(req.get("tools", []), list), "expected tool list")
+        require(
+            req.keys() <= allowed,
+            "unsupported field; greedy only, tools require --tools",
+        )
+        temperature = req.get("temperature", 0)
+        require(
+            type(temperature) in (float, int) and temperature == 0, "only temperature 0"
+        )
+        require(
+            not ("max_tokens" in req and "max_completion_tokens" in req),
+            "specify only one token budget",
+        )
+        options = req.get("stream_options")
+        if options is not None:
+            require(
+                isinstance(options, dict)
+                and options.keys() <= {"include_usage"}
+                and req.get("stream") is True,
+                "invalid stream options",
+            )
+        return super().prepare(req)
+
+
+def serve(engine, bpe, model, ctx, port, width, tile, tools=False):
+    adapter = Adapter(engine, bpe, model, ctx, width, tile, tools)
+    with ThreadingHTTPServer(("127.0.0.1", port), HybridHandler) as server:
+        # Join the last request before the caller frees resident engine state.
+        server.daemon_threads = False
+        server.slot = threading.Lock()
+        server.engine = adapter
+        print(
+            f"SIN hybrid greedy / {adapter.name} / http://127.0.0.1:{server.server_port}/v1",
+            file=sys.stderr,
+            flush=True,
+        )
+        server.serve_forever()

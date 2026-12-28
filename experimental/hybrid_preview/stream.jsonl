@@ -1,0 +1,2 @@
+{"context": 4096, "completion": " Paris, a city renowned for its", "chat": "Paris", "stream_match": true, "negative_checks": 2}
+{"context": 4096, "completion": " Paris.\nThe capital of Germany", "chat": "Paris", "stream_match": true, "negative_checks": 2}
