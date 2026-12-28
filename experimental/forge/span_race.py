@@ -13,7 +13,7 @@ from forge.runtime import paths
 from hybrid.four import Four, require
 
 
-def prompts():
+def prompts(source="hybrid/pipeline.py"):
     lines = []
     for i in range(164):
         label = ("oak", "pine", "elm", "birch", "ash")[i % 5]
@@ -23,13 +23,13 @@ def prompts():
     return {
         "orders": "\n".join(lines)
         + "\nList warehouse, units and batch for orders 1049 and 1117.\nOrder 1049:",
-        "source": Path("hybrid/pipeline.py").read_text().split("class Pipeline27")[0]
+        "source": Path(source).read_text().split("class Pipeline27")[0]
         + "\n# Explain how stream handles speculative rollback and prefix reuse.\n# ",
     }
 
 
-def run(model, sidecar, folder, image):
-    texts = prompts()
+def run(model, sidecar, folder, image, source="hybrid/pipeline.py"):
+    texts = prompts(source)
     cases = {}
     for width in (0, 4):
         output = io.StringIO()
@@ -63,7 +63,12 @@ def run(model, sidecar, folder, image):
                 ),
                 flush=True,
             )
-    with Four(*paths(image), context=16384, wide=True) as e:
+    for tile in (128, 512):
+        sample(image, texts, cases, tile)
+
+
+def sample(image, texts, cases, tile):
+    with Four(*paths(image), context=16384, wide=True, span=tile > 128) as e:
         e.early_text = e.draft_tail = e.draft_recall = True
         e.draft_vocab = 8192
         e.min_gap = 1
@@ -73,7 +78,7 @@ def run(model, sidecar, folder, image):
                 ids = e.bpe.encode(text)
                 ref = cases[key]
                 require(ids == ref["input_ids"], "input mismatch")
-                r = e.generate(ids, 24, e.bpe.end, "mtp", width=4, tile=128)
+                r = e.generate(ids, 24, e.bpe.end, "mtp", width=4, tile=tile)
                 print(
                     json.dumps(
                         {

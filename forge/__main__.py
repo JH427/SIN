@@ -111,8 +111,8 @@ def parser():
         "--tile",
         type=int,
         default=16,
-        choices=(16, 32, 64, 128),
-        help="wide hybrid prefill requires make bulk",
+        choices=(16, 32, 64, 128, 256, 512),
+        help="32-128: make bulk; 256/512 MoE: make span",
     )
     chat.add_argument(
         "--prefix-cache",

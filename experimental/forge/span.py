@@ -45,9 +45,10 @@ def run(path, folder):
             for v, tile in opts[i:] + opts[:i]:
                 use(v)
                 r = e.generate(ids, 8, bpe.end, "mtp", tile=tile, width=4)
-                reference = reference or r["ids"]
+                key = (r["ids"], r["hits"], r["trials"])
+                reference = reference or key
                 print(json.dumps(dict(turn=i, variant=v, **r)), flush=True)
-                require(v == "expert" or r["ids"] == reference, "exact mismatch")
+                require(v == "expert" or key == reference, "exact mismatch")
 
 
 if __name__ == "__main__":

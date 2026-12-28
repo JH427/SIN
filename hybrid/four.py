@@ -40,11 +40,14 @@ class Four(Resident):
     draft_recall = False
     min_gap = 0.0
 
-    def __init__(self, first, second, sidecar=None, *, context=2048, wide=False):
+    def __init__(
+        self, first, second, sidecar=None, *, context=2048, wide=False, span=False
+    ):
         require(1 <= context <= 16384, "context must be 1..16384")
         self.context = context
-        self.wide = wide
-        self.sparse = context > 2048 or wide
+        self.span = span
+        self.wide = wide or span
+        self.sparse = context > 2048 or self.wide
         self.binary = "four-long.so" if self.sparse else "four.so"
         if self.sparse:
             for path in (first, sidecar):
@@ -152,7 +155,7 @@ class Four(Resident):
         try:
             self.ple = PLE(self.second)
             self.stack.callback(self.ple.close)
-            binary = bulk_library(self.binary, self.wide, self.wave32)
+            binary = bulk_library(self.binary, self.wide, self.wave32, self.span)
             self.ops = g = C.CDLL(str(Path(LIB).with_name(binary)))
             if self.wave32:
                 require(
@@ -193,7 +196,10 @@ class Four(Resident):
             self.plan = self.bind()
             require(C.sizeof(self.plan) == g.four_model_bytes(), "rebuild four")
             self.prompt_rows = g.pipeline_prompt_rows()
-            require(not self.wide or self.prompt_rows == 128, "rebuild make bulk")
+            require(
+                not self.wide or self.prompt_rows == (512 if self.span else 128),
+                "rebuild wide prefill library",
+            )
             self.mem = self.alloc(g.four_bytes())
             return self
         except BaseException:
@@ -294,7 +300,10 @@ def main():
     )
     p.add_argument("--sidecar")
     p.add_argument(
-        "--tile", type=int, default=16, choices=[1, 2, 3, 4, 8, 16, 32, 64, 128]
+        "--tile",
+        type=int,
+        default=16,
+        choices=[1, 2, 3, 4, 8, 16, 32, 64, 128, 256, 512],
     )
     p.add_argument("--width", type=int, choices=range(1, 6), default=3)
     p.add_argument("--draft-vocab", type=int, default=None)
@@ -328,7 +337,12 @@ def main():
     if args.sidecar and not args.mtp:
         p.error("--sidecar requires --mtp")
     with Four(
-        args.first, args.second, args.sidecar, context=args.ctx, wide=args.tile > 16
+        args.first,
+        args.second,
+        args.sidecar,
+        context=args.ctx,
+        wide=args.tile > 16,
+        span=args.tile > 128,
     ) as e:
         e.early_text = args.tile > 16 or args.early_text
         e.draft_tail = args.draft_tail

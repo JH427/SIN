@@ -9,7 +9,7 @@ from hybrid.four import Four, require
 
 
 def run(path, ctx, tile=16):
-    with Four(*paths(path), context=ctx, wide=tile > 16) as e:
+    with Four(*paths(path), context=ctx, wide=tile > 16, span=tile > 128) as e:
         e.early_text = True
         e.draft_vocab = 65536
         e.draft_tail = True
@@ -48,7 +48,7 @@ def run(path, ctx, tile=16):
         short = ids[:100]
         changed = short.copy()
         changed[96] += 1
-        length = 264 if tile > 16 else 40
+        length = 1032 if tile > 128 else 264 if tile > 16 else 40
 
         def wrap():
             return e.generate(short, length, set(), "mtp", tile=tile, width=4)
@@ -102,6 +102,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image")
     p.add_argument("--ctx", type=int, choices=(2048, 16384), default=16384)
-    p.add_argument("--tile", type=int, choices=(16, 32, 64, 128), default=16)
+    p.add_argument("--tile", type=int, choices=(16, 32, 64, 128, 256, 512), default=16)
     a = p.parse_args()
     run(a.image, a.ctx, a.tile)

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 405" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4 · two fresh prompts on Strix Halo</title>
+<desc id="desc">Separate scales for prompt processing seconds and decode tokens per second. Compare the Vulkan and SIN MTP paths.</desc>
+<rect width="920" height="405" rx="16" fill="#10141d"/>
+<g fill="#f3f5fc" font-family="system-ui,sans-serif" font-size="15">
+<text x="25" y="37" font-size="22" font-weight="bold">Qwen4 · uncached MTP</text>
+<text x="25" y="71" fill="#c3cee2">Radeon 8060S</text>
+<text x="205" y="71" fill="#c3cee2">Prompt · seconds ↓</text>
+<text x="565" y="71" fill="#c3cee2">Decode · tokens/s ↑</text>
+<text x="25" y="104" font-weight="bold">Orders · 4,702 input IDs</text>
+<text x="25" y="131" fill="#f1b773">Vulkan b13097</text>
+<rect x="205" y="118" width="55.75" height="15" rx="3" fill="#f1b773"/><text x="268.75" y="131">3.97</text>
+<rect x="565" y="118" width="193.38" height="15" rx="3" fill="#f1b773"/><text x="766.38" y="131">83.78</text>
+<text x="25" y="160" fill="#adc3df">SIN · 128 rows</text>
+<rect x="205" y="147" width="248.59" height="15" rx="3" fill="#adc3df"/><text x="461.59" y="160">17.71</text>
+<rect x="565" y="147" width="246.24" height="15" rx="3" fill="#adc3df"/><text x="819.24" y="160">106.68</text>
+<text x="25" y="189" fill="#50e4bd">SIN · 512 rows</text>
+<rect x="205" y="176" width="250.00" height="15" rx="3" fill="#50e4bd"/><text x="463.00" y="189">17.81</text>
+<rect x="565" y="176" width="250.00" height="15" rx="3" fill="#50e4bd"/><text x="823.00" y="189">108.31</text>
+<text x="25" y="241" font-weight="bold">Source · 3,874 input IDs</text>
+<text x="25" y="268" fill="#f1b773">Vulkan b13097</text>
+<rect x="205" y="255" width="49.44" height="15" rx="3" fill="#f1b773"/><text x="262.44" y="268">3.52</text>
+<rect x="565" y="255" width="129.44" height="15" rx="3" fill="#f1b773"/><text x="702.44" y="268">56.08</text>
+<text x="25" y="297" fill="#adc3df">SIN · 128 rows</text>
+<rect x="205" y="284" width="205.25" height="15" rx="3" fill="#adc3df"/><text x="418.25" y="297">14.62</text>
+<rect x="565" y="284" width="152.83" height="15" rx="3" fill="#adc3df"/><text x="725.83" y="297">66.21</text>
+<text x="25" y="326" fill="#50e4bd">SIN · 512 rows</text>
+<rect x="205" y="313" width="204.52" height="15" rx="3" fill="#50e4bd"/><text x="417.52" y="326">14.57</text>
+<rect x="565" y="313" width="149.61" height="15" rx="3" fill="#50e4bd"/><text x="722.61" y="326">64.82</text>
+<text x="25" y="384" fill="#c3cee2">24 outputs · two timed runs after warmup · internal timers differ · no prefix reuse · separate scales</text></g></svg>

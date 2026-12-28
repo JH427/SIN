@@ -93,8 +93,13 @@ def chat(
     )
 
     check(
-        tile in (16, 32, 64, 128) and (tile == 16 or info["decoder"] != "qwen"),
+        tile in (16, 32, 64, 128, 256, 512)
+        and (tile == 16 or info["decoder"] != "qwen"),
         "wide prefill requires a hybrid model",
+    )
+    check(
+        tile <= 128 or info["architecture"] in ("qwen35moe", "qwen4exp"),
+        "tiles above 128 require Qwen3.6 or Qwen4",
     )
     if cache:
         check(
@@ -107,7 +112,7 @@ def chat(
 
     with (
         staged_load(staged, info["decoder"]),
-        chat_engine(path, info, opts, ctx, tile > 16) as (engine, bpe),
+        chat_engine(path, info, opts, ctx, tile) as (engine, bpe),
     ):
         if info["decoder"] != "qwen":
             engine.early_text = True
@@ -130,13 +135,17 @@ def chat(
 
 
 @contextmanager
-def chat_engine(path, info, opts, ctx, wide):
+def chat_engine(path, info, opts, ctx, tile):
+    wide = tile > 16
     if ctx is not None or (wide and info["decoder"] == "four"):
         from hybrid.four import Four
 
         check(info["decoder"] == "four", "chat --ctx is currently for Qwen4 only")
         with Four(
-            *paths(path), context=2048 if ctx is None else ctx, wide=wide
+            *paths(path),
+            context=2048 if ctx is None else ctx,
+            wide=wide,
+            span=tile > 128,
         ) as engine:
             yield engine, engine.bpe
     elif wide:
@@ -149,6 +158,7 @@ def chat_engine(path, info, opts, ctx, wide):
             meta = directory(f, tokenizer=True)[0]
         model = pipeline_type(meta, twin="--twin" in opts)(first, LIB)
         model.wide = True
+        model.span = tile > 128
         with model as engine:
             yield engine, BPE(meta)
     else:

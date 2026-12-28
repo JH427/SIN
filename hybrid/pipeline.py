@@ -78,7 +78,8 @@ REC = [
 NEXT = ["nextn.enorm", "nextn.hnorm", "nextn.eh_proj", "nextn.shared_head_norm"]
 
 
-def bulk_library(binary, wide, wave):
+def bulk_library(binary, wide, wave, span=False):
+    require(not span or wide, "span requires wide prefill")
     if not wide:
         return binary
     require(not wave, "wide prefill requires GGUF or execution-page-v1")
@@ -92,6 +93,14 @@ def bulk_library(binary, wide, wave):
     require(
         binary in names, "wide prefill supports Qwen3.6/3.8 to 4096 or Qwen4 to 16384"
     )
+    if span:
+        require(
+            binary in ("pipeline.so", "four-long.so"),
+            "tiles above 128 require Qwen3.6 or Qwen4",
+        )
+        name = names[binary].replace("-bulk.so", "-span.so")
+        require(Path(LIB).with_name(name).is_file(), "run make span")
+        return name
     name = names[binary]
     require(Path(LIB).with_name(name).is_file(), "run make bulk")
     return name
@@ -99,6 +108,7 @@ def bulk_library(binary, wide, wave):
 
 class Pipeline(Resident):
     wide = False
+    span = False
     draft_recall = False
     context = 4096
     binary = "pipeline.so"
@@ -107,7 +117,7 @@ class Pipeline(Resident):
     def __enter__(self):
         super().__enter__()
         try:
-            binary = bulk_library(self.binary, self.wide, self.wave32)
+            binary = bulk_library(self.binary, self.wide, self.wave32, self.span)
             if self.wave32 and self.info["architecture"] == "qwen35moe":
                 require(binary == "pipeline.so", "Wave32 MoE needs short context")
                 binary = "pipeline-wave.so"
@@ -121,7 +131,10 @@ class Pipeline(Resident):
             self.prompt_rows = (
                 g.pipeline_prompt_rows() if hasattr(g, "pipeline_prompt_rows") else 0
             )
-            require(not self.wide or self.prompt_rows == 128, "rebuild make bulk")
+            require(
+                not self.wide or self.prompt_rows == (512 if self.span else 128),
+                "rebuild wide prefill library",
+            )
             g.pipeline_reset.argtypes = [P]
             g.pipeline_run_v2.argtypes = [
                 P,
@@ -506,9 +519,9 @@ def main():
     p.add_argument(
         "--tile",
         type=int,
-        choices=(1, 2, 3, 4, 8, 16, 32, 64, 128),
+        choices=(1, 2, 3, 4, 8, 16, 32, 64, 128, 256, 512),
         default=2,
-        help="prompt rows per target pass (32-128 require make bulk)",
+        help="prompt rows per target pass (32-128: make bulk; 256/512 MoE: make span)",
     )
     p.add_argument(
         "--draft-vocab",
@@ -573,6 +586,7 @@ def main():
         p.error(f"run make {kind.binary[:-3]}")
     model = kind(args.model, LIB)
     model.wide = args.tile > 16
+    model.span = args.tile > 128
     with model as engine:
         engine.early_text = model.wide or args.early_text
         engine.draft_tail = args.draft_tail

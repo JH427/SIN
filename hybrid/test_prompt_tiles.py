@@ -39,8 +39,27 @@ class PromptTiles(unittest.TestCase):
         with self.assertRaises(ValueError):
             model.generate(range(150), 4, set(), tile=128)
         model.prompt_rows = 128
-        for tile in (32, 64, 128):
-            for tail in (1, 7, 16, 17, 31, 32, 63, 64, 127, 128):
+        with self.assertRaises(ValueError):
+            model.generate(range(520), 4, set(), tile=512)
+        model.prompt_rows = 512
+        for tile in (32, 64, 128, 256, 512):
+            for tail in (
+                1,
+                7,
+                16,
+                17,
+                31,
+                32,
+                63,
+                64,
+                127,
+                128,
+                255,
+                256,
+                257,
+                511,
+                512,
+            ):
                 if tail > tile:
                     continue
                 n = tile * 2 + tail

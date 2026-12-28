@@ -27,6 +27,8 @@ After rebuilding `make four` or `make four-long`, add `--prefix-cache` to a serv
 
 `make bulk` builds a separate long-capable Qwen4 binary for `--tile 32`, `--tile 64` and `--tile 128`. The limit remains 2,048 unless raised with `--ctx`. These modes use 256-column rings for the lexical and convolution histories and always use early first-ID emission. They support the exact single-session cache, not experimental Wave32 weight files. [Measurements and examples](../experimental/forge/prefill/README.md).
 
+For larger batches, `make span` adds `--tile 256` and `--tile 512` with 1,024-position history rings. Neither option changes context limits or uses approximate matrix arithmetic. [Compare the wide paths](../experimental/forge/scale/README.md) before choosing a tile for your workload.
+
 ### Reducing first-text latency
 
 `--early-text` is an opt-in server experiment, not a default. Rebuild with `make four`. For example:
