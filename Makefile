@@ -237,3 +237,44 @@ build/hybrid/pipeline-route.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/rou
 build/hybrid/four-route.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_ROUTE_PAIR --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+# Prompt-only batching. No changes to the installed short kernels or profiles.
+.PHONY: bulk bulk-matrix
+bulk: hybrid-hip build/hybrid/pipeline-bulk.so build/hybrid/pipeline27-bulk.so build/hybrid/four-bulk.so
+bulk-matrix: bulk build/hybrid/pipeline-matrix.so build/hybrid/pipeline27-matrix.so build/hybrid/four-matrix.so
+build/hybrid/pipeline-bulk.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/pipeline-matrix.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_MATRIX64 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/four-bulk.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/four-matrix.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_LONG -DSIN_QSA -DSIN_MATRIX64 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/pipeline27-bulk.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/twin27.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_DENSE27 -DSIN_TWIN27 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/pipeline27-matrix.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/twin27.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_DENSE27 -DSIN_TWIN27 -DSIN_MATRIX64 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: bulk-correct
+bulk-correct: bulk build/hybrid/pipeline-correct.so build/hybrid/pipeline27-correct.so build/hybrid/four-correct.so
+build/hybrid/pipeline-correct.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_MATRIX64 -DSIN_CORRECT --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/pipeline27-correct.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/twin27.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_DENSE27 -DSIN_TWIN27 -DSIN_MATRIX64 -DSIN_CORRECT --offload-arch=gfx1151 -shared -fPIC $< -o $@
+build/hybrid/four-correct.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp hybrid/bulk_matrix.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_LONG -DSIN_QSA -DSIN_MATRIX64 -DSIN_CORRECT --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: distribution
+distribution: build/format/distribution.so
+build/format/distribution.so: experimental/forge/distribution.cpp
+	mkdir -p build/format
+	g++ -std=c++17 -O3 -fPIC -Wall -Wextra -Werror -shared $< -o $@

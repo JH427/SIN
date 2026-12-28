@@ -14,7 +14,7 @@ struct Four {
   // Predictor fusion is twice the stream width. Never index past the
   // end of one mixer plane, even when adjacent scratch is available.
   float fused[Rows * 16384];
-  float buf[3][Rows * 8192], low[Rows * 260], history[32][8192],
+  float buf[3][Rows * 8192], low[Rows * 260], history[Ring][8192],
       ple[Rows * 2048];
   unsigned char raw[Rows * 1152];
 #ifdef SIN_QSA
@@ -144,7 +144,7 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
   score &= ~TailBit;
   bool recall = score & RecallBit;
   score &= ~RecallBit;
-  if (recall && vocab > 65536)
+  if (recall && (vocab > 65536 || (!predict && score != 3 && n > RecallRows)))
     return -1;
   Inputs inputs{};
   for (int i = 0; i < n; i++) {

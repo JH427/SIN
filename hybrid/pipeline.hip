@@ -1,6 +1,6 @@
 #include <hip/hip_runtime.h>
 
-// Single-sequence, up to six verification rows or sixteen prompt rows. No host
+// Single-sequence, six verification banks, 16 or 128 prompt rows. No host
 // round trips between blocks.
 #include "../src/jobs.hpp"
 #include "../src/selection.hpp"
@@ -43,16 +43,23 @@ struct Model {
   W embedding, final, output;
   Layer layer[Layers + 1];
 };
-constexpr int Rows = 16, Banks = 6;
+#ifdef SIN_BULK
+constexpr int Rows = 128, Ring = 256;
+#else
+constexpr int Rows = 16, Ring = 32;
+#endif
+constexpr int Banks = 6;
+static_assert(Rows * 8 <= grouped::Capacity);
+static_assert(Ring >= Rows + 3);
 constexpr int RecallRows = 16, RecallSlots = RecallRows * 256;
 struct Inputs {
   int token[Rows];
 };
 struct Memory {
   float state[Banks][Layers * 3 / 4][State];
-  // 16 new columns plus three prior columns fit without overlap. Rejected
+  // Current tile plus three prior columns fit without overlap. Rejected
   // suffixes cannot overwrite history needed to replay a committed prefix.
-  float conv[Layers * 3 / 4][32][Channels], columns[Rows * Channels];
+  float conv[Layers * 3 / 4][Ring][Channels], columns[Rows * Channels];
   float x[Rows * Width], a[Rows * Width], q[Rows * 2 * Inner], k[Rows * Pitch],
       z[Rows * Inner], o[Rows * Inner], res[Rows * Width];
   float alpha[Rows * ValueHeads], beta[Rows * ValueHeads];
@@ -230,7 +237,7 @@ __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
 #include "twin27.hpp"
 #endif
 template <int T, bool Glu = false>
-void dense(W w, const float *x, float *y, int n, W up = {}) {
+void dense_tile(W w, const float *x, float *y, int n, W up = {}) {
 #ifdef SIN_TWIN27
   if constexpr (T == 12 || T == 14 || T == 13) {
     if (w.rows % 2 == 0) {
@@ -272,6 +279,35 @@ void dense(W w, const float *x, float *y, int n, W up = {}) {
     TILE(15);
   }
 #undef TILE
+}
+#ifdef SIN_MATRIX64
+#include "bulk_matrix.hpp"
+#endif
+template <int T, bool Glu = false>
+static void dense(W w, const float *x, float *y, int n, W up = {}) {
+#ifdef SIN_BULK
+#ifdef SIN_MATRIX64
+  if constexpr (T == 8 || T == 12 || T == 13 || T == 14) {
+    if (n >= 64 && w.cols % 256 == 0 && w.rows % 16 == 0 && w.rows != Vocab) {
+      int blocks = n / 64;
+      matrix64<T, Glu>
+          <<<dim3(w.rows / 16, blocks), 128>>>(w, up, (const float4 *)x, y);
+      x += blocks * 64 * w.cols;
+      y += blocks * 64 * w.rows;
+      n -= 64 * blocks;
+      if (!n)
+        return;
+    }
+  }
+#endif
+  while (n > 16) {
+    dense_tile<T, Glu>(w, x, y, 16, up);
+    x += 16 * w.cols;
+    y += 16 * w.rows;
+    n -= 16;
+  }
+#endif
+  dense_tile<T, Glu>(w, x, y, n, up);
 }
 __global__ void add(float *x, const float *z) {
   int i = blockIdx.x * 256 + threadIdx.x;
@@ -452,12 +488,12 @@ __global__ void convolve(float *history, const float *columns, W taps,
   for (int k = 0; k < 4; k++) {
     int col = t + k - 3;
     if (col >= 0) {
-      float v = col < pos ? history[(col % 32) * Channels + j]
+      float v = col < pos ? history[(col % Ring) * Channels + j]
                           : columns[(col - pos) * Channels + j];
       s = fmaf(v, f(taps, 4 * j + k), s);
     }
   }
-  history[(t % 32) * Channels + j] = columns[blockIdx.y * Channels + j];
+  history[(t % Ring) * Channels + j] = columns[blockIdx.y * Channels + j];
   qkv[blockIdx.y * Channels + j] = s * sig(s);
 }
 // First input is always consumed. Later rows land in successive banks;
@@ -537,7 +573,7 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
   project(l.beta, m->a, m->beta, n);
   convolve<<<dim3(Channels / 256, n), 256>>>(m->conv[idx][0], m->columns,
                                              l.taps, m->q, pos);
-  if (n == 7 || (n > 8 && n < 16)) {
+  if (n == 7 || (n > 8 && n != 16)) {
     delta<0, SigmoidGate>
         <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank, n);
   } else if (n == 16)
@@ -768,7 +804,7 @@ struct Snapshot {
 __global__ void transfer_columns(Memory *m, Snapshot *s, int pos,
                                  bool restore) {
   int l = blockIdx.z, k = blockIdx.y, j = blockIdx.x * 256 + threadIdx.x;
-  auto &a = m->conv[l][(pos + k - 3) % 32][j];
+  auto &a = m->conv[l][(pos + k - 3) % Ring][j];
   auto &b = s->conv[l][k][j];
   if (restore)
     a = b;
@@ -813,7 +849,8 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
   score &= ~TailBit;
   bool recall = score & RecallBit;
   score &= ~RecallBit;
-  if (recall && draft_vocab > 65536)
+  if (recall &&
+      (draft_vocab > 65536 || (!predict && score != 3 && n > RecallRows)))
     return -1;
   Inputs inputs{};
   for (int i = 0; i < n; i++) {

@@ -86,3 +86,7 @@ Batch compilation skips unsupported inputs and infers second shards, not separat
 Try `./sin chat MODEL --staged-load` or `./sin run MODEL PROMPT --staged-load` with existing hybrid weights first. This overlaps host reads with HIP copies. It does not require another conversion. For experimental gate/up interleaving and the 2048-column Q8 head transform, build `make forge wave32` and use `./sin compile MODEL.gguf --wave32 -o trial.shnf`. Keep the original. The new `wave32-v1` layout is **not supported by v0.4.0**. See [tests, costs and limitations](../experimental/forge/native/README.md).
 
 For Qwen4 follow-ups after `make four-long`, use `./sin chat MODEL --ctx 16384 --staged-load --prefix-cache`. Omit `--tuned` if the profile uses draft recall. The optional single-prefix cache stays in the resident session, not in SHNF. See [long-context comparisons and cache behavior](../experimental/forge/stride/README.md).
+
+### Wide prompt processing (development branch)
+
+`make bulk` adds exact 32-, 64- and 128-row prefill to the hybrid decoders. No weight changes. Try `./sin chat MODEL --staged-load --tile 128`, or for Qwen4 conversations, `./sin chat MODEL --ctx 16384 --tile 128 --staged-load --prefix-cache`. Without the cache, `chat --tuned --tile 128` reuses the existing draft schedule; it does not retune for a new batch size. For `run`, specify the MTP settings explicitly when overriding `--tile`. The original short and long libraries remain separate. [Compatibility, memory tradeoffs and measurements](../experimental/forge/prefill/README.md).

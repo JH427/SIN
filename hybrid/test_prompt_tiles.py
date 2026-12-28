@@ -34,6 +34,38 @@ class Trace:
 
 
 class PromptTiles(unittest.TestCase):
+    def test_wide_prompt_boundaries(self):
+        model = Trace()
+        with self.assertRaises(ValueError):
+            model.generate(range(150), 4, set(), tile=128)
+        model.prompt_rows = 128
+        for tile in (32, 64, 128):
+            for tail in (1, 7, 16, 17, 31, 32, 63, 64, 127, 128):
+                if tail > tile:
+                    continue
+                n = tile * 2 + tail
+                r = model.generate(range(n), 9, set(), "mtp", tile=tile, width=4)
+                self.assertEqual(r["ids"], list(range(n, n + 9)))
+                self.assertEqual(
+                    model.calls[4], (tile * 2, tail, False, LAST_PROMPT_WINNER)
+                )
+                self.assertEqual(model.calls[5], (tile * 2, tail, True, True))
+        model.early_text = False
+        with self.assertRaises(ValueError):
+            model.generate(range(150), 4, set(), tile=128)
+
+    def test_wide_snapshot_keeps_last_short_boundary(self):
+        model = Trace()
+        model.prompt_rows = 128
+        model.snapshot = True
+        records = []
+        model.checkpoint = lambda pos, bank, restore: records.append((pos, restore))
+        model.generate(range(255), 6, set(), "mtp", tile=128, width=3)
+        hit = model.generate(range(269), 6, set(), "mtp", tile=128, width=3)
+        self.assertEqual(hit["reused"], 240)
+        self.assertEqual(records, [(240, False), (240, True), (256, False)])
+        self.assertEqual(hit["ids"], list(range(269, 275)))
+
     def test_first_id_precedes_final_draft(self):
         for tail in range(1, 17):
             with self.subTest(tail=tail):

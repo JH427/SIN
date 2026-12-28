@@ -108,6 +108,13 @@ def parser():
     chat.add_argument("-n", type=int, default=256)
     chat.add_argument("--tuned", action="store_true")
     chat.add_argument(
+        "--tile",
+        type=int,
+        default=16,
+        choices=(16, 32, 64, 128),
+        help="wide hybrid prefill requires make bulk",
+    )
+    chat.add_argument(
         "--prefix-cache",
         action="store_true",
         help="reuse an exact hybrid conversation prefix (no draft recall)",
@@ -317,6 +324,7 @@ def main(argv=None):
                 staged=args.staged_load,
                 ctx=args.ctx,
                 cache=args.prefix_cache,
+                tile=args.tile,
             )
         if args.command == "run":
             from .runtime import run

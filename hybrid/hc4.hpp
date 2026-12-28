@@ -109,14 +109,14 @@ __global__ void hc4_lexical(Four *s, W query_norm, W key_norm, W conv_norm,
   for (int t = 0; t < 8; ++t) {
     int i = base + threadIdx.x + 256 * t;
     s->buf[2][b * 8192 + i] = v[t];
-    s->history[(pos + b) % 32][i] = v[t] * rv * f(conv_norm, i);
+    s->history[(pos + b) % Ring][i] = v[t] * rv * f(conv_norm, i);
   }
 }
 
 // Publish the whole batch before reading any taps. The ring holds both
 // the nine preceding positions and all current rows without aliasing.
 __global__ void hc4_conv(Four *s, W conv, int pos) {
-  static_assert(9 + Rows <= 32);
+  static_assert(9 + Rows <= Ring);
   int b = blockIdx.y, i = blockIdx.x * 256 + threadIdx.x;
   auto taps = conv.p + i * conv.stride;
   float acc = 0;
@@ -124,7 +124,7 @@ __global__ void hc4_conv(Four *s, W conv, int pos) {
   for (int a = 0; a < 4; ++a) {
     int p = pos + b - 9 + 3 * a;
     if (p >= 0)
-      acc = fmaf(s->history[p % 32][i], h(taps + 2 * a), acc);
+      acc = fmaf(s->history[p % Ring][i], h(taps + 2 * a), acc);
   }
   int j = b * 8192 + i;
   s->x[j] += s->buf[2][j] + acc * sig(acc);

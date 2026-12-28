@@ -71,7 +71,17 @@ def session(engine, bpe, budget, initial=None):
             history = turn + [{"role": "assistant", "content": answer}]
 
 
-def chat(path, prompt=None, n=256, tuned=False, *, staged=False, ctx=None, cache=False):
+def chat(
+    path,
+    prompt=None,
+    n=256,
+    tuned=False,
+    *,
+    staged=False,
+    ctx=None,
+    cache=False,
+    tile=16,
+):
     from hybrid.serve import Adapter
 
     check(1 <= n <= 4096, "choose 1..4096 output tokens")
@@ -82,6 +92,10 @@ def chat(path, prompt=None, n=256, tuned=False, *, staged=False, ctx=None, cache
         else ["--mtp", "--tile", "16", "--width", "3", "--draft-vocab", "65536"]
     )
 
+    check(
+        tile in (16, 32, 64, 128) and (tile == 16 or info["decoder"] != "qwen"),
+        "wide prefill requires a hybrid model",
+    )
     if cache:
         check(
             info["decoder"] != "qwen" and "--draft-recall" not in opts,
@@ -93,7 +107,7 @@ def chat(path, prompt=None, n=256, tuned=False, *, staged=False, ctx=None, cache
 
     with (
         staged_load(staged, info["decoder"]),
-        chat_engine(path, info, opts, ctx) as (engine, bpe),
+        chat_engine(path, info, opts, ctx, tile > 16) as (engine, bpe),
     ):
         if info["decoder"] != "qwen":
             engine.early_text = True
@@ -110,19 +124,33 @@ def chat(path, prompt=None, n=256, tuned=False, *, staged=False, ctx=None, cache
                 path,
                 engine.context,
                 value("--width", 0),
-                value("--tile", 16),
+                tile,
             )
         session(engine, bpe, n, prompt)
 
 
 @contextmanager
-def chat_engine(path, info, opts, ctx):
-    if ctx is not None:
+def chat_engine(path, info, opts, ctx, wide):
+    if ctx is not None or (wide and info["decoder"] == "four"):
         from hybrid.four import Four
 
         check(info["decoder"] == "four", "chat --ctx is currently for Qwen4 only")
-        with Four(*paths(path), context=ctx) as engine:
+        with Four(
+            *paths(path), context=2048 if ctx is None else ctx, wide=wide
+        ) as engine:
             yield engine, engine.bpe
+    elif wide:
+        from hybrid.pipeline import BPE, LIB, directory, pipeline_type
+
+        from .io import model_open
+
+        first, _, _ = paths(path)
+        with model_open(first) as f:
+            meta = directory(f, tokenizer=True)[0]
+        model = pipeline_type(meta, twin="--twin" in opts)(first, LIB)
+        model.wide = True
+        with model as engine:
+            yield engine, BPE(meta)
     else:
         with _open(path, info, twin="--twin" in opts) as model:
             yield model

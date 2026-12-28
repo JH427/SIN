@@ -76,7 +76,13 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 **Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. Engine timings exclude loading and tokenization; HTTP client timings include tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
 
-### Experimental · Qwen4 long context
+### Experimental · wide prompt processing
+
+![Exact wide prefill](assets/prefill.svg)
+
+After `make bulk`, try `./sin chat MODEL --tile 128 --staged-load`. Existing GGUF and standard SHNF v2 hybrid weights work without conversion. Across three models, 203,374,080 target logits matched the 16-row path byte for byte. This is a five-pair screen on one excerpt. [Full measurements, 16K follow-up and separate WMMA quality checks](experimental/forge/prefill/README.md).
+
+### Experimental · Qwen4 long context (16-row baseline)
 
 ![Qwen4 prefill and decode](assets/contexts4.svg)
 

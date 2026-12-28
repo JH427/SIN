@@ -41,6 +41,10 @@ __global__ void run(const Plan *plan, W w, W up, const float4 *x, float *y) {
     apply<T, GLU, 1>(job, w, up, x, y);
   else if (job.n == 2)
     apply<T, GLU, 2>(job, w, up, x, y);
+#ifdef SIN_BULK
+  else if (job.n > 4)
+    apply<T, GLU, 8>(job, w, up, x, y);
+#endif
   else
     apply<T, GLU, 4>(job, w, up, x, y);
 }

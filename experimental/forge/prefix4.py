@@ -8,15 +8,15 @@ from forge.runtime import paths
 from hybrid.four import Four, require
 
 
-def run(path, ctx):
-    with Four(*paths(path), context=ctx) as e:
+def run(path, ctx, tile=16):
+    with Four(*paths(path), context=ctx, wide=tile > 16) as e:
         e.early_text = True
         e.draft_vocab = 65536
         e.draft_tail = True
         seed = e.bpe.encode(Path("experimental/research/recurrent.md").read_text())
         ids = seed * 5
 
-        def call(tokens, count=8, mode="mtp", tile=16):
+        def call(tokens, count=8, mode="mtp"):
             return e.generate(tokens, count, e.bpe.end, mode, tile=tile, width=4)
 
         e.enable_prefix_cache()
@@ -27,6 +27,7 @@ def run(path, ctx):
                     {
                         "case": label,
                         "ctx": ctx,
+                        "tile": tile,
                         "snapshot_bytes": e.ops.four_snapshot_bytes(),
                         **{
                             k: r[k]
@@ -47,16 +48,21 @@ def run(path, ctx):
         short = ids[:100]
         changed = short.copy()
         changed[96] += 1
-        cold = call(short, 40)
-        require(not cold["reused"] and len(cold["ids"]) == 40, "need ring wrap")
+        length = 264 if tile > 16 else 40
+
+        def wrap():
+            return e.generate(short, length, set(), "mtp", tile=tile, width=4)
+
+        cold = wrap()
+        require(not cold["reused"] and len(cold["ids"]) == length, "need ring wrap")
         emit("wrap-cold", cold)
-        warm = call(short, 40)
+        warm = wrap()
         require(warm["ids"] == cold["ids"] and warm["reused"] == 96, "ring wrap")
         emit("wrap-hit", warm)
         miss = call(changed)
         require(not miss["reused"], "successor mismatch")
         emit("successor-miss", miss)
-        stream = e.stream(changed, 8, e.bpe.end, "mtp", tile=16, width=4)
+        stream = e.stream(changed, 8, e.bpe.end, "mtp", tile=tile, width=4)
         next(stream)
         stream.close()
         retry = call(changed)
@@ -96,5 +102,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image")
     p.add_argument("--ctx", type=int, choices=(2048, 16384), default=16384)
+    p.add_argument("--tile", type=int, choices=(16, 32, 64, 128), default=16)
     a = p.parse_args()
-    run(a.image, a.ctx)
+    run(a.image, a.ctx, a.tile)

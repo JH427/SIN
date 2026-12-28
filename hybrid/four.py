@@ -18,6 +18,7 @@ from .pipeline import (
     REC,
     Pipeline,
     Weight,
+    bulk_library,
     check_recall_library,
     score_flags,
     validate_recall,
@@ -39,10 +40,11 @@ class Four(Resident):
     draft_recall = False
     min_gap = 0.0
 
-    def __init__(self, first, second, sidecar=None, *, context=2048):
+    def __init__(self, first, second, sidecar=None, *, context=2048, wide=False):
         require(1 <= context <= 16384, "context must be 1..16384")
         self.context = context
-        self.sparse = context > 2048
+        self.wide = wide
+        self.sparse = context > 2048 or wide
         self.binary = "four-long.so" if self.sparse else "four.so"
         if self.sparse:
             for path in (first, sidecar):
@@ -150,7 +152,8 @@ class Four(Resident):
         try:
             self.ple = PLE(self.second)
             self.stack.callback(self.ple.close)
-            self.ops = g = C.CDLL(str(Path(LIB).with_name(self.binary)))
+            binary = bulk_library(self.binary, self.wide, self.wave32)
+            self.ops = g = C.CDLL(str(Path(LIB).with_name(binary)))
             if self.wave32:
                 require(
                     hasattr(g, "pipeline_wave32"),
@@ -189,6 +192,8 @@ class Four(Resident):
                         upload(self.gpu, ptr, data)
             self.plan = self.bind()
             require(C.sizeof(self.plan) == g.four_model_bytes(), "rebuild four")
+            self.prompt_rows = g.pipeline_prompt_rows()
+            require(not self.wide or self.prompt_rows == 128, "rebuild make bulk")
             self.mem = self.alloc(g.four_bytes())
             return self
         except BaseException:
@@ -216,7 +221,7 @@ class Four(Resident):
         n = len(tokens)
         raw = None
         require(
-            1 <= n <= 16
+            1 <= n <= self.prompt_rows
             and 0 <= pos <= self.context - n
             and all(type(t) is int and 0 <= t < 248320 for t in tokens),
             "invalid tokens",
@@ -229,7 +234,7 @@ class Four(Resident):
                 for i in range(pos, pos + n)
             )
             require(len(raw) == 1152 * n, "invalid PLE rows")
-        scores = (I * 16)()
+        scores = (I * max(16, n))()
         rc = self.ops.four_step(
             self.mem,
             self.plan,
@@ -288,7 +293,9 @@ def main():
         help="serve one exact reusable Qwen4 prefix",
     )
     p.add_argument("--sidecar")
-    p.add_argument("--tile", type=int, default=16, choices=[1, 2, 3, 4, 8, 16])
+    p.add_argument(
+        "--tile", type=int, default=16, choices=[1, 2, 3, 4, 8, 16, 32, 64, 128]
+    )
     p.add_argument("--width", type=int, choices=range(1, 6), default=3)
     p.add_argument("--draft-vocab", type=int, default=None)
     p.add_argument("--min-gap", type=float, default=0.0)
@@ -312,7 +319,7 @@ def main():
             if getattr(f, "wave32", None)
             else "four"
         )
-    if not Path(LIB).with_name(target + ".so").is_file():
+    if args.tile <= 16 and not Path(LIB).with_name(target + ".so").is_file():
         p.error("run make " + ("wave32" if target == "four-wave" else target))
     if args.prefix_cache and args.serve is None:
         p.error("--prefix-cache requires --serve")
@@ -320,7 +327,10 @@ def main():
         p.error("--early-text requires --serve")
     if args.sidecar and not args.mtp:
         p.error("--sidecar requires --mtp")
-    with Four(args.first, args.second, args.sidecar, context=args.ctx) as e:
+    with Four(
+        args.first, args.second, args.sidecar, context=args.ctx, wide=args.tile > 16
+    ) as e:
+        e.early_text = args.tile > 16 or args.early_text
         e.draft_tail = args.draft_tail
         if args.draft_tail and not hasattr(e.ops, "pipeline_tail_bit"):
             p.error("rebuild the hybrid library for --draft-tail")
@@ -334,7 +344,6 @@ def main():
 
             if args.prefix_cache:
                 e.enable_prefix_cache()
-            e.early_text = args.early_text
 
             return serve(
                 e,

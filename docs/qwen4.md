@@ -23,6 +23,10 @@ Build `make four-long` and pass `--ctx 16384` to `sin four`, `sin run` or `sin c
 
 After rebuilding `make four` or `make four-long`, add `--prefix-cache` to a server or `sin chat`. One session retains an exact prompt prefix and a snapshot of recurrent, convolution and lexical state. This is not compatible with draft recall. Use `--mtp --draft-tail` on the server to skip historical predictor outputs while updating its caches. [Measurement details](../experimental/forge/stride/README.md).
 
+### Wide prompts (development branch)
+
+`make bulk` builds a separate long-capable Qwen4 binary for `--tile 32`, `--tile 64` and `--tile 128`. The limit remains 2,048 unless raised with `--ctx`. These modes use 256-column rings for the lexical and convolution histories and always use early first-ID emission. They support the exact single-session cache, not experimental Wave32 weight files. [Measurements and examples](../experimental/forge/prefill/README.md).
+
 ### Reducing first-text latency
 
 `--early-text` is an opt-in server experiment, not a default. Rebuild with `make four`. For example:
@@ -80,6 +84,6 @@ that two same-shaped tensors contain the same values.
 
 Four residual streams carry 8,192 features. The [mixers](../hybrid/hc4.hpp) normalize the four groups, compute low-rank mixing weights, fold to 2,048 features and inject the block result back into the streams. Gated DeltaNet uses a **sigmoid**, not the Qwen3.6 SiLU output gate. The first eight blocks use [IQ4_XS](../hybrid/iq4.hpp) expert gates and up projections. At the default context cap the attention selection budget covers the entire causal history, so attention is dense. The long binary ranks completed four-token groups when the budget no longer covers them all.
 
-[Native NextN](../hybrid/four.hip) pairs the normalized successor embedding with each of the four normalized target residual streams. Provisional predictor states are overwritten on commit. The verifier scores the entire target vocabulary, rolls back recurrent banks and overwrites rejected lexical history. The 32-column PLE ring protects all nine preceding positions during a 16-row tile. Two controls are `--tile 1` and omitting `--mtp`. All modes are greedy; a confidence threshold or vocabulary limit changes proposals, never the target.
+[Native NextN](../hybrid/four.hip) pairs the normalized successor embedding with each of the four normalized target residual streams. Provisional predictor states are overwritten on commit. The verifier scores the entire target vocabulary, rolls back recurrent banks and overwrites rejected lexical history. The default 32-column PLE ring protects all nine preceding positions during a 16-row tile. Two controls are `--tile 1` and omitting `--mtp`. All modes are greedy; a confidence threshold or vocabulary limit changes proposals, never the target.
 
 [Evidence, timing definitions and known divergences](../experimental/stock/README.md). For architecture semantics see the [Qwen4 reference](https://huggingface.co/Qwen/Qwen4-35B-A3B) and [llama.cpp's GGUF conventions](https://github.com/ggml-org/llama.cpp/blob/fd36a77cf9f29abaabf0ab43dbd0667110077e15/src/models/qwen4exp.cpp).

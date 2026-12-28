@@ -78,7 +78,27 @@ REC = [
 NEXT = ["nextn.enorm", "nextn.hnorm", "nextn.eh_proj", "nextn.shared_head_norm"]
 
 
+def bulk_library(binary, wide, wave):
+    if not wide:
+        return binary
+    require(not wave, "wide prefill requires GGUF or execution-page-v1")
+    names = {
+        "pipeline.so": "pipeline-bulk.so",
+        "pipeline27.so": "pipeline27-bulk.so",
+        "pipeline27-twin.so": "pipeline27-bulk.so",
+        "four.so": "four-bulk.so",
+        "four-long.so": "four-bulk.so",
+    }
+    require(
+        binary in names, "wide prefill supports Qwen3.6/3.8 to 4096 or Qwen4 to 16384"
+    )
+    name = names[binary]
+    require(Path(LIB).with_name(name).is_file(), "run make bulk")
+    return name
+
+
 class Pipeline(Resident):
+    wide = False
     draft_recall = False
     context = 4096
     binary = "pipeline.so"
@@ -87,7 +107,7 @@ class Pipeline(Resident):
     def __enter__(self):
         super().__enter__()
         try:
-            binary = self.binary
+            binary = bulk_library(self.binary, self.wide, self.wave32)
             if self.wave32 and self.info["architecture"] == "qwen35moe":
                 require(binary == "pipeline.so", "Wave32 MoE needs short context")
                 binary = "pipeline-wave.so"
@@ -101,6 +121,7 @@ class Pipeline(Resident):
             self.prompt_rows = (
                 g.pipeline_prompt_rows() if hasattr(g, "pipeline_prompt_rows") else 0
             )
+            require(not self.wide or self.prompt_rows == 128, "rebuild make bulk")
             g.pipeline_reset.argtypes = [P]
             g.pipeline_run_v2.argtypes = [
                 P,
@@ -199,11 +220,11 @@ class Pipeline(Resident):
                 len(tokens) in (1, 2, 3, 4, 5, 6, 8, 16)
                 or 1 <= len(tokens) <= self.prompt_rows
             )
-            and (score != LAST_PROMPT_WINNER or self.prompt_rows == 16)
+            and (score != LAST_PROMPT_WINNER or self.prompt_rows >= 16)
             and all(type(t) is int and 0 <= t < 248320 for t in tokens),
             "invalid token",
         )
-        scores = (I * 16)()
+        scores = (I * max(16, len(tokens)))()
         rc = self.ops.pipeline_run_v2(
             self.mem,
             self.plan,
@@ -252,7 +273,14 @@ class Pipeline(Resident):
     ):
         require(
             ids
-            and tile in (1, 2, 3, 4, 8, 16)
+            and (
+                tile in (1, 2, 3, 4, 8, 16)
+                or (
+                    tile in (32, 64, 128)
+                    and tile <= getattr(self, "prompt_rows", 0)
+                    and getattr(self, "early_text", False)
+                )
+            )
             and 1 <= width < BANKS
             and 1 <= count <= self.context + 1 - len(ids)
             and mode in ("serial", "mtp", "perturb"),
@@ -290,6 +318,10 @@ class Pipeline(Resident):
             span = min(len(ids) - pos, tile if paired_prompt else 1)
             if span > 4 and not early:
                 span = 16 if span == 16 else (8 if span >= 8 else 4)
+            # Do not sacrifice the last reusable 16-row boundary for a
+            # bigger prefix tile. No extra split without a snapshot.
+            if self.snapshot and tile > 16 and span > 16 and pos + span == len(ids):
+                span = ((span - 1) // 16) * 16
             chunk = ids[pos : pos + span]
             end = pos + len(chunk)
             last = end == len(ids)
@@ -474,9 +506,9 @@ def main():
     p.add_argument(
         "--tile",
         type=int,
-        choices=(1, 2, 3, 4, 8, 16),
+        choices=(1, 2, 3, 4, 8, 16, 32, 64, 128),
         default=2,
-        help="prompt rows per target pass",
+        help="prompt rows per target pass (32-128 require make bulk)",
     )
     p.add_argument(
         "--draft-vocab",
@@ -537,9 +569,12 @@ def main():
         if not ids or len(ids) + args.n > args.ctx + 1:
             p.error("empty prompt or context exceeded")
     kind = pipeline_type(metadata, args.ctx, twin=args.twin)
-    if not Path(LIB).with_name(kind.binary).exists():
+    if args.tile <= 16 and not Path(LIB).with_name(kind.binary).exists():
         p.error(f"run make {kind.binary[:-3]}")
-    with kind(args.model, LIB) as engine:
+    model = kind(args.model, LIB)
+    model.wide = args.tile > 16
+    with model as engine:
+        engine.early_text = model.wide or args.early_text
         engine.draft_tail = args.draft_tail
         if args.draft_tail and not hasattr(engine.ops, "pipeline_tail_bit"):
             p.error("rebuild the hybrid library for --draft-tail")
@@ -551,9 +586,8 @@ def main():
         if args.serve is not None:
             from .serve import serve
 
-            if args.early_text and engine.prompt_rows != 16:
+            if args.early_text and engine.prompt_rows < 16:
                 p.error("rebuild the pipeline library for --early-text")
-            engine.early_text = args.early_text
             if args.prefix_cache:
                 engine.enable_prefix_cache()
 
