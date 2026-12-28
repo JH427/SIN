@@ -1,5 +1,7 @@
 # Phase VI · First integrated experiments
 
+[**GPU-resident 35B, NextN, predictive drafting, online attention and branch cache →**](device/README.md)
+
 Ryzen AI Max+ 395 · Radeon 8060S · gfx1151 · ROCm 7.2 · one sequence. **Opt-in only.** These are paired experiments against SIN's existing packed path. No speed comparison with another engine is implied. All input fixtures are public repository text. Commands assume the [root setup](../../README.md#first-light), `DENSE` = Qwen3-8B Q4_1 and `CODER` = Qwen3-Coder-30B-A3B-Instruct Q4_K_M.
 
 ## 51 · Reuse expert weights before they leave the wave

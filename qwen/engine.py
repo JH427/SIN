@@ -20,6 +20,9 @@ for name, ret, args in [
     ("open", P, [C.POINTER(Config), C.POINTER(Tensor), I]),
     ("verify", I, [P, C.POINTER(I), I, I, C.POINTER(I)]),
     ("pairs", I, [P, I]),
+    ("branch", I, [P, I]),
+    ("exchange", I, [P, I, I]),
+    ("online", I, [P, I]),
     ("wmma", I, [P, I]),
     ("grouped", I, [P, I]),
     ("rewind", I, [P, I]),
@@ -218,6 +221,17 @@ class Engine:
             file=sys.stderr,
         )
 
+    def online(self, enabled=True):
+        require(
+            self.mode == "fast" and self.ascend is None,
+            "set online attention on fast path before caching",
+        )
+        require(
+            lib.wf_q_rewind(self.handle, 0) == 0
+            and lib.wf_q_online(self.handle, int(enabled)) == 0,
+            "online attention unavailable",
+        )
+
     def wmma(self, enabled=True):
         require(
             self.mode == "fast" and self.ascend is None,
@@ -259,16 +273,31 @@ class Engine:
         return rc
 
     def accelerate(
-        self, cache=False, draft=None, width=3, *, adaptive=False, sources=()
+        self,
+        cache=False,
+        draft=None,
+        width=3,
+        *,
+        adaptive=False,
+        sources=(),
+        predictive=False,
+        branch_mib=0,
     ):
         from .ascend import Ascend
 
         if self.ascend:
             self.ascend.close()
         self.ascend = None
-        if cache or draft or adaptive or sources:
+        if cache or draft or adaptive or sources or predictive or branch_mib:
             self.ascend = Ascend(
-                self, cache, draft, width, adaptive=adaptive, sources=sources
+                self,
+                cache,
+                draft,
+                width,
+                adaptive=adaptive,
+                sources=sources,
+                predictive=predictive,
+                branch_mib=branch_mib,
             )
 
     def generate(self, ids, count):

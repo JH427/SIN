@@ -3,7 +3,7 @@
 import time
 
 from .engine import Engine, I, lib, require
-from .policy import Policy, SourceIndex
+from .policy import Policy, PredictivePolicy, SourceIndex
 
 
 class Resident:
@@ -32,13 +32,17 @@ class Resident:
         self.prefix.extend(tokens)
         return best
 
-    def prepare(self, ids):
+    def reusable(self, ids):
         # Always evaluate the last prompt token to obtain fresh next-token scores.
         keep = 0
         for a, b in zip(self.prefix, ids[:-1]):
             if a != b:
                 break
             keep += 1
+        return keep
+
+    def prepare(self, ids):
+        keep = self.reusable(ids)
         require(lib.wf_q_rewind(self.engine.handle, keep) == 0, "invalid prefix")
         del self.prefix[keep:]
         for i in range(keep, len(ids), 32):
@@ -85,14 +89,27 @@ class GPUDraft(Resident):
 
 class Ascend:
     def __init__(
-        self, engine, cache=False, draft=None, width=3, *, adaptive=False, sources=()
+        self,
+        engine,
+        cache=False,
+        draft=None,
+        width=3,
+        *,
+        adaptive=False,
+        sources=(),
+        predictive=False,
+        branch_mib=0,
     ):
         require(1 <= width <= 7, "draft width must be 1..7")
         self.target = Resident(engine)
         self.engine = engine
-        self.cache = cache
+        self.cache = cache or bool(branch_mib)
+        self.branch_cap = 0
+        self.parked = []
+        self.complete = False
         self.width = width
-        self.adaptive = adaptive or bool(sources)
+        self.predictive = predictive
+        self.adaptive = adaptive or bool(sources) or predictive
         self.source = SourceIndex(sources, engine.bpe.encode) if sources else None
         self.lookup = None
         self.draft = None
@@ -122,6 +139,58 @@ class Ascend:
                 self.close()
                 raise
 
+        if branch_mib:
+            try:
+                c = engine.cfg
+                require(
+                    type(branch_mib) is int and 1 <= branch_mib <= 4096,
+                    "branch budget must be 1..4096 MiB",
+                )
+                capacity = min(
+                    c.ctx, (branch_mib << 20) // (2 * c.layers * c.kv * 128 * 4)
+                )
+                require(
+                    capacity > 0 and lib.wf_q_branch(engine.handle, capacity) == 0,
+                    "alternate KV allocation failed",
+                )
+                self.branch_cap = capacity
+            except BaseException:
+                self.close()
+                raise
+
+    def select_branch(self, ids):
+        # Only a completed request can seed the next one. Drop both indexes on
+        # interruption, before touching the cache, including after HIP errors.
+        previous, self.complete = self.complete, False
+        if not previous:
+            self.parked = []
+            self.target.reset()
+            if isinstance(self.draft, GPUDraft):
+                self.draft.reset()
+            return 0
+        live = self.target.prefix
+        keep = self.target.reusable(ids)
+        alt = 0
+        for a, b in zip(self.parked, ids[:-1]):
+            if a != b:
+                break
+            alt += 1
+        if alt > keep or (
+            keep < min(len(live), len(ids) - 1) and keep < self.branch_cap
+        ):
+            save = min(len(live), self.branch_cap)
+            load = alt if alt > keep else 0
+            require(
+                lib.wf_q_exchange(self.engine.handle, save, load) == 0,
+                "branch exchange failed",
+            )
+            self.target.prefix, self.parked = (
+                (self.parked[:load] if load else live[:keep]),
+                live[:save],
+            )
+            return load
+        return 0
+
     def generate(self, ids, count):
         start = time.perf_counter()
         e = self.engine
@@ -129,12 +198,14 @@ class Ascend:
             self.target.reset()
             if isinstance(self.draft, GPUDraft):
                 self.draft.reset()
+        restored = self.select_branch(ids) if self.branch_cap else 0
         token, reused = self.target.prepare(ids)
         first = time.perf_counter()
         history = list(ids)
         generated = rounds = proposed = accepted = 0
         draft_time = 0.0
-        policy = Policy(self.width, bool(e.cfg.experts)) if self.adaptive else None
+        controller = PredictivePolicy if self.predictive else Policy
+        policy = controller(self.width, bool(e.cfg.experts)) if self.adaptive else None
         pending = [token]
         while True:
             for token in pending:
@@ -143,7 +214,16 @@ class Ascend:
                 yield token
                 if token in e.bpe.end or generated == count:
                     now = time.perf_counter()
+                    self.complete = True
                     e.metrics = {
+                        **(
+                            {
+                                "alternate_hit": restored,
+                                "alternate_capacity": self.branch_cap,
+                            }
+                            if self.branch_cap
+                            else {}
+                        ),
                         "prompt": len(ids),
                         "generated": generated,
                         "reused": reused,
@@ -169,11 +249,13 @@ class Ascend:
                     self.source,
                     self.lookup or self.draft,
                     self.draft if isinstance(self.draft, GPUDraft) else None,
+                    **({"remaining": count - generated} if self.predictive else {}),
                 )
             elif self.draft and limit:
                 guesses = self.draft.propose(history, limit)
             if policy or (self.draft and limit):
-                draft_time += time.perf_counter() - t
+                proposal_time = time.perf_counter() - t
+                draft_time += proposal_time
             if guesses:
                 require(
                     len(guesses) <= limit
@@ -187,13 +269,20 @@ class Ascend:
             pending = self.target.verify(token, guesses)
             if policy:
                 policy.observe(
-                    lane, len(guesses), len(pending) - 1, time.perf_counter() - t
+                    lane,
+                    len(guesses),
+                    len(pending) - 1,
+                    time.perf_counter() - t,
+                    **({"proposal_seconds": proposal_time} if self.predictive else {}),
                 )
             rounds += 1
             proposed += len(guesses)
             accepted += len(pending) - 1
 
     def close(self):
+        if self.branch_cap:
+            lib.wf_q_branch(self.engine.handle, 0)
+            self.branch_cap = 0
         if self.lookup:
             self.lookup.close()
         if self.draft:

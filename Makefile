@@ -68,7 +68,7 @@ qwen-demo: all
 qwen-bench: all
 	mkdir -p build
 	.venv/bin/python -m qwen.bench "$(QWEN)" "$(dir $(REFERENCE))" --out build/qwen-benchmark.json
-build/qwen.o: src/packed.hpp src/batch.hpp src/paired.hpp src/grouped.hpp src/v6wmma.hpp
+build/qwen.o: src/packed.hpp src/dequant.hpp src/batch.hpp src/selection.hpp src/online.hpp src/paired.hpp src/grouped.hpp src/v6wmma.hpp
 
 # Opt-in checks. Keep recorded measurements immutable; use build/ for reruns.
 .PHONY: phase3-test
@@ -130,9 +130,24 @@ hybrid-compare: hybrid-hip
 	test -f "$(HYBRID)"
 	.venv/bin/python -m hybrid.compare "$(HYBRID)" --hip --mtp
 	.venv/bin/python -m hybrid.verify "$(HYBRID)" --hip
-build/v6dense/v6wmma: src/v6wmma.hip src/v6wmma.hpp src/qwen.hip src/batch.hpp src/packed.hpp src/grouped.hpp src/paired.hpp
+build/v6dense/v6wmma: src/v6wmma.hip src/v6wmma.hpp src/qwen.hip src/batch.hpp src/selection.hpp src/online.hpp src/packed.hpp src/dequant.hpp src/grouped.hpp src/paired.hpp
 	mkdir -p build/v6dense
 	hipcc -std=c++20 -O3 -march=native --offload-arch=gfx1151 $< -o $@
 phase6-test: gpu hybrid-test
 	.venv/bin/python -m experimental.grouped "$(CODER)"
 	.venv/bin/python -m experimental.dense_calls "$(DENSE)"
+
+.PHONY: pipeline pipeline-test kv-probe
+build/hybrid/pipeline.so: hybrid/pipeline.hip hybrid/project.hip src/selection.hpp src/dequant.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+pipeline: hybrid-hip build/hybrid/pipeline.so
+pipeline-test: pipeline
+	test -f "$(HYBRID)"
+	.venv/bin/python -B -m hybrid.pipeline "$(HYBRID)"
+build/vicache/kv.so: experimental/kv.cpp
+	mkdir -p build/vicache
+	g++ -std=c++17 -O3 -shared -fPIC $< -o $@
+kv-probe: gpu build/vicache/kv.so
+	.venv/bin/python -B -m experimental.kv --self-test
+	.venv/bin/python -B -m experimental.kv "$(DENSE)" --positions 512

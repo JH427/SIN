@@ -1,5 +1,7 @@
 # SIN Experimental · Phase VI
 
+[**GPU-resident 35B, NextN, predictive drafting, online attention and branch cache →**](phase6/device/README.md)
+
 [**First integrated results · grouped MoE, WMMA and real NextN verification →**](phase6/README.md)
 
 [**Before Phase VI: five investigations, upstream comparisons and test priorities →**](research/README.md)

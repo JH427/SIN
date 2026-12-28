@@ -29,6 +29,8 @@ def trial(path, args):
             sources=args.source,
         )
         modes.update(fixed=controller, adaptive=controller)
+        if args.predictive:
+            modes["predictive"] = controller
         for name, text in PROMPTS.items():
             ids = target.bpe.encode(text)
             samples = {k: [] for k in modes}
@@ -36,7 +38,8 @@ def trial(path, args):
                 order = list(modes)
                 i = turn % len(order)
                 for mode in order[i:] + order[:i]:
-                    controller.adaptive = mode == "adaptive"
+                    controller.adaptive = mode in ("adaptive", "predictive")
+                    controller.predictive = mode == "predictive"
                     target.ascend = modes[mode]
                     start = time.perf_counter()
                     out = list(target.generate(ids, args.tokens))
@@ -84,6 +87,9 @@ if __name__ == "__main__":
     p.add_argument("--tokens", type=int, default=64)
     p.add_argument("--width", type=int, choices=range(1, 8), default=3)
     p.add_argument("--source", action="append", default=[])
+    p.add_argument(
+        "--predictive", action="store_true", help="include predictive width-zero gate"
+    )
     args = p.parse_args()
     if args.rounds < 1:
         p.error("at least one measured round required")

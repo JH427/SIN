@@ -245,6 +245,7 @@ __global__ void residual(float *x, const float *y, const float *weights, int d,
   x[i] += s;
 }
 #include "batch.hpp"
+#include "online.hpp"
 #include "packed.hpp"
 
 #include "grouped.hpp"
@@ -273,7 +274,11 @@ struct Engine {
   void *wmma_buf = nullptr;
   int *route_trace = nullptr;
   bool tracing = false;
+  bool online = false, trace_q = false, query_valid = false;
+  float *last_q = nullptr;
   int next = 0;
+  float4 *park = nullptr;
+  int park_len = 0, park_cap = 0;
   ~Engine() {
     if (st) {
       (void)hipStreamSynchronize(st);
@@ -281,6 +286,8 @@ struct Engine {
         (void)hipGraphExecDestroy(replay);
       (void)hipStreamDestroy(st);
     }
+    if (park)
+      (void)hipFree(park);
     for (auto p : alloc)
       (void)hipFree(p);
   }
@@ -450,13 +457,15 @@ static Engine *open_model(const Config *cfg, const Tensor *data, int count,
   BUF(a, BATCH * std::max({c.d, c.f, c.h * 128}))
   BUF(q, BATCH * c.h * HD)
   BUF(o, BATCH * c.h * HD)
-  BUF(z, BATCH * c.d * c.used) BUF(keys, (size_t)c.layers * c.ctx * c.kv * HD)
-      BUF(vals, (size_t)c.layers * c.ctx * c.kv * HD)
-          BUF(gate, BATCH * c.f * c.used) BUF(up, BATCH * c.f * c.used)
-              BUF(scores, BATCH * c.ctx * c.h)
-                  BUF(logits, std::max({TILE * c.vocab, c.f, c.h * HD, c.d}))
-                      BUF(routing, BATCH * 256) BUF(prob, BATCH * 16)
-                          p->ids = (int *)p->reserve(BATCH * 16 * sizeof(int));
+  BUF(z, BATCH * c.d * c.used)
+  BUF(keys, (size_t)c.layers * c.ctx * c.kv * HD)
+  BUF(vals, (size_t)c.layers * c.ctx * c.kv * HD)
+  BUF(gate, BATCH * c.f * c.used)
+  BUF(up, BATCH * c.f * c.used)
+  BUF(scores, BATCH * c.ctx * c.h)
+  BUF(logits, std::max({TILE * c.vocab, c.f, c.h * HD, c.d}))
+  BUF(routing, BATCH * 256)
+  BUF(prob, BATCH * 16) p->ids = (int *)p->reserve(BATCH * 16 * sizeof(int));
   p->quant = (Q8 *)p->reserve(sizeof(Q8) * 1024);
   if (!p->ids || !p->quant)
     return nullptr;
@@ -471,7 +480,7 @@ extern "C" Engine *wf_q_open_shnf(const Config *cfg, const Tensor *data,
 }
 extern "C" void wf_q_close(Engine *p) { delete p; }
 extern "C" int wf_q_step(Engine *p, int id, int pos, float *result) {
-  if (!p || p->paired_only)
+  if (!p || p->paired_only || p->trace_q)
     return -1;
   auto c = p->c;
   auto st = p->st;
@@ -677,8 +686,17 @@ static void forward(Engine *p, int n, bool head, bool fuse) {
     commit<<<dim3(c.h + c.kv, n), 64, 0, st>>>(
         p->q, p->tmpk, p->tmpv, k, v, (const float *)w[4].p,
         (const float *)w[5].p, c, p->input);
-    attention<<<dim3(c.h, n), 256, 0, st>>>(p->q, k, v, p->o, p->scores, c,
-                                            p->input);
+    if (p->trace_q && hipMemcpyAsync(p->last_q + size_t(l) * c.h * HD,
+                                     p->q + size_t(n - 1) * c.h * HD,
+                                     c.h * HD * sizeof(float),
+                                     hipMemcpyDeviceToDevice, st) != hipSuccess)
+      p->query_valid = false;
+    if (p->online)
+      online::attention<<<dim3(c.h, n), 256, 0, st>>>(p->q, k, v, p->o, c,
+                                                      p->input);
+    else
+      attention<<<dim3(c.h, n), 256, 0, st>>>(p->q, k, v, p->o, p->scores, c,
+                                              p->input);
     projection(p, w[6], p->o, p->z, n);
     normalize(st, n, p->x, p->z, (const float *)w[7].p, p->a, c.d, c.eps);
     auto saved_ids = p->ids;
@@ -736,6 +754,9 @@ extern "C" int wf_q_batch(Engine *p, const int *ids, int n, int pos, int flags,
     return -1;
   bool head = flags & 1, graph = (flags & 2) && head && n == 1,
        fuse = flags & 4;
+  if (p->trace_q && graph)
+    return -1;
+  p->query_valid = p->trace_q;
   if (p->paired_only && !fuse)
     return -1;
   Input packet{};
@@ -778,6 +799,8 @@ extern "C" int wf_q_batch(Engine *p, const int *ids, int n, int pos, int flags,
     return -8;
   if (hipStreamSynchronize(st) != hipSuccess || hipGetLastError() != hipSuccess)
     return -9;
+  if (p->trace_q && !p->query_valid)
+    return -10;
   p->next = pos + n;
   return ans;
 }
@@ -814,6 +837,8 @@ extern "C" int wf_q_verify(Engine *p, const int *ids, int n, int pos,
 extern "C" int wf_q_rewind(Engine *p, int keep) {
   if (!p || keep < 0 || keep > p->next)
     return -1;
+  if (keep != p->next)
+    p->query_valid = false;
   p->next = keep;
   return 0;
 }
@@ -926,5 +951,96 @@ extern "C" int wf_q_wmma(Engine *p, int enable) {
       return -4;
   }
   p->wmma = enable;
+  return 0;
+}
+
+extern "C" int wf_q_online(Engine *p, int enable) {
+  if (!p || p->next || p->replay || (enable != 0 && enable != 1))
+    return -1;
+  p->online = enable;
+  return 0;
+}
+extern "C" int wf_q_trace_q(Engine *p, int enable) {
+  if (!p || p->next || p->replay || (enable != 0 && enable != 1))
+    return -1;
+  if (enable && p->park)
+    return -1;
+  if (enable && !p->last_q)
+    p->last_q =
+        (float *)p->reserve(size_t(p->c.layers) * p->c.h * HD * sizeof(float));
+  if (enable && !p->last_q)
+    return -2;
+  p->trace_q = enable;
+  return 0;
+}
+extern "C" int wf_q_kv(Engine *p, int layer, int positions, float *k, float *v,
+                       float *q) {
+  if (!p || !p->trace_q || !p->query_valid || !k || !v || !q || layer < 0 ||
+      layer >= p->c.layers || positions != p->next || positions < 1)
+    return -1;
+  auto c = p->c;
+  size_t off = size_t(layer) * c.ctx * c.kv * HD,
+         bytes = size_t(positions) * c.kv * HD * sizeof(float);
+  return hipMemcpy(k, p->keys + off, bytes, hipMemcpyDeviceToHost) ==
+                     hipSuccess &&
+                 hipMemcpy(v, p->vals + off, bytes, hipMemcpyDeviceToHost) ==
+                     hipSuccess &&
+                 hipMemcpy(q, p->last_q + size_t(layer) * c.h * HD,
+                           c.h * HD * sizeof(float),
+                           hipMemcpyDeviceToHost) == hipSuccess
+             ? 0
+             : -2;
+}
+
+// One alternate committed prefix per trusted handle. Swap in place to bound
+// peak allocation even on A/B/A traffic; the active suffix becomes invisible.
+__global__ void exchange_kv(float4 *live, float4 *parked, size_t live_pitch,
+                            size_t slot_pitch, size_t save, size_t load) {
+  size_t i = blockIdx.x * blockDim.x + threadIdx.x;
+  auto a = live + blockIdx.y * live_pitch;
+  auto b = parked + blockIdx.y * slot_pitch;
+  float4 old{};
+  if (i < save)
+    old = a[i];
+  if (i < load)
+    a[i] = b[i];
+  if (i < save)
+    b[i] = old;
+}
+extern "C" int wf_q_branch(Engine *p, int slots) {
+  if (!p || slots < 0 || slots > p->c.ctx || p->replay ||
+      (slots && (p->trace_q || p->wmma)))
+    return -1;
+  if (p->park) {
+    if (hipFree(p->park) != hipSuccess)
+      return -2;
+    p->park = nullptr;
+  }
+  p->park_cap = p->park_len = 0;
+  if (slots) {
+    size_t bytes = 2ull * p->c.layers * p->c.kv * HD * slots * sizeof(float);
+    if (hipMalloc(&p->park, bytes) != hipSuccess)
+      return -3;
+    p->park_cap = slots;
+  }
+  return 0;
+}
+extern "C" int wf_q_exchange(Engine *p, int save, int load) {
+  if (!p || !p->park || save < 0 || load < 0 || save > p->next ||
+      save > p->park_cap || load > p->park_len || (!save && !load))
+    return -1;
+  size_t width = p->c.kv * (HD / 4), pitch = p->park_cap * width;
+  dim3 grid((std::max(save, load) * width + 255) / 256, p->c.layers);
+  for (int j = 0; j < 2; j++)
+    exchange_kv<<<grid, 256, 0, p->st>>>(
+        (float4 *)(j ? p->vals : p->keys), p->park + j * p->c.layers * pitch,
+        p->c.ctx * width, pitch, save * width, load * width);
+  int next = load ? load : p->next;
+  p->next = p->park_len = 0;
+  if (hipStreamSynchronize(p->st) != hipSuccess ||
+      hipGetLastError() != hipSuccess)
+    return -2;
+  p->next = next;
+  p->park_len = save;
   return 0;
 }

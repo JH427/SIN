@@ -32,6 +32,11 @@ parser.add_argument(
     help="measure target cost and switch drafting strategies within a request",
 )
 parser.add_argument(
+    "--predictive",
+    action="store_true",
+    help="experimental adaptive prefix survival and draft catch-up cost gate",
+)
+parser.add_argument(
     "--source",
     action="append",
     default=[],
@@ -53,7 +58,20 @@ parser.add_argument(
     action="store_true",
     help="approximate Qwen3-8B Q4_1 prefill; may change tokens",
 )
+parser.add_argument(
+    "--branch-mib",
+    type=int,
+    default=0,
+    help="extra alternate-prefix KV budget, trusted single session only; implies prefix caching",
+)
+parser.add_argument(
+    "--online",
+    action="store_true",
+    help="experimental tiled FP32 attention (different reduction order)",
+)
 args = parser.parse_args()
+if args.branch_mib and args.wmma_fp16:
+    parser.error("branch cache requires full precision activations")
 if args.grouped and (args.shnf_pairs or args.shnf_cache):
     parser.error("grouping requires split weights")
 if args.shnf_pairs and args.shnf_cache:
@@ -62,6 +80,8 @@ if not args.serve and not args.prompt:
     parser.error("provide a prompt or --serve PORT")
 e = Engine(args.model, args.ctx, args.retune, shnf_cache=args.shnf_cache)
 try:
+    if args.online:
+        e.online()
     if args.wmma_fp16:
         e.wmma()
         print("WMMA: approximate FP16 prefill; greedy IDs may differ", file=sys.stderr)
@@ -74,6 +94,8 @@ try:
         args.draft,
         args.draft_width,
         adaptive=args.adaptive,
+        predictive=args.predictive,
+        branch_mib=args.branch_mib,
         sources=args.source,
     )
     if args.serve:

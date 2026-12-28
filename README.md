@@ -8,7 +8,16 @@
 
 The hardware question is simple: **how many correct tokens can we get out of one trip through memory?** A dense target can reuse the same weights across several proposed positions. A mixture-of-experts model can select different weights at every position. SIN measures both, including the cases where drafting loses.
 
-## Phase VI · First results
+## Phase VI · GPU-resident NextN
+
+[**Measured results, correctness checks and Vulkan comparison →**](experimental/phase6/device/README.md)
+
+On Qwen3.6-35B-A3B UD-Q4_K_XL, the GPU target reached **54 tok/s** and native NextN **75–81 tok/s** on three short raw-text prompts. Two-row verification reproduced every serial target logit on a 256-position forced history. The tested Vulkan MTP configuration was faster. These are experiments, not new defaults.
+
+```sh
+make pipeline
+./sin pipeline "$HYBRID" 'The capital of France is' --mtp -n 64
+```
 
 [**Grouped Coder prefill, dense WMMA and the 35B hybrid decoder →**](experimental/phase6/README.md)
 
@@ -60,7 +69,7 @@ make -j4 all && make phase4-scheduler
 | ASCEND | **Opt-in** | Greedy verification, neural draft or CPU suffix lookup, one resident prefix. [Execution guide](docs/engine.md) |
 | DOMINION | **Opt-in** | Cost-aware controller, explicit source index, [persistent SHNF expert pairs](docs/shnf.md). |
 | Grouped MoE / WMMA | **Opt-in** | `--grouped` for Coder split weights. `--wmma-fp16` for 8B Q4_1 changes arithmetic. [Measured scope](experimental/phase6/README.md). |
-| Qwen3.6 35B-A3B / NextN | **Research decoder** | `./sin hybrid` · [Separate CPU or mixed HIP path](docs/hybrid-decoder.md), short raw text, greedy only. Qwen3.8 27B remains [inspection only](docs/hybrid.md). |
+| Qwen3.6 35B-A3B / NextN | **Research decoder** | `./sin pipeline` for GPU verification; `./sin hybrid` · [Separate CPU or mixed HIP path](docs/hybrid-decoder.md), short raw text, greedy only. Qwen3.8 27B remains [inspection only](docs/hybrid.md). |
 | TinyStories 260K | **Compiler lab** | Independent Blood/C23 Llama path; `make test` exercises the ABI, compiler backends and mapped HIP. |
 
 ## Local API
