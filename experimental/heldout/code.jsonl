@@ -1,0 +1,30 @@
+{"id": "code-01", "prompt": "# Python: yield each crate label just before its shelf number changes.\ndef shelf_tails(crates):\n"}
+{"id": "code-02", "prompt": "// TypeScript: format a tram delay in minutes, using “on time” for zero.\nfunction delayBadge(minutes: number): string {\n"}
+{"id": "code-03", "prompt": "// Rust: split a tile name at the last colon, keeping an empty suffix.\nfn tile_parts(name: &str) -> Option<(&str, &str)> {\n"}
+{"id": "code-04", "prompt": "// Go: count distinct nonempty station codes seen on both routes.\nfunc sharedStops(a, b []string) int {\n"}
+{"id": "code-05", "prompt": "-- SQLite: for each kiln, list the first firing date after its latest repair.\nWITH last_repair AS (\n"}
+{"id": "code-06", "prompt": "/* CSS: give the selected swatch a double outline without changing its size. */\n.swatch[aria-checked=\"true\"] {\n"}
+{"id": "code-07", "prompt": "// Java: group rehearsal slots by room, retaining room encounter order.\nMap<String, List<Slot>> byRoom(List<Slot> slots) {\n"}
+{"id": "code-08", "prompt": "# Ruby: return the initials of a glaze name, ignoring words in parentheses.\ndef glaze_mark(name)\n"}
+{"id": "code-09", "prompt": "// C++: move all paused tracks to the end without reordering either group.\nvoid queue_paused(std::vector<Track>& tracks) {\n"}
+{"id": "code-10", "prompt": "// Swift: return nil for a silent channel, otherwise its peak absolute sample.\nfunc peak(_ samples: [Float]) -> Float? {\n"}
+{"id": "code-11", "prompt": "# Bash: print the sizes of regular .loom files in the current directory, including hidden ones.\nloom_sizes() {\n"}
+{"id": "code-12", "prompt": "// Kotlin: derive a ticket color from the first nonblank tag, defaulting to grey.\nfun ticketColor(tags: List<String>): String {\n"}
+{"id": "code-13", "prompt": "# R: compute median humidity per tray, discarding missing readings.\ntray_summary <- function(readings) {\n"}
+{"id": "code-14", "prompt": "-- Lua: wrap a dial position into the range 1 through teeth.\nlocal function dial(position, teeth)\n"}
+{"id": "code-15", "prompt": "// JavaScript: notify the preview pane only after the slider has been idle for 80 ms.\nslider.addEventListener(\"input\", () => {\n"}
+{"id": "code-16", "prompt": "// C: replace interior tabs with spaces but preserve leading indentation.\nvoid clean_caption(char *line) {\n"}
+{"id": "code-17", "prompt": "# Julia: find the column with the smallest temperature spread.\nfunction steadiest_sensor(temps::Matrix{Float64})\n"}
+{"id": "code-18", "prompt": "// C#: enumerate overnight shifts that overlap the supplied maintenance interval.\nIEnumerable<Shift> Affected(DateTime start, DateTime end) {\n"}
+{"id": "code-19", "prompt": "-- Haskell: discard notes up to and including the first rest.\nafterRest :: [Maybe Int] -> [Maybe Int]\nafterRest notes ="}
+{"id": "code-20", "prompt": "# Elixir: broadcast a new tide height to all subscribed docks.\ndef handle_cast({:tide, height}, state) do\n"}
+{"id": "code-21", "prompt": "// Dart: build a short route label from the outermost stops.\nString routeTitle(List<String> stops) {\n"}
+{"id": "code-22", "prompt": "// PHP: remove empty query parameters but keep the string \"0\".\nfunction tidyQuery(array $params): array {\n"}
+{"id": "code-23", "prompt": ";; Clojure: total the lengths of all unmuted clips in beats.\n(defn audible-beats [clips]\n"}
+{"id": "code-24", "prompt": "# Perl: print the line number of each repeated spool identifier.\nmy %seen;\nwhile (<STDIN>) {\n"}
+{"id": "code-25", "prompt": "// Scala: pair each checkpoint with its distance from the previous one.\ndef gaps(km: Vector[Int]): Vector[(Int, Int)] ="}
+{"id": "code-26", "prompt": "# PowerShell: show the three newest stitch patterns under this folder.\nGet-ChildItem -Recurse -Filter *.stitch |\n"}
+{"id": "code-27", "prompt": "-- PostgreSQL: reject reservations where checkout precedes arrival.\nALTER TABLE bunk_bookings ADD CONSTRAINT valid_stay\n"}
+{"id": "code-28", "prompt": "# Python pytest: a cancelled ferry should release both bike slots.\ndef test_cancel_bike_pair(ferry):\n"}
+{"id": "code-29", "prompt": "// Zig: count the trailing blank cells in a row of ASCII pixels.\nfn rightMargin(row: []const u8) usize {\n"}
+{"id": "code-30", "prompt": "% MATLAB: normalize each microphone channel by its own peak, leaving silent columns alone.\nfunction y = balanceMics(x)\n"}
