@@ -1,8 +1,16 @@
 """Scheduling checks independent of GPU timing, models and HIP libraries."""
 
 import unittest
+from unittest.mock import patch
 
-from .pipeline import LAST_PROMPT_WINNER, Pipeline, Pipeline27, Twin27, pipeline_type
+from .pipeline import (
+    LAST_PROMPT_WINNER,
+    Pipeline,
+    Pipeline27,
+    Twin27,
+    bulk_library,
+    pipeline_type,
+)
 
 
 class Trace:
@@ -34,6 +42,29 @@ class Trace:
 
 
 class PromptTiles(unittest.TestCase):
+    def test_quad_library(self):
+        with patch("hybrid.pipeline.Path.is_file", return_value=True):
+            for base, lib in [
+                ("pipeline", "pipeline"),
+                ("four-long", "four"),
+                ("pipeline27-twin", "pipeline27"),
+            ]:
+                self.assertEqual(
+                    bulk_library(base + ".so", True, False, quad=True), lib + "-quad.so"
+                )
+            for wide, wave, span in [
+                (False, False, False),
+                (True, True, False),
+                (True, False, True),
+            ]:
+                with self.assertRaises(ValueError):
+                    bulk_library("pipeline.so", wide, wave, span, True)
+        with (
+            patch("hybrid.pipeline.Path.is_file", return_value=False),
+            self.assertRaisesRegex(ValueError, "make quad"),
+        ):
+            bulk_library("pipeline.so", True, False, quad=True)
+
     def test_wide_prompt_boundaries(self):
         model = Trace()
         with self.assertRaises(ValueError):

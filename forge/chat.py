@@ -81,10 +81,12 @@ def chat(
     ctx=None,
     cache=False,
     tile=16,
+    quad=False,
 ):
     from hybrid.serve import Adapter
 
     check(1 <= n <= 4096, "choose 1..4096 output tokens")
+    check(not quad or tile in (32, 64, 128), "--quad requires --tile 32, 64 or 128")
     info = inspect(path)
     opts = (
         preset(path)
@@ -112,7 +114,7 @@ def chat(
 
     with (
         staged_load(staged, info["decoder"]),
-        chat_engine(path, info, opts, ctx, tile) as (engine, bpe),
+        chat_engine(path, info, opts, ctx, tile, quad) as (engine, bpe),
     ):
         if info["decoder"] != "qwen":
             engine.early_text = True
@@ -135,7 +137,7 @@ def chat(
 
 
 @contextmanager
-def chat_engine(path, info, opts, ctx, tile):
+def chat_engine(path, info, opts, ctx, tile, quad):
     wide = tile > 16
     if ctx is not None or (wide and info["decoder"] == "four"):
         from hybrid.four import Four
@@ -146,6 +148,7 @@ def chat_engine(path, info, opts, ctx, tile):
             context=2048 if ctx is None else ctx,
             wide=wide,
             span=tile > 128,
+            quad=quad,
         ) as engine:
             yield engine, engine.bpe
     elif wide:
@@ -159,6 +162,7 @@ def chat_engine(path, info, opts, ctx, tile):
         model = pipeline_type(meta, twin="--twin" in opts)(first, LIB)
         model.wide = True
         model.span = tile > 128
+        model.quad = quad
         with model as engine:
             yield engine, BPE(meta)
     else:

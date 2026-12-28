@@ -108,6 +108,11 @@ def parser():
     chat.add_argument("-n", type=int, default=256)
     chat.add_argument("--tuned", action="store_true")
     chat.add_argument(
+        "--quad",
+        action="store_true",
+        help="exact shared-output prefill; make quad and --tile 32, 64 or 128",
+    )
+    chat.add_argument(
         "--tile",
         type=int,
         default=16,
@@ -325,6 +330,7 @@ def main(argv=None):
                 ctx=args.ctx,
                 cache=args.prefix_cache,
                 tile=args.tile,
+                quad=args.quad,
             )
         if args.command == "run":
             from .runtime import run

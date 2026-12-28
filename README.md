@@ -76,6 +76,14 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 **Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. Engine timings exclude loading and tokenization; HTTP client timings include tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
 
+### Experimental · shared-output prefill
+
+On `main`, `make quad` adds an opt-in exact path for 32-, 64- and 128-row hybrid prompts. Try `./sin chat MODEL --tile 128 --quad --staged-load`. On a 4,096-ID Qwen4 prompt, time to first ID fell from **15.13 to 11.52 seconds** against SIN's previous 128-row build. Two warmed pairs on one prompt, not a sustained decode or competitive win.
+
+![Qwen4 GPU time by kernel family](assets/projections.svg)
+
+[Profile, paired calls, exactness checks and reproduction](experimental/forge/projections/README.md)
+
 ### Experimental · wide prompt processing
 
 ![Exact wide prefill](assets/prefill.svg)

@@ -41,12 +41,21 @@ class Four(Resident):
     min_gap = 0.0
 
     def __init__(
-        self, first, second, sidecar=None, *, context=2048, wide=False, span=False
+        self,
+        first,
+        second,
+        sidecar=None,
+        *,
+        context=2048,
+        wide=False,
+        span=False,
+        quad=False,
     ):
         require(1 <= context <= 16384, "context must be 1..16384")
         self.context = context
+        self.quad = quad
         self.span = span
-        self.wide = wide or span
+        self.wide = wide or span or quad
         self.sparse = context > 2048 or self.wide
         self.binary = "four-long.so" if self.sparse else "four.so"
         if self.sparse:
@@ -155,7 +164,9 @@ class Four(Resident):
         try:
             self.ple = PLE(self.second)
             self.stack.callback(self.ple.close)
-            binary = bulk_library(self.binary, self.wide, self.wave32, self.span)
+            binary = bulk_library(
+                self.binary, self.wide, self.wave32, self.span, self.quad
+            )
             self.ops = g = C.CDLL(str(Path(LIB).with_name(binary)))
             if self.wave32:
                 require(
@@ -195,6 +206,11 @@ class Four(Resident):
                         upload(self.gpu, ptr, data)
             self.plan = self.bind()
             require(C.sizeof(self.plan) == g.four_model_bytes(), "rebuild four")
+            if self.quad:
+                require(
+                    hasattr(g, "pipeline_quad") and g.pipeline_quad() == 1,
+                    "rebuild make quad",
+                )
             self.prompt_rows = g.pipeline_prompt_rows()
             require(
                 not self.wide or self.prompt_rows == (512 if self.span else 128),
@@ -308,7 +324,14 @@ def main():
     p.add_argument("--width", type=int, choices=range(1, 6), default=3)
     p.add_argument("--draft-vocab", type=int, default=None)
     p.add_argument("--min-gap", type=float, default=0.0)
+    p.add_argument(
+        "--quad",
+        action="store_true",
+        help="exact shared-output prefill; make quad and --tile 32, 64 or 128",
+    )
     args = p.parse_args()
+    if args.quad and args.tile not in (32, 64, 128):
+        p.error("--quad requires --tile 32, 64 or 128")
     validate_recall(p, args)
     if args.draft_tail and not args.mtp:
         p.error("--draft-tail requires --mtp")
@@ -343,6 +366,7 @@ def main():
         context=args.ctx,
         wide=args.tile > 16,
         span=args.tile > 128,
+        quad=args.quad,
     ) as e:
         e.early_text = args.tile > 16 or args.early_text
         e.draft_tail = args.draft_tail

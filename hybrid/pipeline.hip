@@ -194,7 +194,7 @@ template <int T> __device__ inline Eight strip(const u8 *row, int i) {
 template <int T, int N, bool Glu, bool Expert, bool Down>
 __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
   int lane = threadIdx.x % 32, r = blockIdx.x * 4 + threadIdx.x / 32,
-      b = blockIdx.y;
+      b = blockIdx.y * N;
   if (r >= w.rows)
     return;
   size_t idx = (Expert ? size_t(ids[b]) * w.rows : 0) + r;
@@ -235,7 +235,7 @@ __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
       y[(b + k) * w.rows + r] = s;
   }
 }
-#ifdef SIN_TWIN27
+#if defined(SIN_TWIN27) || defined(SIN_QUAD)
 #include "twin27.hpp"
 #endif
 template <int T, bool Glu = false>
@@ -245,7 +245,7 @@ void dense_tile(W w, const float *x, float *y, int n, W up = {}) {
     if (w.rows % 2 == 0) {
 #define TWIN(N)                                                                \
   if (n == N) {                                                                \
-    two_outputs<T, N, Glu>                                                     \
+    shared_outputs<T, N, Glu>                                                  \
         <<<(w.rows + 7) / 8, 128>>>(w, up, (const float4 *)x, y);              \
     return;                                                                    \
   }
@@ -300,6 +300,40 @@ static void dense(W w, const float *x, float *y, int n, W up = {}) {
       if (!n)
         return;
     }
+  }
+#endif
+#ifdef SIN_QUAD
+  if (n >= 32) {
+    const int groups = n / 16;
+    bool shared = false;
+#ifdef SIN_DENSE27
+    // Keep Twin27 geometry for K quants; combine independent prompt
+    // subtiles into a single grid instead of launching each separately.
+    if constexpr (T == 8 || T == 12 || T == 13 || T == 14) {
+      if (w.rows % 2 == 0) {
+        shared_outputs<T, 16, Glu><<<dim3((w.rows + 7) / 8, groups), 128>>>(
+            w, up, (const float4 *)x, y);
+        shared = true;
+      }
+    }
+#else
+    if constexpr (T == 8 && !Glu) {
+      if (w.rows % 4 == 0) {
+        shared_outputs<8, 8, false, 4>
+            <<<dim3((w.rows + 15) / 16, groups * 2), 128>>>(
+                w, up, (const float4 *)x, y);
+        shared = true;
+      }
+    }
+#endif
+    if (!shared)
+      gemv<T, 16, Glu, false, false>
+          <<<dim3((w.rows + 3) / 4, groups), 128>>>(w, up, x, y, nullptr);
+    x += groups * 16 * w.cols;
+    y += groups * 16 * w.rows;
+    n -= groups * 16;
+    if (!n)
+      return;
   }
 #endif
   while (n > 16) {
@@ -829,6 +863,9 @@ extern "C" int pipeline_checkpoint(Memory *m, Snapshot *s, int pos, int bank,
                                                                      restore);
   return hipGetLastError();
 }
+#ifdef SIN_QUAD
+extern "C" int pipeline_quad() { return 1; }
+#endif
 extern "C" int pipeline_prompt_rows() { return Rows; }
 extern "C" int pipeline_context() { return Context; }
 extern "C" size_t pipeline_bytes() { return sizeof(Memory); }

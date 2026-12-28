@@ -217,7 +217,10 @@ class TestHybridAPI(unittest.TestCase):
         status, error = self.request(TEXT, {"prompt": "a"})
         self.assertEqual(status, 500)
         self.assertNotIn("internal", str(error))
-        self.assertFalse(self.server.slot.locked())
+        # The response can reach the client before the handler's finally
+        # block runs. Verify that the slot becomes reusable, not thread order.
+        self.assertTrue(self.server.slot.acquire(timeout=2))
+        self.server.slot.release()
 
     def test_startup(self):
         with patch("hybrid.serve.ThreadingHTTPServer") as create:

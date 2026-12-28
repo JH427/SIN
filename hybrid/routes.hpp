@@ -76,13 +76,76 @@ __global__ void expert16(const Plan *plan, W w, W up, const float4 *x,
 }
 #endif
 
+#ifdef SIN_QUAD
+// For large batches, share each gathered activation across two GLU
+// outputs or four down outputs. Ignore unused slots at the final store.
+template <int T, bool G, int R, int N>
+__device__ inline void routed(const Job &job, W w, W up, const float4 *x,
+                              float *y) {
+  constexpr int M = R * (G ? 2 : 1), K = G ? 2048 : 512;
+  int lane = threadIdx.x % 32;
+  int row = (blockIdx.x * 4 + threadIdx.x / 32) * R;
+  float acc[M][N] = {};
+  for (int j = lane; j < K / 8; j += 32) {
+    Eight v[M];
+#pragma unroll
+    for (int r = 0; r < M; r++)
+      v[r] = strip<T>((r >= R ? up.p : w.p) +
+                          size_t(job.expert * w.rows + row + r % R) * w.stride,
+                      j);
+#pragma unroll
+    for (int b = 0; b < N; b++) {
+      auto p = x + (G ? job.slot[b] / 8 : job.slot[b]) * (K / 4);
+      auto l = p[v[0].i], h = p[v[0].j];
+#pragma unroll
+      for (int r = 0; r < M; r++)
+        acc[r][b] = mac4(mac4(acc[r][b], v[r].lo, l), v[r].hi, h);
+    }
+  }
+#pragma unroll
+  for (int r = 0; r < R; r++) {
+#pragma unroll
+    for (int b = 0; b < N; b++) {
+      float s = sum32(acc[r][b]);
+      if constexpr (G)
+        s = s * sig(s) * sum32(acc[r + R][b]);
+      if (!lane && b < job.n)
+        y[job.slot[b] * w.rows + row + r] = s;
+    }
+  }
+}
+template <int T, bool G, int R>
+__global__ void routepack(const Plan *plan, W w, W up, const float4 *x,
+                          float *y) {
+  if (blockIdx.y >= plan->count)
+    return;
+  Job job = plan->jobs[blockIdx.y];
+  if (job.n <= 2)
+    routed<T, G, R, 2>(job, w, up, x, y);
+  else if (job.n <= 4)
+    routed<T, G, R, 4>(job, w, up, x, y);
+  else
+    routed<T, G, R, 8>(job, w, up, x, y);
+}
+#endif
 template <int T, bool Glu>
 static void dispatch_jobs(const Plan *plan, W w, W up, const float4 *x,
                           float *y, int count) {
-#ifdef SIN_SPAN
+#if defined(SIN_SPAN) || defined(SIN_QUAD)
+#ifdef SIN_QUAD
+  bool packed = count >= 128;
+#endif
   // Sum of ceil(uses/Slots), at most Slots-1 unused lanes per expert.
   count =
       std::min(count, (count + 256 * (grouped::Slots - 1)) / grouped::Slots);
+#endif
+#ifdef SIN_QUAD
+  if (packed) {
+    constexpr int R = Glu ? 2 : 4;
+    routepack<T, Glu, R>
+        <<<dim3(w.rows / (4 * R), count), 128>>>(plan, w, up, x, y);
+    return;
+  }
 #endif
 #ifdef SIN_EXPERT16
   expert16<T, Glu><<<dim3(w.rows / 16, count), 32>>>(plan, w, up, x, y);

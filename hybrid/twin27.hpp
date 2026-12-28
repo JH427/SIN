@@ -1,10 +1,13 @@
-// Two output rows share each input load. Keep the same strip order, FMA
-// chain and wave reduction as gemv. Only for 27B K-quants, all rows even.
-template <int T, int N, bool Glu>
-__global__ void two_outputs(W w, W up, const float4 *x, float *y) {
-  constexpr int Streams = Glu ? 4 : 2;
+// Same strip order, FMA chain and wave reduction as gemv. Each wave
+// shares every activation load across R outputs. Grid Y selects a disjoint
+// group of N input positions; the original Twin27 dispatch uses Y=1.
+template <int T, int N, bool Glu, int R = 2>
+__global__ void shared_outputs(W w, W up, const float4 *x, float *y) {
+  constexpr int Streams = Glu ? 2 * R : R;
+  x += blockIdx.y * N * w.cols / 4;
+  y += blockIdx.y * N * w.rows;
   int lane = threadIdx.x % 32;
-  int row = 2 * (blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32);
+  int row = R * (blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32);
   if (row >= w.rows)
     return;
   float acc[Streams][N] = {};
@@ -13,7 +16,7 @@ __global__ void two_outputs(W w, W up, const float4 *x, float *y) {
 #pragma unroll
     for (int r = 0; r < Streams; r++)
       strips[r] =
-          strip<T>((r >= 2 ? up.p : w.p) + size_t(row + r % 2) * w.stride, j);
+          strip<T>((r >= R ? up.p : w.p) + size_t(row + r % R) * w.stride, j);
 #pragma unroll
     for (int b = 0; b < N; b++) {
       auto l = x[b * w.cols / 4 + strips[0].i],
@@ -24,12 +27,12 @@ __global__ void two_outputs(W w, W up, const float4 *x, float *y) {
     }
   }
 #pragma unroll
-  for (int r = 0; r < 2; r++) {
+  for (int r = 0; r < R; r++) {
 #pragma unroll
     for (int b = 0; b < N; b++) {
       float s = sum32(acc[r][b]);
       if constexpr (Glu)
-        s = s * sig(s) * sum32(acc[r + 2][b]);
+        s = s * sig(s) * sum32(acc[r + R][b]);
       if (!lane)
         y[b * w.rows + row + r] = s;
     }

@@ -78,7 +78,8 @@ REC = [
 NEXT = ["nextn.enorm", "nextn.hnorm", "nextn.eh_proj", "nextn.shared_head_norm"]
 
 
-def bulk_library(binary, wide, wave, span=False):
+def bulk_library(binary, wide, wave, span=False, quad=False):
+    require(not quad or (wide and not span), "quad requires a 32-128 row tile")
     require(not span or wide, "span requires wide prefill")
     if not wide:
         return binary
@@ -102,13 +103,19 @@ def bulk_library(binary, wide, wave, span=False):
         require(Path(LIB).with_name(name).is_file(), "run make span")
         return name
     name = names[binary]
-    require(Path(LIB).with_name(name).is_file(), "run make bulk")
+    if quad:
+        name = name.replace("-bulk.so", "-quad.so")
+    require(
+        Path(LIB).with_name(name).is_file(),
+        "run make quad" if quad else "run make bulk",
+    )
     return name
 
 
 class Pipeline(Resident):
     wide = False
     span = False
+    quad = False
     draft_recall = False
     context = 4096
     binary = "pipeline.so"
@@ -117,7 +124,9 @@ class Pipeline(Resident):
     def __enter__(self):
         super().__enter__()
         try:
-            binary = bulk_library(self.binary, self.wide, self.wave32, self.span)
+            binary = bulk_library(
+                self.binary, self.wide, self.wave32, self.span, self.quad
+            )
             if self.wave32 and self.info["architecture"] == "qwen35moe":
                 require(binary == "pipeline.so", "Wave32 MoE needs short context")
                 binary = "pipeline-wave.so"
@@ -128,6 +137,11 @@ class Pipeline(Resident):
             for name in ("pipeline_bytes", "pipeline_model_bytes"):
                 getattr(g, name).restype = C.c_size_t
             require(g.pipeline_context() == self.context, "rebuild with make pipeline")
+            if self.quad:
+                require(
+                    hasattr(g, "pipeline_quad") and g.pipeline_quad() == 1,
+                    "rebuild make quad",
+                )
             self.prompt_rows = (
                 g.pipeline_prompt_rows() if hasattr(g, "pipeline_prompt_rows") else 0
             )
@@ -552,7 +566,14 @@ def main():
         action="store_true",
         help="reuse one prompt checkpoint within a trusted local server",
     )
+    p.add_argument(
+        "--quad",
+        action="store_true",
+        help="exact shared-output prefill; make quad and --tile 32, 64 or 128",
+    )
     args = p.parse_args()
+    if args.quad and args.tile not in (32, 64, 128):
+        p.error("--quad requires --tile 32, 64 or 128")
     validate_recall(p, args)
     if args.draft_tail and not args.mtp:
         p.error("--draft-tail requires --mtp")
@@ -587,6 +608,7 @@ def main():
     model = kind(args.model, LIB)
     model.wide = args.tile > 16
     model.span = args.tile > 128
+    model.quad = args.quad
     with model as engine:
         engine.early_text = model.wide or args.early_text
         engine.draft_tail = args.draft_tail

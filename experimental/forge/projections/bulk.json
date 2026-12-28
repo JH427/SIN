@@ -1,0 +1,26 @@
+{
+  "Q8 projections": {
+    "calls": 110097,
+    "ns": 6713094467
+  },
+  "Routed products": {
+    "calls": 2560,
+    "ns": 4143856390
+  },
+  "Recurrent update": {
+    "calls": 960,
+    "ns": 1228398958
+  },
+  "Attention": {
+    "calls": 320,
+    "ns": 1325226609
+  },
+  "Other projections": {
+    "calls": 24832,
+    "ns": 958337980
+  },
+  "Other": {
+    "calls": 16297,
+    "ns": 378474490
+  }
+}

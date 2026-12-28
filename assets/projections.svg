@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 367" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4 · GPU kernel time by operation</title>
+<desc id="desc">Single 4,096-token prefill. Compare summed kernel time by family before and after activation sharing.</desc>
+<rect width="940" height="367" rx="16" fill="#10141d"/>
+<g fill="#f3f5fc" font-family="system-ui,sans-serif" font-size="15">
+<text x="26" y="38" font-size="22" font-weight="bold">Qwen4 · where the GPU spends time</text>
+<text x="26" y="67" fill="#c3cee2">Radeon 8060S · 4,096 prompt IDs · summed kernel seconds, lower is better</text>
+<text x="26" y="115">Bulk 128</text>
+<rect x="124.00" y="94" width="316.37" height="32" fill="#51e2c0"/>
+<rect x="440.37" y="94" width="195.29" height="32" fill="#ffb279"/>
+<rect x="635.66" y="94" width="45.16" height="32" fill="#8fb2fa"/>
+<rect x="680.82" y="94" width="57.89" height="32" fill="#c5a0fe"/>
+<rect x="738.71" y="94" width="62.45" height="32" fill="#e582a6"/>
+<rect x="801.16" y="94" width="17.84" height="32" fill="#b9c4d8"/>
+<text x="831.00" y="115">14.75 s</text>
+<text x="26" y="167">Quad 128</text>
+<rect x="124.00" y="146" width="196.49" height="32" fill="#51e2c0"/>
+<rect x="320.49" y="146" width="160.60" height="32" fill="#ffb279"/>
+<rect x="481.09" y="146" width="22.28" height="32" fill="#8fb2fa"/>
+<rect x="503.37" y="146" width="56.17" height="32" fill="#c5a0fe"/>
+<rect x="559.54" y="146" width="61.55" height="32" fill="#e582a6"/>
+<rect x="621.09" y="146" width="17.67" height="32" fill="#b9c4d8"/>
+<text x="650.76" y="167">10.92 s</text>
+<text x="26" y="221" fill="#51e2c0">■ Q8 projections</text><text x="44" y="242">6.71 s → 4.17 s</text>
+<text x="328" y="221" fill="#ffb279">■ Routed products</text><text x="346" y="242">4.14 s → 3.41 s</text>
+<text x="630" y="221" fill="#8fb2fa">■ Other projections</text><text x="648" y="242">0.96 s → 0.47 s</text>
+<text x="26" y="275" fill="#c5a0fe">■ Recurrent update</text><text x="44" y="296">1.23 s → 1.19 s</text>
+<text x="328" y="275" fill="#e582a6">■ Attention</text><text x="346" y="296">1.33 s → 1.31 s</text>
+<text x="630" y="275" fill="#b9c4d8">■ Other</text><text x="648" y="296">0.38 s → 0.38 s</text>
+<text x="26" y="338" fill="#c3cee2">rocprofv3 · one trace per build · same weights and inputs · not wall time or physical memory traffic</text></g></svg>
