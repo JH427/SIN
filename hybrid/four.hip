@@ -102,6 +102,10 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
     return -1;
   auto f = &s->f;
   auto m = &s->m;
+  bool recall = score & RecallBit;
+  score &= ~RecallBit;
+  if (recall && vocab > 65536)
+    return -1;
   Inputs inputs{};
   for (int i = 0; i < n; i++) {
     if (tokens[i] < 0 || tokens[i] >= Vocab)
@@ -141,6 +145,8 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
   int count = predict ? 1 : n;
   mix4(f, predict ? model->draft : model->final, m->a, count);
   W output = predict ? model->proposal : model->output;
+  if (predict && recall)
+    return recall_head(m, output, vocab, score == 2, best);
   if (predict)
     output.rows = vocab;
   const float *rows = m->a;
@@ -154,6 +160,8 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
   select_best<false>
       <<<dim3(256, count), 256>>>(m->logits, output.rows, m->parts, m->best);
   select_best<true><<<dim3(1, count), 256>>>(nullptr, 0, m->parts, m->best);
+  if (recall)
+    collect_candidates<<<count, 256>>>(m, pos + n - count);
   bool margin = predict && score == 2;
   if (margin)
     gap<<<1, 256>>>(m->logits, output.rows, m->best);

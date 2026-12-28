@@ -142,12 +142,12 @@ phase6-test: gpu hybrid-test
 	.venv/bin/python -m experimental.dense_calls "$(DENSE)"
 
 .PHONY: pipeline pipeline-test kv-probe
-build/hybrid/pipeline.so: hybrid/pipeline.hip hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp
+build/hybrid/pipeline.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC $< -o $@
 pipeline: hybrid-hip build/hybrid/pipeline.so
 pipeline-test: pipeline
-	.venv/bin/python -B -m hybrid.test_prompt_tiles
+	.venv/bin/python -B -m unittest hybrid.test_prompt_tiles hybrid.test_recall
 	test -f "$(HYBRID)"
 	.venv/bin/python -B -m hybrid.pipeline "$(HYBRID)"
 build/vicache/kv.so: experimental/kv.cpp
@@ -159,7 +159,7 @@ kv-probe: gpu build/vicache/kv.so
 
 .PHONY: pipeline27
 pipeline27: hybrid-hip build/hybrid/pipeline27.so
-build/hybrid/pipeline27.so: hybrid/pipeline.hip hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp
+build/hybrid/pipeline27.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_DENSE27 --offload-arch=gfx1151 -shared -fPIC $< -o $@
 
@@ -167,18 +167,18 @@ build/hybrid/pipeline27.so: hybrid/pipeline.hip hybrid/project.hip src/selection
 pipeline-long: hybrid-hip build/hybrid/pipeline-long.so
 pipeline27-long: hybrid-hip build/hybrid/pipeline27-long.so
 build/hybrid/pipeline27-long.so: LONG_FLAGS=-DSIN_DENSE27
-build/hybrid/pipeline-long.so build/hybrid/pipeline27-long.so: hybrid/pipeline.hip hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
+build/hybrid/pipeline-long.so build/hybrid/pipeline27-long.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_LONG $(LONG_FLAGS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
 
 .PHONY: four
 four: hybrid-hip build/hybrid/four.so
-build/hybrid/four.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
+build/hybrid/four.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC $< -o $@
 
 .PHONY: pipeline27-twin
 pipeline27-twin: hybrid-hip build/hybrid/pipeline27-twin.so
-build/hybrid/pipeline27-twin.so: hybrid/pipeline.hip hybrid/twin27.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp
+build/hybrid/pipeline27-twin.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/twin27.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_DENSE27 -DSIN_TWIN27 --offload-arch=gfx1151 -shared -fPIC $< -o $@

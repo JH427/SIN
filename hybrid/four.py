@@ -16,6 +16,9 @@ from .pipeline import (
     REC,
     Pipeline,
     Weight,
+    check_recall_library,
+    score_flags,
+    validate_recall,
 )
 from .ple4 import PLE
 from .qwen4 import FORMATS, directory, read_part, require
@@ -30,6 +33,7 @@ class Four(Resident):
     snapshot = None
     cached = None
     draft_vocab = 248320
+    draft_recall = False
     min_gap = 0.0
 
     def __init__(self, first, second, sidecar=None):
@@ -173,7 +177,7 @@ class Four(Resident):
             raw,
             bank,
             predict,
-            2 if predict and score and self.min_gap > 0 else int(score),
+            score_flags(self, predict, score),
             self.draft_vocab,
             scores,
         )
@@ -200,12 +204,18 @@ def main():
         help="serve first verified ID before final draft preparation",
     )
     p.add_argument("--mtp", action="store_true")
+    p.add_argument(
+        "--draft-recall",
+        action="store_true",
+        help="supplement a draft prefix (default 8192) with 4096 recent target candidates",
+    )
     p.add_argument("--sidecar")
     p.add_argument("--tile", type=int, default=16, choices=[1, 2, 3, 4, 8, 16])
     p.add_argument("--width", type=int, choices=range(1, 6), default=3)
-    p.add_argument("--draft-vocab", type=int, default=248320)
+    p.add_argument("--draft-vocab", type=int, default=None)
     p.add_argument("--min-gap", type=float, default=0.0)
     args = p.parse_args()
+    validate_recall(p, args)
     if not 256 <= args.draft_vocab <= 248320 or not 0 <= args.min_gap <= 100:
         p.error("invalid draft settings")
     if (args.serve is None) == (args.prompt is None) or (
@@ -221,6 +231,9 @@ def main():
     if args.sidecar and not args.mtp:
         p.error("--sidecar requires --mtp")
     with Four(args.first, args.second, args.sidecar) as e:
+        if args.draft_recall:
+            check_recall_library(e)
+        e.draft_recall = args.draft_recall
         e.draft_vocab = args.draft_vocab
         e.min_gap = args.min_gap
         if args.serve is not None:

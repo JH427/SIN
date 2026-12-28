@@ -16,6 +16,34 @@ BANKS = 6
 LAST_PROMPT_WINNER = 3  # score mode for early emission
 
 
+def validate_recall(parser, args):
+    if args.draft_vocab is None:
+        args.draft_vocab = 8192 if args.draft_recall else 248320
+    if args.draft_recall and (
+        not args.mtp
+        or not 256 <= args.draft_vocab <= 65536
+        or getattr(args, "prefix_cache", False)
+    ):
+        parser.error(
+            "--draft-recall requires --mtp, a draft prefix of 256..65536 and no prefix cache"
+        )
+
+
+def check_recall_library(engine):
+    require(
+        hasattr(engine.ops, "pipeline_recall_slots")
+        and engine.ops.pipeline_recall_slots() == 4096,
+        "rebuild the hybrid library for --draft-recall",
+    )
+
+
+def score_flags(engine, predict, score):
+    if not score:
+        return 0
+    value = 2 if predict and engine.min_gap > 0 else int(score)
+    return value | (4 if engine.draft_recall else 0)
+
+
 class Weight(C.Structure):
     _fields_ = [("ptr", P), ("kind", I), ("cols", I), ("rows", I), ("stride", I)]
 
@@ -48,6 +76,7 @@ NEXT = ["nextn.enorm", "nextn.hnorm", "nextn.eh_proj", "nextn.shared_head_norm"]
 
 
 class Pipeline(Resident):
+    draft_recall = False
     context = 4096
     binary = "pipeline.so"
     fixtures = "greedy.jsonl"
@@ -170,7 +199,7 @@ class Pipeline(Resident):
             (I * len(tokens))(*tokens),
             bank,
             predict,
-            2 if predict and score and self.min_gap > 0 else int(score),
+            score_flags(self, predict, score),
             self.draft_vocab,
             scores,
         )
@@ -216,6 +245,12 @@ class Pipeline(Resident):
             and mode in ("serial", "mtp", "perturb"),
             "invalid sequence",
         )
+        if getattr(self, "draft_recall", False):
+            require(
+                self.snapshot is None and 256 <= self.draft_vocab <= 65536,
+                "recall needs a bounded draft prefix and no prefix cache",
+            )
+            check_recall_library(self)
         start = time.perf_counter()
         ids = list(ids)
         pos = bank = hits = trials = 0
@@ -300,6 +335,11 @@ class Pipeline(Resident):
             "draft_vocab": self.draft_vocab if mode != "serial" else None,
             "width": width if mode != "serial" else 0,
             "tile": tile if paired_prompt else 1,
+            **(
+                {"recall_slots": 4096}
+                if predictor and getattr(self, "draft_recall", False)
+                else {}
+            ),
             "hits": hits,
             "trials": trials,
             "prefill_ms": (first - start) * 1000,
@@ -390,6 +430,11 @@ def main():
     p.add_argument("-n", type=int, default=7)
     p.add_argument("--mtp", action="store_true")
     p.add_argument(
+        "--draft-recall",
+        action="store_true",
+        help="supplement a draft prefix (default 8192) with 4096 recent target candidates",
+    )
+    p.add_argument(
         "--twin",
         action="store_true",
         help="experimental paired-output K-quant kernels, dense 27B only",
@@ -411,7 +456,7 @@ def main():
     p.add_argument(
         "--draft-vocab",
         type=int,
-        default=248320,
+        default=None,
         help="restrict proposal IDs only; full target always scores 248320",
     )
     p.add_argument(
@@ -438,6 +483,7 @@ def main():
         help="reuse one prompt checkpoint within a trusted local server",
     )
     args = p.parse_args()
+    validate_recall(p, args)
     if args.n <= 0:
         p.error("output count must be positive")
     if args.early_text and args.serve is None:
@@ -467,6 +513,9 @@ def main():
     if not Path(LIB).with_name(kind.binary).exists():
         p.error(f"run make {kind.binary[:-3]}")
     with kind(args.model, LIB) as engine:
+        if args.draft_recall:
+            check_recall_library(engine)
+        engine.draft_recall = args.draft_recall
         engine.draft_vocab = args.draft_vocab
         engine.min_gap = args.min_gap
         if args.serve is not None:

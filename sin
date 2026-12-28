@@ -31,7 +31,7 @@ case "${1:-}" in
         shift
         export PYTHONPATH="$root"
         exec "$root/.venv/bin/python" -P -m qwen.shnf "$@" ;;
-    --version) echo 'SIN-SH 0.2.0-preview.2 / ABI 1 / SHNF v1'; exit 0 ;;
+    --version) echo 'SIN-SH 0.3.0 APEX / ABI 1 / SHNF v1'; exit 0 ;;
 esac
 if [ "${1:-}" = qwen ]; then
     shift

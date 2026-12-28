@@ -1,4 +1,8 @@
-# SIN Experimental · Phase VI
+# SIN experiments
+
+[APEX · hybrid prompt processing and draft recall](apex/README.md) · [Stock Qwen4 control runs](stock/README.md) · [Hybrid serving](hybrid_preview/README.md)
+
+## Phase VI
 
 [**GPU-resident 35B, NextN, predictive drafting, online attention and branch cache →**](phase6/device/README.md)
 

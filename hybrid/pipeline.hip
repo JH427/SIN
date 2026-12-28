@@ -41,6 +41,7 @@ struct Model {
   Layer layer[Layers + 1];
 };
 constexpr int Rows = 16, Banks = 6;
+constexpr int RecallRows = 16, RecallSlots = RecallRows * 256;
 struct Inputs {
   int token[Rows];
 };
@@ -55,6 +56,7 @@ struct Memory {
   float hidden[Rows * Width], concat[Rows * Width * 2], logits[Rows * Vocab];
   int best[Rows];
   Choice parts[Rows * 256];
+  int recent[RecallSlots];
 #ifdef SIN_DENSE27
   float gate[Rows * FF];
 #else
@@ -658,13 +660,16 @@ __global__ void gap(const float *logits, int n, int *best) {
     best[1] = __float_as_int(logits[id] - v);
   }
 }
+#include "recall.hpp"
 static int head(Memory *m, W normw, W output, int n, int *best,
-                bool margin = false) {
+                bool margin = false, int collect_at = -1) {
   norm<<<n, 256>>>(m->x, normw, m->a);
   project(output, m->a, m->logits, n);
   select_best<false>
       <<<dim3(256, n), 256>>>(m->logits, output.rows, m->parts, m->best);
   select_best<true><<<dim3(1, n), 256>>>(nullptr, 0, m->parts, m->best);
+  if (collect_at >= 0)
+    collect_candidates<<<n, 256>>>(m, collect_at);
   if (margin)
     gap<<<1, 256>>>(m->logits, output.rows, m->best);
   if (hipGetLastError() != hipSuccess ||
@@ -710,6 +715,8 @@ extern "C" int pipeline_context() { return Context; }
 extern "C" size_t pipeline_bytes() { return sizeof(Memory); }
 extern "C" size_t pipeline_model_bytes() { return sizeof(Model); }
 extern "C" int pipeline_reset(Memory *m) {
+  if (hipMemsetAsync(m->recent, 0, sizeof(m->recent)) != hipSuccess)
+    return -2;
   return hipMemset(m->state[0], 0, sizeof(m->state[0]));
 }
 // predict=2 chains a speculative successor using the previous predictor hidden.
@@ -722,6 +729,10 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
       pos > Context - n || bank < 0 || bank >= Banks || predict < 0 ||
       draft_vocab < 256 || draft_vocab > Vocab || predict > 2 ||
       (predict == 2 && n != 1))
+    return -1;
+  bool recall = score & RecallBit;
+  score &= ~RecallBit;
+  if (recall && draft_vocab > 65536)
     return -1;
   Inputs inputs{};
   for (int i = 0; i < n; i++) {
@@ -746,10 +757,12 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
           hipMemcpyAsync(m->x, m->x + (n - 1) * Width, Width * sizeof(float),
                          hipMemcpyDeviceToDevice) != hipSuccess)
         return -4;
-      return head(m, model->final, model->output, 1, best);
+      return head(m, model->final, model->output, 1, best, false,
+                  recall ? pos + n - 1 : -1);
     }
     if (score)
-      return head(m, model->final, model->output, n, best);
+      return head(m, model->final, model->output, n, best, false,
+                  recall ? pos : -1);
   } else {
     auto &l = model->layer[Layers];
     norm<<<n, 256>>>(m->x, l.en, m->concat, 2 * Width);
@@ -763,6 +776,10 @@ extern "C" int pipeline_run_v2(Memory *m, const Model *model, int pos, int n,
         return -4;
       // Limit only proposal work. The verifier above always scores the full
       // head.
+      if (recall) {
+        norm<<<1, 256>>>(m->x, l.head_norm, m->a);
+        return recall_head(m, model->output, draft_vocab, score == 2, best);
+      }
       W proposal = model->output;
       proposal.rows = draft_vocab;
       return head(m, l.head_norm, proposal, 1, best, score == 2);

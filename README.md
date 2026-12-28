@@ -1,21 +1,21 @@
 <p align="center"><img src="assets/sin-warp-throat.webp" width="100%" alt="SIN — Super INference for Strix Halo. An eyeless biomechanical skull swallows blood-red trails of light."></p>
 
 <p align="center"><strong>One APU. One memory pool. Make every fetch count.</strong></p>
-<p align="center"><code>0.2.0 preview 2</code> &nbsp; <code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code></p>
+<p align="center"><code>v0.3.0 · APEX</code> &nbsp; <code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code></p>
 <p align="center"><a href="#first-light">Build &amp; run</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#architecture">Architecture</a> · <a href="#local-api">Local API</a> · <a href="docs/release.md">Release guide</a></p>
 
 **SIN-SH** is a local LLM inference engine for AMD Strix Halo. It reads quantized GGUF weights and runs its own HIP transformer on the Radeon 8060S. Neither llama.cpp nor PyTorch is required for inference.
 
 How many correct tokens can one pass through the weights produce? A dense model can reuse weights across several proposed positions. A mixture-of-experts model may need different experts at each position. SIN lets you run the target alone, verify proposals from a smaller model, or look for continuations in text you already have.
 
-**New on main, after preview 2:** [native Qwen4-35B-A3B](docs/qwen4.md) with stock split weights, embedded or separate NextN, CLI and streaming text API. Build with `make four` after setup. The published preview 2 archive predates this path.
+**[v0.3.0 — APEX](https://github.com/JH427/SIN/releases/tag/v0.3.0)** adds [native Qwen4](docs/qwen4.md), [draft recall](docs/recall.md), and [paired output projections for dense 27B](experimental/apex/README.md). These fast paths are opt-in. Rebuild your decoder after upgrading.
 
 ## First light
 
 Use a clean checkout as a regular user on **Linux x86-64 with Strix Halo**. You'll need ROCm with `hipcc`, access to the GPU, GNU Make, GCC and Clang with C23 and `znver5` support, and Python 3.11+ with `venv`. Tested with ROCm 7.2, GCC 16 and Clang 23. See the [release guide](docs/release.md) for prerequisites and verification.
 
 ```sh
-git clone https://github.com/JH427/SIN.git
+git clone --branch v0.3.0 https://github.com/JH427/SIN.git
 cd SIN
 python3 -m venv .venv
 .venv/bin/python -m pip install --only-binary=:all: --no-deps -r requirements.txt
@@ -47,6 +47,12 @@ export CODER=/path/to/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf
 ./sin qwen "$CODER" 'Explain the C memory model.' -n 128
 ./sin qwen "$DENSE" 'Write a merge sort in C.' --draft "$SMALL" --draft-width 3 -n 128
 
+# Stock Qwen4: two local shards, embedded NextN predictor.
+export FIRST=/path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+export SECOND=/path/to/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf
+make four
+./sin four "$FIRST" "$SECOND" 'def merge_sorted(a, b):' --mtp --draft-recall -n 64
+
 # Separate 35B build. Omit --mtp for serial decoding.
 export HYBRID=/path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
 make pipeline
@@ -63,7 +69,25 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 ## Benchmarks
 
-**Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. These figures exclude loading and tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
+**Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. Engine timings exclude loading and tokenization; HTTP client timings include tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
+
+### APEX · time to complete 16 tokens
+
+![Draft recall on 30 code prompts: Qwen3.6 improved on 24 prompts and Qwen4 on 26, compared with fixed-prefix MTP.](assets/apex.svg)
+
+With the same width-three predictor, **draft recall** reduced median paired whole-call time by **2.70% on Qwen3.6** and **2.38% on Qwen4** against SIN's fixed 65,536-row draft prefix. Both were below the 5% threshold for promotion. All 720 calls, including warmups, returned matching IDs within each model. These are short continuations, not long-form chat or compiler tests.
+
+On the same prompts, **Qwen3.8-27B** with `--twin --early-text` cut time to the first ID by **22.8%** and whole-call time by **11.2%** versus SIN's regular 27B pipeline. These are paired medians from five warmed pairs per prompt. All 360 calls matched on output IDs. [Raw records, paired confidence intervals and commands](experimental/apex/README.md).
+
+### Public baselines · before APEX
+
+[LocalMaxxing](https://www.localmaxxing.com/) verified these six SIN runs on the same APU. Each used a canonical prompt, one warmup, one timed 256-token response and width-three MTP. These are **decode tokens/s from commit `4eaed65`**, not measurements of draft recall or a claim about leaderboard position.
+
+| Checkpoint | Code | Mixed reasoning |
+|---|---:|---:|
+| Qwen3.6-35B-A3B UD-Q4_K_XL | [106.1](https://www.localmaxxing.com/en/runs/cmy6rvfq700p6m601ta2jgefo) | [98.8](https://www.localmaxxing.com/en/runs/cmy6rvkmb00p9m601g0kcy5hj) |
+| Qwen4-35B-A3B UD-Q4_K_M | [84.9](https://www.localmaxxing.com/en/runs/cmy6pnfxu0035m601f1tvmfpy) | [98.7](https://www.localmaxxing.com/en/runs/cmy6png5o0038m601g1le7yr9) |
+| Qwen3.8-27B Q4_K_M | [27.9](https://www.localmaxxing.com/en/runs/cmy6rwfhd00pem601wt19nrz4) | [27.5](https://www.localmaxxing.com/en/runs/cmy6rwl3200phm601sj7f9g91) |
 
 ### Qwen4 35B: a matched counting result
 
@@ -115,6 +139,10 @@ For a different bottleneck, [grouping routed experts during Coder prefill](exper
 The [Qwen controller](qwen/engine.py) calls `runtime/lib/libsin.so` through Python `ctypes`. [HIP kernels](src/qwen.hip) keep packed weights and attention state on the GPU. **ASCEND** scores the current token and proposals in one causal pass. At the first mismatch it emits the target's correction; if every proposal matches, it can emit a bonus token. Rejected positions never become visible history.
 
 **DOMINION** measures time per emitted token and can switch strategies or stop drafting. `--source FILE` indexes only explicitly named UTF-8 files, up to 64 KiB each and 512 KiB total. They provide candidates, not prompt context. See the [execution guide](docs/engine.md) for tuning and the [SHNF layout](docs/shnf.md) for persistent paired expert weights.
+
+### How APEX verifies hybrid models
+
+[Qwen3.6 and Qwen3.8](hybrid/pipeline.hip) alternate recurrent and attention blocks. [Qwen4](hybrid/four.hip) also tracks four residual streams and fetches only the per-token slices of its second shard. A native NextN block proposes successors. The verifier retains recurrent state for each proposed position, commits the accepted prefix and overwrites rejected history. With [draft recall](docs/recall.md), 4,096 candidate slots from recent target reductions supplement a small draft vocabulary. The target still chooses from 248,320 IDs.
 
 ### Where Blood and FTLC fit
 

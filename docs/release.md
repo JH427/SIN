@@ -1,4 +1,4 @@
-# SIN v0.2.0 preview · source build and release checks
+# SIN v0.3.0 — APEX · source build and release checks
 
 Build in a fresh, trusted checkout on **Linux x86-64, Zen 5, Strix Halo
 (gfx1151)**, as an ordinary user. No system installation is needed by SIN.
@@ -55,6 +55,8 @@ device access before proceeding. No driver overrides or permission changes
 are made. `gpu` repeats preflight and runs `make -j4 gpu` for
 `runtime/lib/libsin.so`; `./sin qwen` uses this library without Blood or FTLC.
 `./sin --version` checks only the launcher.
+
+**Hybrid models:** `make four`, `make pipeline`, and `make pipeline27` build the Qwen4, Qwen3.6 and dense Qwen3.8 decoders respectively. Choose only the targets you need. The optional `make pipeline27-twin` builds a separate 27B library for `--twin`. Rebuild in a fresh directory: internal memory layouts are not a stable ABI. See [draft recall checks](recall.md#verification) for real-model tests.
 
 **Full (optional):** adds the Blood CLI, FTLC worker, scheduler and CPU lookup
 checks. This is not a build of every research target. Review the two upstream
