@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from forge.io import mapping, model_open
+from forge.wave import bind_weight
 
 from .pipeline import (
     ATTN,
@@ -24,6 +25,7 @@ from .pipeline import (
 from .ple4 import PLE
 from .qwen4 import FORMATS, directory, read_part, require
 from .resident import I, P, Resident
+from .upload import upload
 
 
 class Four(Resident):
@@ -37,7 +39,26 @@ class Four(Resident):
     draft_recall = False
     min_gap = 0.0
 
-    def __init__(self, first, second, sidecar=None):
+    def __init__(self, first, second, sidecar=None, *, context=2048):
+        require(1 <= context <= 16384, "context must be 1..16384")
+        self.context = context
+        self.sparse = context > 2048
+        self.binary = "four-long.so" if self.sparse else "four.so"
+        if self.sparse:
+            for path in (first, sidecar):
+                if path:
+                    with model_open(path) as f:
+                        meta = directory(
+                            f, allow_split=True, types_by_id=FORMATS, qwen4_qsa=True
+                        )[0]
+                    require(
+                        meta.get("qwen4exp.attention.compress_ratios")
+                        == tuple(4 if i % 4 == 3 or i == 40 else 0 for i in range(41))
+                        and meta.get("qwen4exp.rope.dimension_sections")
+                        == (11, 11, 10, 0)
+                        and meta.get("qwen4exp.rope.freq_base") == 1e7,
+                        "unsupported QSA geometry",
+                    )
         self.history = []
         self.sidecar = sidecar
         if sidecar:
@@ -47,6 +68,9 @@ class Four(Resident):
         read_part(second, 1)
         self.raw = {}
         with model_open(first) as f:
+            self.wave32 = getattr(f, "wave32", None)
+            if self.wave32 and not self.sparse:
+                self.binary = "four-wave.so"
             meta, self.shapes, _ = directory(
                 f, self.raw, allow_split=True, types_by_id=FORMATS, tokenizer=True
             )
@@ -65,12 +89,20 @@ class Four(Resident):
             kind, offset = (self.draft_raw if separate else self.raw)[key]
             base = self.draft_base if separate else self.weights + self.start
             _, block, size = FORMATS[kind]
+            kind, physical, stride = bind_weight(
+                key,
+                kind,
+                self.start + offset if not separate else self.draft_start + offset,
+                shape,
+                shape[0] // block * size,
+                self.draft_wave if separate else self.wave32,
+            )
             return Weight(
-                base + offset,
+                base + physical - (self.draft_start if separate else self.start),
                 kind,
                 shape[0],
                 shape[1] if len(shape) > 1 else 1,
-                shape[0] // block * size,
+                stride,
             )
 
         names = [
@@ -99,10 +131,18 @@ class Four(Resident):
                 keys += ["hc_" + side + "_" + x for x in ("norm", "down_inject", "up")]
             names.extend("blk." + str(i) + "." + x if x else None for x in keys)
         names += ["blk.40.nextn.hc_head_" + x for x in ("norm", "down", "up")]
-        return (Weight * (len(names) + 2))(
+        index = []
+        if self.sparse:
+            for i in (*range(3, 40, 4), 40):
+                index.extend(
+                    weight(f"blk.{i}.indexer.{k}")
+                    for k in ("q_proj", "k_proj", "q_norm", "k_norm")
+                )
+        return (Weight * (len(names) + 2 + len(index)))(
             *(weight(n) for n in names),
             weight("token_embd", True),
             weight("output", True),
+            *index,
         )
 
     def __enter__(self):
@@ -110,7 +150,12 @@ class Four(Resident):
         try:
             self.ple = PLE(self.second)
             self.stack.callback(self.ple.close)
-            self.ops = g = C.CDLL(str(Path(LIB).with_name("four.so")))
+            self.ops = g = C.CDLL(str(Path(LIB).with_name(self.binary)))
+            if self.wave32:
+                require(
+                    hasattr(g, "pipeline_wave32"),
+                    "rebuild with make wave32 or make four-long",
+                )
             g.four_bytes.restype = g.four_model_bytes.restype = C.c_size_t
             g.pipeline_reset.argtypes = [P]
             g.four_step.argtypes = [
@@ -132,19 +177,16 @@ class Four(Resident):
                     meta, _, _ = directory(src, self.draft_raw)
                     align = meta.get("general.alignment", 32)
                     start = (src.tell() + align - 1) // align * align
+                    self.draft_start = start
+                    self.draft_wave = getattr(src, "wave32", None)
+                    require(
+                        bool(self.draft_wave) == bool(self.wave32),
+                        "mismatched wave32 predictor",
+                    )
                     with mapping(src) as data:
                         ptr = self.alloc(len(data))
                         self.draft_base = ptr + start
-                        require(
-                            self.gpu.hipMemcpy(
-                                ptr,
-                                C.addressof(C.c_char.from_buffer(data)),
-                                len(data),
-                                1,
-                            )
-                            == 0,
-                            "upload failed",
-                        )
+                        upload(self.gpu, ptr, data)
             self.plan = self.bind()
             require(C.sizeof(self.plan) == g.four_model_bytes(), "rebuild four")
             self.mem = self.alloc(g.four_bytes())
@@ -157,7 +199,9 @@ class Four(Resident):
         n = len(tokens)
         raw = None
         require(
-            1 <= n <= 16 and all(type(t) is int and 0 <= t < 248320 for t in tokens),
+            1 <= n <= 16
+            and 0 <= pos <= self.context - n
+            and all(type(t) is int and 0 <= t < 248320 for t in tokens),
             "invalid tokens",
         )
         if not predict:
@@ -200,6 +244,12 @@ def main():
     )
     p.add_argument("-n", type=int, default=16)
     p.add_argument(
+        "--ctx",
+        type=int,
+        default=2048,
+        help="1..16384; above 2048 requires experimental make four-long",
+    )
+    p.add_argument(
         "--early-text",
         action="store_true",
         help="serve first verified ID before final draft preparation",
@@ -223,15 +273,23 @@ def main():
         args.serve is not None and not 1 <= args.serve <= 65535
     ):
         p.error("provide a prompt or --serve PORT")
-    if not 1 <= args.n <= 2048:
-        p.error("output count must be 1..2048")
-    if not Path(LIB).with_name(Four.binary).is_file():
-        p.error("run make four")
+    if not 1 <= args.ctx <= 16384 or not 1 <= args.n <= 16384:
+        p.error("context and output count must be 1..16384")
+    with model_open(args.first) as f:
+        target = (
+            "four-long"
+            if args.ctx > 2048
+            else "four-wave"
+            if getattr(f, "wave32", None)
+            else "four"
+        )
+    if not Path(LIB).with_name(target + ".so").is_file():
+        p.error("run make " + ("wave32" if target == "four-wave" else target))
     if args.early_text and args.serve is None:
         p.error("--early-text requires --serve")
     if args.sidecar and not args.mtp:
         p.error("--sidecar requires --mtp")
-    with Four(args.first, args.second, args.sidecar) as e:
+    with Four(args.first, args.second, args.sidecar, context=args.ctx) as e:
         if args.draft_recall:
             check_recall_library(e)
         e.draft_recall = args.draft_recall

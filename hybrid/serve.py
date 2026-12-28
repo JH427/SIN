@@ -33,7 +33,11 @@ class Adapter:
             and bpe.end == {248044, 248046},
             "expected Qwen hybrid chat and stop tokens",
         )
-        if getattr(engine, "binary", None) == "four.so":
+        if getattr(engine, "binary", None) in (
+            "four.so",
+            "four-long.so",
+            "four-wave.so",
+        ):
             from .tool_chat import four_chat_ids
 
             require(not tools, "Qwen4 tools not supported")

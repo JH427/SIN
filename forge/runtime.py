@@ -7,6 +7,7 @@ import os
 import runpy
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from .io import Part, check, manifest
@@ -52,6 +53,11 @@ def profile(path):
         }:
             key.update(file.name.encode())
             key.update(hashlib.sha256(file.read_bytes()).digest())
+    if m["layout"] == "wave32-v1":
+        for filename in ("pipeline-wave.so", "four-wave.so"):
+            so = ROOT / "build/hybrid" / filename
+            if so.is_file():
+                key.update(hashlib.sha256(so.read_bytes()).digest())
     return Path.home() / ".local/share/sin/tuning" / (key.hexdigest() + ".json")
 
 
@@ -90,6 +96,23 @@ def preset(path):
     return args
 
 
+@contextmanager
+def staged_load(enable, decoder):
+    if not enable:
+        yield
+        return
+    check(decoder != "qwen", "staged loading requires a hybrid decoder")
+    previous = os.environ.get("SIN_STAGED_LOAD")
+    os.environ["SIN_STAGED_LOAD"] = "1"
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("SIN_STAGED_LOAD", None)
+        else:
+            os.environ["SIN_STAGED_LOAD"] = previous
+
+
 def run(path, options):
     from .format import inspect
 
@@ -97,6 +120,7 @@ def run(path, options):
     parser.add_argument("--second")
     parser.add_argument("--sidecar")
     parser.add_argument("--tuned", action="store_true")
+    parser.add_argument("--staged-load", action="store_true")
     args, opts = parser.parse_known_args(options)
     info = inspect(path, args.second, args.sidecar)
     kind = info["decoder"]
@@ -128,6 +152,11 @@ def run(path, options):
         "pipeline": "hybrid.pipeline",
         "qwen": "qwen.__main__",
     }[kind]
+    with staged_load(args.staged_load, kind):
+        return launch(kind, module, models, opts)
+
+
+def launch(kind, module, models, opts):
     old = sys.argv
     try:
         sys.argv = ["sin " + kind, *models, *opts]

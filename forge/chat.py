@@ -2,11 +2,12 @@
 
 import codecs
 import sys
+from contextlib import contextmanager
 
 from .bench import _open
 from .format import inspect
 from .io import check
-from .runtime import preset
+from .runtime import paths, preset, staged_load
 
 
 def clean(s):
@@ -65,7 +66,7 @@ def session(engine, bpe, budget, initial=None):
             history = turn + [{"role": "assistant", "content": answer}]
 
 
-def chat(path, prompt=None, n=256, tuned=False):
+def chat(path, prompt=None, n=256, tuned=False, *, staged=False, ctx=None):
     from hybrid.serve import Adapter
 
     check(1 <= n <= 4096, "choose 1..4096 output tokens")
@@ -79,7 +80,10 @@ def chat(path, prompt=None, n=256, tuned=False):
     def value(k, default):
         return int(opts[opts.index(k) + 1]) if k in opts else default
 
-    with _open(path, info, twin="--twin" in opts) as (engine, bpe):
+    with (
+        staged_load(staged, info["decoder"]),
+        chat_engine(path, info, opts, ctx) as (engine, bpe),
+    ):
         if info["decoder"] != "qwen":
             engine.early_text = True
             engine.draft_recall = "--draft-recall" in opts
@@ -96,3 +100,16 @@ def chat(path, prompt=None, n=256, tuned=False):
                 value("--tile", 16),
             )
         session(engine, bpe, n, prompt)
+
+
+@contextmanager
+def chat_engine(path, info, opts, ctx):
+    if ctx is not None:
+        from hybrid.four import Four
+
+        check(info["decoder"] == "four", "chat --ctx is currently for Qwen4 only")
+        with Four(*paths(path), context=ctx) as engine:
+            yield engine, engine.bpe
+    else:
+        with _open(path, info, twin="--twin" in opts) as model:
+            yield model

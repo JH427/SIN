@@ -60,7 +60,12 @@ __global__ void recall_gap(Memory *m, int prefix) {
 static int recall_head(Memory *m, W output, int prefix, bool margin,
                        int *best) {
   int n = prefix + RecallSlots;
-  if (output.kind == 8)
+#ifdef SIN_WAVE32
+  if (output.kind == 108)
+    proposal_rows<108><<<(n + 3) / 4, 128>>>(m, output, prefix);
+  else
+#endif
+      if (output.kind == 8)
     proposal_rows<8><<<(n + 3) / 4, 128>>>(m, output, prefix);
 #ifdef SIN_DENSE27
   else if (output.kind == 14)

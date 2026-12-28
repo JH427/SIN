@@ -7,6 +7,9 @@
 #include "project.hip"
 #include <algorithm>
 namespace hybrid_gpu {
+#ifdef SIN_WAVE32
+extern "C" int pipeline_wave32() { return 1; }
+#endif
 // Separate binaries keep the common projection and recurrence kernels
 // specialized for the actual GGUF architecture. No padded activations.
 #ifdef SIN_DENSE27
@@ -144,7 +147,14 @@ template <int T> __device__ inline Eight strip(const u8 *row, int i) {
   if constexpr (T == 23)
     return iqstrip(row, i);
 #endif
-  if constexpr (T == 8) {
+#ifdef SIN_WAVE32
+  if constexpr (T == 108) {
+    float d = h(row + 2 * (i / 4));
+    uint2 q = reinterpret_cast<const uint2 *>(row + 128)[i];
+    return {signed4(q.x, d), signed4(q.y, d), 2 * i, 2 * i + 1};
+  } else
+#endif
+      if constexpr (T == 8) {
     const auto p = row + i / 4 * 34;
     int offset = i % 4 * 8;
     float d = h(p);
@@ -183,7 +193,8 @@ __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
   auto u = Glu ? up.p + idx * up.stride : nullptr;
   x += (Expert && !Down ? b / 8 : b) * w.cols;
   float sum[N] = {}, other[N] = {};
-  if constexpr (T == 8 || T == 12 || T == 13 || T == 14 || T == 23) {
+  if constexpr (T == 108 || T == 8 || T == 12 || T == 13 || T == 14 ||
+                T == 23) {
     auto a = (const float4 *)x;
     for (int j = lane; j < w.cols / 8; j += 32) {
       auto v = strip<T>(p, j);
@@ -312,6 +323,10 @@ static void project(W w, const float *x, float *y, int n) {
     return dense<13>(w, x, y, n);
   if (w.kind == 12)
     return dense<12>(w, x, y, n);
+#endif
+#ifdef SIN_WAVE32
+  if (w.kind == 108)
+    return dense<108>(w, x, y, n);
 #endif
   if (w.kind == 0)
     dense<0>(w, x, y, n);
@@ -563,9 +578,20 @@ __global__ void rotary(Memory *m, W qn, W kn, int idx, int pos) {
   } else
     y[j] = v[j];
 }
+#ifdef SIN_QSA
+template <int Capacity, bool Indexed = false>
+__global__ void attend(Memory *m, int idx, int pos,
+                       const int (*groups)[513] = nullptr) {
+#else
 template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
+  constexpr bool Indexed = false;
+  constexpr const int (*groups)[513] = nullptr;
+#endif
   int j = threadIdx.x, h = blockIdx.x, b = blockIdx.y, g = h / (Heads / KV),
       n = pos + b + 1;
+  if constexpr (Indexed)
+    if (n >= 2052)
+      n = 2048 + n % 4;
   auto q = m->q + b * 2 * Inner + h * 512;
   __shared__ float local[Capacity];
   float *scores = local;
@@ -575,10 +601,11 @@ template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
 #endif
   int lane = j % 32;
   for (int t = j / 32; t < n; t += 8) {
+    int row = Indexed ? groups[b][t / 4] * 4 + t % 4 : t;
     float dot = 0;
 #pragma unroll
     for (int d = lane; d < 256; d += 32)
-      dot = fmaf(q[d], m->key[idx][t][g * 256 + d], dot);
+      dot = fmaf(q[d], m->key[idx][row][g * 256 + d], dot);
     dot = sum32(dot);
     if (!lane)
       scores[t] = dot / 16;
@@ -608,11 +635,18 @@ template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
     scores[t] /= total;
   __syncthreads();
   float a = 0;
-  for (int t = 0; t < n; t++)
-    a += scores[t] * m->val[idx][t][g * 256 + j];
+  for (int t = 0; t < n; t++) {
+    int row = Indexed ? groups[b][t / 4] * 4 + t % 4 : t;
+    a += scores[t] * m->val[idx][row][g * 256 + j];
+  }
   m->o[b * Inner + h * 256 + j] = a * sig(q[256 + j]);
 }
+#ifdef SIN_QSA
+static void attention(Memory *m, const Layer &l, int pos, int n, int idx,
+                      const int (*groups)[513] = nullptr) {
+#else
 static void attention(Memory *m, const Layer &l, int pos, int n, int idx) {
+#endif
   project(l.q, m->a, m->q, n);
   project(l.k, m->a, m->k, n);
   project(l.v, m->a, m->val[idx][pos], n);
@@ -621,6 +655,10 @@ static void attention(Memory *m, const Layer &l, int pos, int n, int idx) {
     attend<256><<<dim3(Heads, n), 256>>>(m, idx, pos);
   else if (pos + n <= 1024)
     attend<1024><<<dim3(Heads, n), 256>>>(m, idx, pos);
+#ifdef SIN_QSA
+  else if (groups)
+    attend<2051, true><<<dim3(Heads, n), 256>>>(m, idx, pos, groups);
+#endif
 #ifdef SIN_LONG
   else if (pos + n > 4096)
     attend<1><<<dim3(Heads, n), 256>>>(m, idx, pos);

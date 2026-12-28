@@ -1,0 +1,3 @@
+{"prompt_tokens": 2721, "mode": "serial", "ids": [629, 3682, 20124, 13, 198, 1919, 45366, 4202, 369, 43697, 310, 29358], "same_vulkan": true, "hits": 0, "trials": 0}
+{"prompt_tokens": 2721, "mode": "mtp", "ids": [629, 3682, 20124, 13, 198, 1919, 45366, 4202, 369, 43697, 310, 29358], "same_vulkan": true, "hits": 8, "trials": 8}
+{"prompt_tokens": 2721, "mode": "perturb", "ids": [629, 3682, 20124, 13, 198, 1919, 45366, 4202, 369, 43697, 310, 29358], "same_vulkan": true, "hits": 0, "trials": 27}

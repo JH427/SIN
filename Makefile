@@ -185,3 +185,34 @@ pipeline27-twin: hybrid-hip build/hybrid/pipeline27-twin.so
 build/hybrid/pipeline27-twin.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/twin27.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp src/jobs.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_DENSE27 -DSIN_TWIN27 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: four-long
+four-long: hybrid-hip build/hybrid/four-long.so
+build/hybrid/four-long.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_LONG -DSIN_QSA -DSIN_WAVE32 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: wave32
+wave32: build/format/wave.so hybrid-hip build/hybrid/four-wave.so build/hybrid/pipeline-wave.so
+build/format/wave.so: forge/wave.cpp
+	mkdir -p build/format
+	g++ -std=c++17 -O3 -fPIC -Wall -Wextra -Werror -shared $< -o $@
+
+build/hybrid/pipeline-wave.so: hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp src/jobs.hpp hybrid/project.hip src/selection.hpp src/dequant.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_WAVE32 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+build/hybrid/four-wave.so: hybrid/four.hip hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_WAVE32 --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: wave32-test
+wave32-test: build/format/wave.so
+	python3 -B -m unittest forge.test_wave experimental.forge.quant
+	python3 -B -m experimental.forge.index
+
+.PHONY: shadow-head
+shadow-head: build/hybrid/shadow.so
+build/hybrid/shadow.so: experimental/forge/shadow.hip hybrid/pipeline.hip hybrid/project.hip hybrid/recall.hpp hybrid/routes.hpp src/dequant.hpp src/selection.hpp src/jobs.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 --offload-arch=gfx1151 -shared -fPIC $< -o $@

@@ -23,6 +23,10 @@ TYPES = {
 }
 SCALARS = "BbHhIif?xxQqd"
 # GGUF array element type and exact count for the stock first shard.
+_QSA_ARRAYS = {
+    "qwen4exp.rope.dimension_sections": (5, 4),
+    "qwen4exp.attention.compress_ratios": (5, 41),
+}
 _PLE_ARRAYS = {
     "qwen4exp.ple.layers": (5, 1),
     "qwen4exp.ple.layer_multipliers": (10, 3),
@@ -46,6 +50,7 @@ def directory(
     max_extent=2**20,
     qwen4_ple=False,
     field_positions=None,
+    qwen4_qsa=False,
 ):
     info = os.fstat(f.fileno())
     require(stat.S_ISREG(info.st_mode), "expected regular file")
@@ -80,6 +85,8 @@ def directory(
         require(key not in meta, "duplicate metadata key")
         t = number("I")
         ple_spec = _PLE_ARRAYS.get(key) if qwen4_ple else None
+        if qwen4_qsa:
+            ple_spec = _QSA_ARRAYS.get(key, ple_spec)
         require(not ple_spec or t == 9, "expected PLE array")
         if t == 9:
             subtype, count = number("I"), number("Q")

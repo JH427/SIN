@@ -28,4 +28,4 @@ jobs:
           grep -F 'ftlc: FAILED' "$fixture/log"
           grep -F 'blood.tgz: FAILED' "$fixture/log"
       - name: Model-free CPU checks
-        run: make check-cpu hybrid-test
+        run: make check-cpu hybrid-test wave32-test

@@ -127,6 +127,7 @@ class Dense27:
     def __init__(self, path):
         require(stat.S_ISREG(os.stat(path).st_mode), "expected regular file")
         with model_open(path) as f:
+            self.wave32 = getattr(f, "wave32", None)
             self.info, self.tensors = layout(f)
             self.eps = self.info["rms_epsilon"]
             self.data = mapping(f)
@@ -139,6 +140,7 @@ class Dense27:
 
     def rows(self, name, first, count=1):
         """Return absolute byte offset and byte length, never materialize weights."""
+        require(not getattr(self, "wave32", None), "packed image requires GPU bindings")
         t = self.tensors[name]
         n = t.shape[1] if len(t.shape) == 2 else 1
         require(

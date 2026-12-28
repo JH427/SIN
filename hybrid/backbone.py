@@ -41,6 +41,11 @@ class Backbone:
     def __init__(self, path, library=LIBRARY):
         raw = {}
         with model_open(path) as f:
+            self.wave32 = getattr(f, "wave32", None)
+            require(
+                not self.wave32 or hasattr(self, "binary"),
+                "native layout requires a GPU pipeline",
+            )
             meta, shapes, types = directory(f, raw)
             self.info = p = plan(meta, shapes, types)
             a = meta.get("general.alignment", 32)

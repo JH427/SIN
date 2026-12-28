@@ -9,6 +9,7 @@ from pathlib import Path
 from .backbone import Backbone
 from .delta import Device
 from .inspect_model import require
+from .upload import upload
 
 GPU = str(Path(__file__).resolve().parents[1] / "build/hybrid/device.so")
 P, I = C.c_void_p, C.c_int
@@ -27,10 +28,7 @@ class Resident(Backbone):
             g.hybrid_project.argtypes = [P, I, I, I, I, P, P, P]
             self.work = self.alloc((8192 + 262144) * 4)
             self.weights = self.alloc(len(self.data))
-            src = C.addressof(C.c_char.from_buffer(self.data))
-            require(
-                g.hipMemcpy(self.weights, src, len(self.data), 1) == 0, "upload failed"
-            )
+            upload(g, self.weights, self.data)
             self.deltas = []
             return self
         except BaseException:

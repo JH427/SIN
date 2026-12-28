@@ -40,7 +40,7 @@ Type `/reset` for a fresh conversation or `/quit` to exit. `./sin models scan` f
 |---|---|---|
 | `./sin qwen` | Qwen3 0.6B Q4_0 · 8B Q4_1 · Coder 30B-A3B Instruct Q4_K_M | CLI and local API. Greedy, up to 16,384 positions or the model limit, whichever is smaller. |
 | `./sin pipeline` | Unsloth Qwen3.6-35B-A3B UD-Q4_K_XL · [Qwen3.8-27B Q4_K_M](docs/dense27.md) | Experimental GPU CLI and [streaming API](docs/hybrid-serving.md). 4,096 positions by default, native NextN, optional tools. [Experimental long builds](experimental/stock/README.md) are separate. |
-| `./sin four` | [Qwen4-35B-A3B stock UD-Q4_K_M](docs/qwen4.md) | Experimental, text only. 2,048 positions. No tools or prefix reuse. |
+| `./sin four` | [Qwen4-35B-A3B stock UD-Q4_K_M](docs/qwen4.md) | Experimental, text only. 2,048 default; opt-in `make four-long` and `--ctx 16384` on main. No tools or prefix reuse. |
 | `./sin hybrid` | [35B reference decoder](docs/hybrid-decoder.md) | CPU or mixed HIP research path. Separate from GPU pipeline. |
 | `./sin generate` | TinyStories 260K F32 | Compiler lab only. Requires the full build. |
 
@@ -75,6 +75,12 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 ## Benchmarks
 
 **Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. Engine timings exclude loading and tokenization; HTTP client timings include tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
+
+### Experimental · faster hybrid loading
+
+![Time to resident hybrid model](assets/staging.svg)
+
+Use `./sin chat MODEL --staged-load` on the development branch. Existing weights work. Five warmed startup pairs per model; **not a decode speedup**. [Measurements, optional Wave32 storage, Qwen4 16K validation and quantization results](experimental/forge/native/README.md).
 
 ### FORGE · one-time model compilation
 

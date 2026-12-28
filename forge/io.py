@@ -98,7 +98,7 @@ def manifest(f):
             encode(m) == block
             and m["format"] == "SHNF v2"
             and m["target"] == "gfx1151"
-            and m["layout"] == "execution-page-v1",
+            and m["layout"] in ("execution-page-v1", "wave32-v1"),
             "unknown SHNF layout",
         )
         check(
@@ -137,6 +137,18 @@ def manifest(f):
             )
             for _ in ordered(part):
                 pass
+            if m["layout"] == "wave32-v1" and index != 1:
+                from .wave import transforms
+
+                check(
+                    m["decoder"] in ("pipeline", "four")
+                    and part["wave32"]
+                    == (5120 if m["architecture"] == "qwen35" else 2048)
+                    and bool(transforms(part)),
+                    "invalid wave32 geometry",
+                )
+            else:
+                check("wave32" not in part, "unexpected wave32 section")
             cursor = align(off + size)
         check(cursor == st.st_size, "invalid final section")
         return m
@@ -154,6 +166,11 @@ class Part(str):
 class Section:
     def __init__(self, f, part):
         self.file = f
+        self.wave32 = None
+        if "wave32" in part:
+            from .wave import transforms
+
+            self.wave32 = transforms(part)
         self.base = part["offset"]
         self.size = part["bytes"]
         f.seek(self.base)

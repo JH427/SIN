@@ -13,7 +13,11 @@ make four
 ./sin four "$FIRST" "$SECOND" --serve 18747 --mtp --width 3 --draft-vocab 65536
 ```
 
-The API follows the [hybrid server](hybrid-serving.md) except for the **2,048-position** limit, no tools or prefix reuse and a Qwen4-specific text template with reasoning effort off. The server is unauthenticated: do not forward it. The model ID is the first shard's resolved filename stem. The Qwen3 tool template is not interchangeable. No vision, sampling, IQ1 comparison model or long-range sparse indexer. This is not the Qwen3.8 Horizon Code preset.
+The API follows the [hybrid server](hybrid-serving.md) except for the default **2,048-position** limit, no tools or prefix reuse and a Qwen4-specific text template with reasoning effort off. The server is unauthenticated: do not forward it. The model ID is the first shard's resolved filename stem. The Qwen3 tool template is not interchangeable. No vision, sampling or IQ1 comparison model. This is not the Qwen3.8 Horizon Code preset.
+
+### Experimental 16K context (development branch)
+
+Build `make four-long` and pass `--ctx 16384` to `sin four`, `sin run` or `sin chat` for this model. Above 2,048 positions this selects a separate binary with [indexed attention](../hybrid/qsa.hpp) for both target and predictor. Context includes the prompt and generated IDs. This does not change the default build or extend prefix caching to Qwen4. See [validation and limitations](../experimental/forge/native/README.md#qwen4-indexed-attention).
 
 ### Reducing first-text latency
 
@@ -70,7 +74,7 @@ that two same-shaped tensors contain the same values.
 
 [Four](../hybrid/four.py) maps the first shard privately and uploads it to the GPU. The large IQ4_NL table stays on disk in the second shard. For each input position the host computes 16 row indices from the latest three text IDs and gathers 1,152 encoded bytes via positional reads. The loader checks the first shard's hash multipliers, vocabulary partitions, layer and EOS. The HIP path decodes these rows and applies the lexical gate and dilated convolution in block 1. This does not imply 1,152 physical bytes of disk traffic: page cache and faults matter.
 
-Four residual streams carry 8,192 features. The [mixers](../hybrid/hc4.hpp) normalize the four groups, compute low-rank mixing weights, fold to 2,048 features and inject the block result back into the streams. Gated DeltaNet uses a **sigmoid**, not the Qwen3.6 SiLU output gate. The first eight blocks use [IQ4_XS](../hybrid/iq4.hpp) expert gates and up projections. At this context cap the attention selection budget covers the entire causal history, so attention is dense. Do not raise the limit without implementing the sparse selection rules.
+Four residual streams carry 8,192 features. The [mixers](../hybrid/hc4.hpp) normalize the four groups, compute low-rank mixing weights, fold to 2,048 features and inject the block result back into the streams. Gated DeltaNet uses a **sigmoid**, not the Qwen3.6 SiLU output gate. The first eight blocks use [IQ4_XS](../hybrid/iq4.hpp) expert gates and up projections. At the default context cap the attention selection budget covers the entire causal history, so attention is dense. The long binary ranks completed four-token groups when the budget no longer covers them all.
 
 [Native NextN](../hybrid/four.hip) pairs the normalized successor embedding with each of the four normalized target residual streams. Provisional predictor states are overwritten on commit. The verifier scores the entire target vocabulary, rolls back recurrent banks and overwrites rejected lexical history. The 32-column PLE ring protects all nine preceding positions during a 16-row tile. Two controls are `--tile 1` and omitting `--mtp`. All modes are greedy; a confidence threshold or vocabulary limit changes proposals, never the target.
 

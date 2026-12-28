@@ -1,0 +1,43 @@
+{
+  "mode": "offline, not inference",
+  "tensor": "output.weight",
+  "width": 2048,
+  "height": 248320,
+  "seed": 32,
+  "sampled_rows": 64,
+  "rademacher_probes": 16,
+  "reference": "decoded Q8_0",
+  "reference_bytes": 540344320,
+  "SH4": {
+    "bits_per_weight": 4.5,
+    "projected_tensor_bytes": 286064640,
+    "weight": {
+      "count": 131072,
+      "rmse": 0.0019057184445511505,
+      "max_abs": 0.011003494262695312,
+      "relative_l2": 0.10207768942666734
+    },
+    "projection": {
+      "count": 1024,
+      "rmse": 0.08451183709684686,
+      "max_abs": 0.3108227252960205,
+      "relative_l2": 0.1024991471944205
+    }
+  },
+  "SH6": {
+    "bits_per_weight": 6.5,
+    "projected_tensor_bytes": 413204480,
+    "weight": {
+      "count": 131072,
+      "rmse": 0.00042839025508710607,
+      "max_abs": 0.002445220947265625,
+      "relative_l2": 0.022946247666974662
+    },
+    "projection": {
+      "count": 1024,
+      "rmse": 0.01866033326158029,
+      "max_abs": 0.06969320774078369,
+      "relative_l2": 0.022631956793032735
+    }
+  }
+}

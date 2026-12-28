@@ -3,6 +3,12 @@
 #define SIN_FOUR
 #include "pipeline.hip"
 namespace hybrid_gpu {
+#ifdef SIN_QSA
+#include "qsa.hpp"
+constexpr int FourContext = Context;
+#else
+constexpr int FourContext = 2048;
+#endif
 struct Four {
   float x[Rows * 8192];
   // Predictor fusion is twice the stream width. Never index past the
@@ -11,6 +17,9 @@ struct Four {
   float buf[3][Rows * 8192], low[Rows * 260], history[32][8192],
       ple[Rows * 2048];
   unsigned char raw[Rows * 1152];
+#ifdef SIN_QSA
+  QsaState index;
+#endif
 };
 struct Mix {
   W norm, down, up;
@@ -29,6 +38,9 @@ struct FourModel {
   FourLayer layers[41];
   Mix draft;
   W successor, proposal;
+#ifdef SIN_QSA
+  QsaWeights index[11];
+#endif
 };
 struct FourState {
   Memory m;
@@ -48,15 +60,21 @@ static W slice4(W w, int first, int count) {
   w.rows = count;
   return w;
 }
-static void block4(FourState *s, const FourLayer &a, int i, int pos, int n,
+static void block4(FourState *s, const FourModel &model, int i, int pos, int n,
                    int bank) {
+  const auto &a = model.layers[i];
   auto f = &s->f;
   auto m = &s->m;
   auto l = a.l;
   mix4(f, a.attn, m->a, n);
-  if (i % 4 == 3 || i == 40)
+  if (i % 4 == 3 || i == 40) {
+#ifdef SIN_QSA
+    auto groups = qsa(&f->index, model.index[i / 4], m->a, i / 4, pos, n);
+    attention(m, l, pos, n, i / 4, groups);
+#else
     attention(m, l, pos, n, i / 4);
-  else {
+#endif
+  } else {
     l.z = slice4(l.qkv, 8192, 4096);
     l.qkv.rows = 8192;
     l.alpha = slice4(l.beta, 32, 32);
@@ -97,7 +115,7 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
                          const int *tokens, const u8 *raw, int bank,
                          int predict, int score, int vocab, int *best) {
   if (!s || !model || !tokens || !best || n < 1 || n > Rows || pos < 0 ||
-      pos > 2048 - n || bank < 0 || bank >= Banks || predict < 0 ||
+      pos > FourContext - n || bank < 0 || bank >= Banks || predict < 0 ||
       predict > 2 || (predict == 2 && n != 1) || vocab < 256 || vocab > Vocab)
     return -1;
   auto f = &s->f;
@@ -122,7 +140,7 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
     for (int i = 0; i < 40; i++) {
       if (i == 1)
         ple4(f, model->ple, pos, n);
-      block4(s, model->layers[i], i, pos, n, bank);
+      block4(s, *model, i, pos, n, bank);
     }
   } else {
     auto &a = model->layers[40];
@@ -134,7 +152,7 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
       project(a.l.eh, f->fused + b * 4096, f->x + b * 2048, span);
       b += span;
     }
-    block4(s, a, 40, pos, n, bank);
+    block4(s, *model, 40, pos, n, bank);
   }
   if (!score)
     return hipGetLastError() == hipSuccess ? 0 : -5;
@@ -156,7 +174,12 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
     rows += (n - 1) * Width;
     count = 1;
   }
-  dense<8>(output, rows, m->logits, count);
+#ifdef SIN_WAVE32
+  if (output.kind == 108)
+    dense<108>(output, rows, m->logits, count);
+  else
+#endif
+    dense<8>(output, rows, m->logits, count);
   select_best<false>
       <<<dim3(256, count), 256>>>(m->logits, output.rows, m->parts, m->best);
   select_best<true><<<dim3(1, count), 256>>>(nullptr, 0, m->parts, m->best);

@@ -73,6 +73,11 @@ def parser():
         type=Path,
         help="new file (default: ~/.local/share/sin/models/NAME.shnf)",
     )
+    build.add_argument(
+        "--wave32",
+        action="store_true",
+        help="experimental interleaved hybrid image; needs -o and make wave32",
+    )
     source_options(build)
     compile_options(build)
     check = commands.add_parser(
@@ -102,11 +107,19 @@ def parser():
     chat.add_argument("prompt", nargs="?")
     chat.add_argument("-n", type=int, default=256)
     chat.add_argument("--tuned", action="store_true")
+    chat.add_argument(
+        "--staged-load",
+        action="store_true",
+        help="overlap mapped reads and hybrid GPU upload",
+    )
+    chat.add_argument(
+        "--ctx", type=int, help="Qwen4 only: beyond 2048 requires make four-long"
+    )
     run = commands.add_parser(
         "run",
         help="run GGUF or SHNF",
         usage="sin run MODEL [PROMPT] [DECODER OPTIONS]",
-        description="Pass --tuned after MODEL to use cached tuning settings.",
+        description="Use --tuned for cached settings; --staged-load for hybrid GPU uploads.",
     )
     run.add_argument("model")
     run.add_argument(
@@ -191,10 +204,12 @@ def check_output(path):
         raise FileExistsError(f"refusing to overwrite {path}")
 
 
-def build(source, output, optimize, second=None, sidecar=None):
+def build(source, output, optimize, second=None, sidecar=None, *, wave32=False):
     check_output(output)
     # format.staging creates the private directory and publishes without replacement.
-    result = compile_model(source, output, second=second, sidecar=sidecar)
+    result = compile_model(
+        source, output, second=second, sidecar=sidecar, wave32=wave32
+    )
     if optimize == "maximum":
         from .runtime import tune
 
@@ -279,13 +294,24 @@ def main(argv=None):
         if args.command in ("run", "chat", "inspect", "verify", "restore", "tune"):
             args.model = resolve(args.model)
         if args.command == "chat" or (
-            args.command == "run" and args.options in ([], ["--tuned"])
+            args.command == "run" and set(args.options) <= {"--tuned", "--staged-load"}
         ):
             from .chat import chat
 
             if args.command == "run":
-                return chat(args.model, tuned=bool(args.options))
-            return chat(args.model, args.prompt, args.n, args.tuned)
+                return chat(
+                    args.model,
+                    tuned="--tuned" in args.options,
+                    **({"staged": True} if "--staged-load" in args.options else {}),
+                )
+            return chat(
+                args.model,
+                args.prompt,
+                args.n,
+                args.tuned,
+                staged=args.staged_load,
+                ctx=args.ctx,
+            )
         if args.command == "run":
             from .runtime import run
 
@@ -313,6 +339,8 @@ def main(argv=None):
                 )
             )
         else:
+            if args.wave32 and not args.output:
+                cli.error("--wave32 requires a separate --output path")
             output = (
                 args.output.expanduser()
                 if args.output
@@ -320,13 +348,25 @@ def main(argv=None):
             )
             if args.dry_run:
                 check_output(output)
-                info = inspect(args.model, second=args.second, sidecar=args.sidecar)
+                info = inspect(
+                    args.model,
+                    second=args.second,
+                    sidecar=args.sidecar,
+                    wave32=args.wave32,
+                )
                 if info["format"] != "GGUF" or not info["decoder"]:
                     raise ValueError("expected a supported GGUF source")
                 emit(dict(info, dry_run=True, output=str(output)))
             else:
                 emit(
-                    build(args.model, output, args.optimize, args.second, args.sidecar)
+                    build(
+                        args.model,
+                        output,
+                        args.optimize,
+                        args.second,
+                        args.sidecar,
+                        wave32=args.wave32,
+                    )
                 )
     except (OSError, ValueError, RuntimeError, ImportError) as exc:
         cli.exit(1, f"sin: {exc}\n")

@@ -10,11 +10,12 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 from .io import HEADER, align, check, encode, manifest, ordered
+from .wave import LAYOUT, convert, transforms
 
 CHUNK = 8 << 20
 
 
-def prepare(path, second=None, sidecar=None):
+def prepare(path, second=None, sidecar=None, *, wave32=False):
     from .plan import plan, sources
 
     files = sources(path, second, sidecar)
@@ -54,11 +55,15 @@ def prepare(path, second=None, sidecar=None):
                 "rows": rows,
             }
         )
+        if wave32 and index != 1:
+            check(decoder in ("pipeline", "four"), "wave32 requires a hybrid model")
+            parts[-1]["wave32"] = 5120 if arch == "qwen35" else 2048
+            check(transforms(parts[-1]), "no wave32 transforms")
         base += size
     return files, {
         "architecture": arch,
         "decoder": decoder,
-        "layout": "execution-page-v1",
+        "layout": LAYOUT if wave32 else "execution-page-v1",
         "format": "SHNF v2",
         "target": "gfx1151",
         "parts": parts,
@@ -79,13 +84,13 @@ def report(m):
     }
 
 
-def inspect(path, second=None, sidecar=None):
+def inspect(path, second=None, sidecar=None, *, wave32=False):
     with open(path, "rb") as src:
         m = manifest(src)
     if m is not None:
         check(not second and not sidecar, "SHNF already includes its sections")
         return report(m)
-    _, m = prepare(path, second, sidecar)
+    _, m = prepare(path, second, sidecar, wave32=wave32)
     return {
         **report(m),
         "format": "GGUF",
@@ -133,11 +138,19 @@ def pack(src, out, p):
     out.seek(base)
     out.write(header)
     p["directory_sha256"] = hashlib.sha256(header).hexdigest()
-    for _, _, old, length, _, new in ordered(p):
+    ops = transforms(p) if "wave32" in p else {}
+    for name, _, old, length, _, new in ordered(p):
         out.seek(base + new)
-        for data in chunks(src, old, length):
-            h.update(data)
-            out.write(data)
+        if name in ops:
+            for data in chunks(src, old, length):
+                h.update(data)
+            if not ops[name][3]:
+                for data in convert(src, 0, ops[name]):
+                    out.write(data)
+        else:
+            for data in chunks(src, old, length):
+                h.update(data)
+                out.write(data)
     check(os.fstat(src.fileno()).st_size == p["source_bytes"], "source length changed")
     p["source_sha256"] = h.hexdigest()
 
@@ -154,8 +167,14 @@ def reconstruct(f, p, out=None):
     h = hashlib.sha256(header)
     if out:
         out.write(header)
-    for _, _, _, length, _, off in ordered(p):
-        for data in chunks(f, base + off, length):
+    ops = transforms(p) if "wave32" in p else {}
+    for name, _, _, length, _, off in ordered(p):
+        stream = (
+            convert(f, base, ops[name], True)
+            if name in ops
+            else chunks(f, base + off, length)
+        )
+        for data in stream:
             h.update(data)
             if out:
                 out.write(data)
@@ -190,9 +209,9 @@ def staging(output, size):
             os.close(fd)
 
 
-def compile_model(path, output, second=None, sidecar=None):
+def compile_model(path, output, second=None, sidecar=None, *, wave32=False):
     start = time.perf_counter()
-    files, m = prepare(path, second, sidecar)
+    files, m = prepare(path, second, sidecar, wave32=wave32)
     with staging(output, m["bytes"]) as out:
         out.truncate(m["bytes"])
         for file, p in zip(files, m["parts"], strict=True):
@@ -223,7 +242,9 @@ def verify(path, against=None, second=None, sidecar=None):
         m = manifest(f)
         check(m is not None, "expected SHNF v2")
         if against:
-            files, expected = prepare(against, second, sidecar)
+            files, expected = prepare(
+                against, second, sidecar, wave32=m["layout"] == LAYOUT
+            )
             for file, p in zip(files, expected["parts"], strict=True):
                 with open(file, "rb") as src:
                     p["source_sha256"] = hash_range(src, 0, p["source_bytes"])

@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from forge.io import model_open
+from forge.wave import bind_weight
 from qwen.gguf import BPE
 
 from .decode import LIB
@@ -85,7 +86,14 @@ class Pipeline(Resident):
     def __enter__(self):
         super().__enter__()
         try:
-            g = self.ops = C.CDLL(str(Path(LIB).with_name(self.binary)))
+            binary = self.binary
+            if self.wave32 and self.info["architecture"] == "qwen35moe":
+                require(binary == "pipeline.so", "Wave32 MoE needs short context")
+                binary = "pipeline-wave.so"
+                require(Path(LIB).with_name(binary).exists(), "run make wave32")
+            g = self.ops = C.CDLL(str(Path(LIB).with_name(binary)))
+            if binary == "pipeline-wave.so":
+                require(hasattr(g, "pipeline_wave32"), "rebuild with make wave32")
             for name in ("pipeline_bytes", "pipeline_model_bytes"):
                 getattr(g, name).restype = C.c_size_t
             require(g.pipeline_context() == self.context, "rebuild with make pipeline")
@@ -116,12 +124,15 @@ class Pipeline(Resident):
             def weight(name, kinds):
                 t = self.tensors[name]
                 require(t.kind in kinds, f"unsupported pipeline encoding: {name}")
+                kind, offset, stride = bind_weight(
+                    name, t.kind, t.offset, t.shape, t.stride, self.wave32
+                )
                 return Weight(
-                    self.weights + t.offset,
-                    t.kind,
+                    self.weights + offset,
+                    kind,
                     t.shape[0],
                     t.shape[1] if len(t.shape) > 1 else 1,
-                    t.stride,
+                    stride,
                 )
 
             fields = self.bind(weight)
@@ -359,6 +370,7 @@ class Pipeline27(Pipeline):
         from .dense27 import Dense27
 
         model = Dense27(path)
+        self.wave32 = model.wave32
         self.data = model.data
         self.info = model.info
         self.tensors = model.tensors

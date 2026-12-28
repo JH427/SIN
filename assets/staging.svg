@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 335" role="img" aria-labelledby="title desc">
+<title id="title">Hybrid startup time, direct and staged loading</title>
+<desc id="desc">Five warmed pairs per model. Loading into HIP, not inference. Shorter bars are faster.</desc>
+<rect width="900" height="335" rx="14" fill="#10141d"/>
+<g fill="#f3f5fc" font-family="system-ui,sans-serif" font-size="15">
+<text x="28" y="40" font-size="23" font-weight="bold">SHNF · time to resident model</text>
+<text x="620" y="40" fill="#adc3df">■ Direct</text><text x="725" y="40" fill="#50e4bd">■ Staged</text>
+<text x="28" y="97">Qwen3.6 · 35B</text>
+<rect x="180" y="68" width="371.32" height="17" rx="3" fill="#adc3df"/><text x="561.32" y="82" fill="#adc3df">4.64 s</text>
+<rect x="180" y="94" width="177.30" height="17" rx="3" fill="#50e4bd"/><text x="367.30" y="108" fill="#50e4bd">2.22 s</text>
+<text x="858" text-anchor="end" y="97" fill="#50e4bd" font-size="20">−52.0%</text>
+<text x="28" y="173">Qwen3.8 · 27B</text>
+<rect x="180" y="144" width="307.17" height="17" rx="3" fill="#adc3df"/><text x="497.17" y="158" fill="#adc3df">3.84 s</text>
+<rect x="180" y="170" width="160.58" height="17" rx="3" fill="#50e4bd"/><text x="350.58" y="184" fill="#50e4bd">2.01 s</text>
+<text x="858" text-anchor="end" y="173" fill="#50e4bd" font-size="20">−47.6%</text>
+<text x="28" y="249">Qwen4 · 35B</text>
+<rect x="180" y="220" width="498.04" height="17" rx="3" fill="#adc3df"/><text x="688.04" y="234" fill="#adc3df">6.23 s</text>
+<rect x="180" y="246" width="288.61" height="17" rx="3" fill="#50e4bd"/><text x="478.61" y="260" fill="#50e4bd">3.61 s</text>
+<text x="858" text-anchor="end" y="249" fill="#50e4bd" font-size="20">−42.7%</text>
+<text x="28" y="310" fill="#adc3df">gfx1151 · five warm pairs · median seconds and median paired savings · excludes generation</text></g></svg>
