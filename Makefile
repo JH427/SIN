@@ -105,7 +105,7 @@ check-cpu:
 	python3 -m unittest discover -s tests -p 'test_policy.py'
 	python3 -B -m hybrid.test_inspect
 	python3 -B -m hybrid.test_dense27
-	python3 -B -m unittest hybrid.test_qwen4 hybrid.test_ple4
+	python3 -B -m unittest hybrid.test_qwen4 hybrid.test_ple4 experimental.warp.test_warp
 	python3 -B -m experimental.context_suite --self-test
 	python3 -B -m hybrid.test_delta
 check-hybrid:
@@ -340,3 +340,9 @@ jet: hybrid-hip build/hybrid/four-quad.so build/hybrid/four-jet.so
 build/hybrid/four-jet.so: hybrid/four.hip hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: ignition
+ignition: jet build/hybrid/four-elastic.so build/hybrid/four-ignition.so
+build/hybrid/four-ignition.so: hybrid/four.hip hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_ELASTIC -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 420" role="img" aria-labelledby="title desc">
+<title id="title">IGNITION · Qwen4 four-way experiment</title>
+<desc id="desc">Median generated IDs per second after the first token for Quad, Jet, Elastic and their combination.</desc>
+<rect width="940" height="420" rx="16" fill="#10141d"/>
+<g font-family="system-ui,sans-serif" fill="#ebeffa" font-size="15">
+<text x="25" y="36" font-size="22" font-weight="bold">WARP / IGNITION · Qwen4 decode IDs/s</text>
+<text x="25" y="64" fill="#c3cee2">Radeon 8060S · identical output IDs · four balanced rounds after warmup · higher is better</text>
+<text x="260" y="104" font-weight="bold">Quad</text>
+<text x="425" y="104" font-weight="bold">Jet</text>
+<text x="590" y="104" font-weight="bold">Elastic</text>
+<text x="755" y="104" font-weight="bold">Ignition</text>
+<text x="25" y="144">Cache · 128</text>
+<text x="260" y="140" fill="#adc3df">101.99</text><rect x="260" y="148" width="79.55" height="6" rx="3" fill="#adc3df"/>
+<text x="425" y="140" fill="#50e4bd">105.58</text><rect x="425" y="148" width="82.35" height="6" rx="3" fill="#50e4bd"/>
+<text x="590" y="140" fill="#adc3df">102.34</text><rect x="590" y="148" width="79.83" height="6" rx="3" fill="#adc3df"/>
+<text x="755" y="140" fill="#adc3df">105.37</text><rect x="755" y="148" width="82.19" height="6" rx="3" fill="#adc3df"/>
+<text x="25" y="193">Story · 128</text>
+<text x="260" y="189" fill="#adc3df">69.16</text><rect x="260" y="197" width="53.95" height="6" rx="3" fill="#adc3df"/>
+<text x="425" y="189" fill="#adc3df">72.17</text><rect x="425" y="197" width="56.29" height="6" rx="3" fill="#adc3df"/>
+<text x="590" y="189" fill="#adc3df">69.13</text><rect x="590" y="197" width="53.92" height="6" rx="3" fill="#adc3df"/>
+<text x="755" y="189" fill="#50e4bd">72.41</text><rect x="755" y="197" width="56.48" height="6" rx="3" fill="#50e4bd"/>
+<text x="25" y="242">Orders · 128</text>
+<text x="260" y="238" fill="#adc3df">114.44</text><rect x="260" y="246" width="89.26" height="6" rx="3" fill="#adc3df"/>
+<text x="425" y="238" fill="#adc3df">116.55</text><rect x="425" y="246" width="90.91" height="6" rx="3" fill="#adc3df"/>
+<text x="590" y="238" fill="#adc3df">115.94</text><rect x="590" y="246" width="90.43" height="6" rx="3" fill="#adc3df"/>
+<text x="755" y="238" fill="#50e4bd">119.18</text><rect x="755" y="246" width="92.96" height="6" rx="3" fill="#50e4bd"/>
+<text x="25" y="291">Assignments · 128</text>
+<text x="260" y="287" fill="#adc3df">128.87</text><rect x="260" y="295" width="100.51" height="6" rx="3" fill="#adc3df"/>
+<text x="425" y="287" fill="#adc3df">132.45</text><rect x="425" y="295" width="103.31" height="6" rx="3" fill="#adc3df"/>
+<text x="590" y="287" fill="#adc3df">141.26</text><rect x="590" y="295" width="110.18" height="6" rx="3" fill="#adc3df"/>
+<text x="755" y="287" fill="#50e4bd">142.67</text><rect x="755" y="295" width="111.28" height="6" rx="3" fill="#50e4bd"/>
+<text x="25" y="340">Assignments · 512</text>
+<text x="260" y="336" fill="#adc3df">129.59</text><rect x="260" y="344" width="101.08" height="6" rx="3" fill="#adc3df"/>
+<text x="425" y="336" fill="#adc3df">133.24</text><rect x="425" y="344" width="103.93" height="6" rx="3" fill="#adc3df"/>
+<text x="590" y="336" fill="#adc3df">152.83</text><rect x="590" y="344" width="119.21" height="6" rx="3" fill="#adc3df"/>
+<text x="755" y="336" fill="#50e4bd">153.60</text><rect x="755" y="344" width="119.81" height="6" rx="3" fill="#50e4bd"/>
+<text x="25" y="391" fill="#c3cee2">Fixed output lengths · the 512-ID follow-up repeats the assignments prompt · not an external comparison</text></g></svg>
