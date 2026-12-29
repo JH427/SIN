@@ -95,7 +95,12 @@ static void block4(FourState *s, const FourModel &model, int i, int pos, int n,
     attention(m, l, pos, n, i / 4);
 #endif
   } else {
-    l.z = slice4(l.qkv, 8192, 4096);
+#ifdef SIN_TITAN
+    // Unused descriptor holds the optional panel copy, never the only weights.
+    if (!(n <= 6 && (l.z.kind == 308 || l.z.kind == 316)) &&
+        !(n % 16 == 0 && (l.z.kind == 408 || l.z.kind == 416)))
+#endif
+      l.z = slice4(l.qkv, 8192, 4096);
     l.qkv.rows = 8192;
     l.alpha = slice4(l.beta, 32, 32);
     l.beta.rows = 32;
@@ -131,6 +136,9 @@ __global__ void fuse4(Four *f, const float *embedding, W en, W hn) {
 }
 extern "C" size_t four_bytes() { return sizeof(FourState); }
 extern "C" size_t four_model_bytes() { return sizeof(FourModel); }
+#ifdef SIN_TITAN
+#include "../experimental/warp/titan_probe.hpp"
+#endif
 #ifdef SIN_SIEVE
 #include "../experimental/warp/sieve.hpp"
 extern "C" int sieve_step(Sieve *workspace, int k, FourState *s,

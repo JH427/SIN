@@ -488,6 +488,10 @@ __global__ void finish(Memory *m) {
   m->x[i] = a;
 #endif
 }
+#ifdef SIN_TITAN
+#include "../experimental/warp/titan.hpp"
+#include "../experimental/warp/titan_matrix.hpp"
+#endif
 #include "routes.hpp"
 static void ffn(Memory *m, const Layer &l, int n) {
 #ifndef SIN_FOUR
@@ -515,15 +519,25 @@ static void ffn(Memory *m, const Layer &l, int n) {
     else
       dense<0>(l.shared, m->a, m->shared, n);
   }
-#ifdef SIN_FOUR
-  if (l.sg.kind == 13)
-    dense<13, true>(l.sg, m->a, m->sg, n, l.su);
-  else if (l.sg.kind == 12)
-    dense<12, true>(l.sg, m->a, m->sg, n, l.su);
-  else
+#ifdef SIN_TITAN
+  if (n % 16 == 0 && l.en.kind == 416) {
+    titan_dense<64>(m, l.en, m->a, m->sg, n);
+    titan_dense<64>(m, l.hn, m->a, m->sd, n, false);
+    titan_glu<<<2 * n, 256>>>(m->sg, m->sd);
+    titan_dense<16>(m, l.eh, m->sg, m->sd, n);
+  } else
 #endif
-    dense<8, true>(l.sg, m->a, m->sg, n, l.su);
-  project(l.sd, m->sg, m->sd, n);
+  {
+#ifdef SIN_FOUR
+    if (l.sg.kind == 13)
+      dense<13, true>(l.sg, m->a, m->sg, n, l.su);
+    else if (l.sg.kind == 12)
+      dense<12, true>(l.sg, m->a, m->sg, n, l.su);
+    else
+#endif
+      dense<8, true>(l.sg, m->a, m->sg, n, l.su);
+    project(l.sd, m->sg, m->sd, n);
+  }
 #ifdef SIN_EXPERT16
   // Never apply approximate expert products to verification rows.
   constexpr int group_min = 64;
@@ -654,7 +668,14 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
       W qkvz = l.qkv, ba = l.beta;
       qkvz.rows = 12288;
       ba.rows = 64;
-      project(qkvz, m->a, m->columns, 1);
+#ifdef SIN_TITAN
+      if (l.z.kind == 308)
+        titan_run<false>(m, l.z, 1);
+      else if (l.z.kind == 316)
+        titan_run<true>(m, l.z, 1);
+      else
+#endif
+        project(qkvz, m->a, m->columns, 1);
       project(ba, m->a, m->beta, 1);
       convolve<<<32, 256>>>(m->conv[idx][0], m->columns, l.taps, m->q, pos);
       delta<1, true><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
@@ -672,7 +693,14 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
       W qkvz = l.qkv, ba = l.beta;
       qkvz.rows = 12288;
       ba.rows = 64;
-      project(qkvz, m->a, m->columns, n);
+#ifdef SIN_TITAN
+      if (l.z.kind == 308)
+        titan_run<false>(m, l.z, n);
+      else if (l.z.kind == 316)
+        titan_run<true>(m, l.z, n);
+      else
+#endif
+        project(qkvz, m->a, m->columns, n);
       project(ba, m->a, m->beta, n);
       convolve<12288><<<dim3(32, n), 256>>>(m->conv[idx][0], m->columns, l.taps,
                                             m->q, pos);
@@ -682,8 +710,17 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
     }
   }
 #endif
-  project(l.qkv, m->a, m->columns, n);
-  project(l.z, m->a, m->z, n);
+#ifdef SIN_TITAN
+  if (l.z.kind == 408)
+    titan_prompt<false>(m, l.z, n);
+  else if (l.z.kind == 416)
+    titan_prompt<true>(m, l.z, n);
+  else
+#endif
+  {
+    project(l.qkv, m->a, m->columns, n);
+    project(l.z, m->a, m->z, n);
+  }
   project(l.alpha, m->a, m->alpha, n);
   project(l.beta, m->a, m->beta, n);
   convolve<<<dim3(Channels / 256, n), 256>>>(m->conv[idx][0], m->columns,
@@ -715,7 +752,12 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
   else
     delta<1, SigmoidGate>
         <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank);
-  project(l.ssm_out, m->o, m->res, n);
+#ifdef SIN_TITAN
+  if (n % 16 == 0 && l.norm.kind == 416)
+    titan_dense<128>(m, l.norm, m->o, m->res, n);
+  else
+#endif
+    project(l.ssm_out, m->o, m->res, n);
 }
 // Normalize and rotate exactly the first 64 channels of each text head.
 template <class Layout = LinearRows>
@@ -837,7 +879,12 @@ static void attention(Memory *m, const Layer &l, int pos, int n, int idx,
 #else
 static void attention(Memory *m, const Layer &l, int pos, int n, int idx) {
 #endif
-  project(l.q, m->a, m->q, n);
+#ifdef SIN_TITAN
+  if (n % 16 == 0 && l.post.kind == 416)
+    titan_dense<64>(m, l.post, m->a, m->q, n);
+  else
+#endif
+    project(l.q, m->a, m->q, n);
   project(l.k, m->a, m->k, n);
   project(l.v, m->a, m->val[idx][pos], n);
   rotary<<<dim3(Heads + KV, n), 256>>>(m, l.qn, l.kn, idx, pos);
@@ -860,7 +907,12 @@ static void attention(Memory *m, const Layer &l, int pos, int n, int idx) {
 #endif
   else
     attend<4096><<<dim3(Heads, n), 256>>>(m, idx, pos);
-  project(l.o, m->o, m->res, n);
+#ifdef SIN_TITAN
+  if (n % 16 == 0 && l.norm.kind == 416)
+    titan_dense<128>(m, l.norm, m->o, m->res, n);
+  else
+#endif
+    project(l.o, m->o, m->res, n);
 }
 // Earlier NextN rows have no downstream layer. Only their K/V (and QSA
 // index keys on Four) are observable when proposing the next token.

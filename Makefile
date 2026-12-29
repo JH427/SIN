@@ -358,3 +358,13 @@ sieve: hybrid-hip distribution build/hybrid/four-quad.so build/hybrid/four-sieve
 build/hybrid/four-sieve.so: hybrid/four.hip experimental/warp/sieve.hpp hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_SIEVE -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: titan
+titan: hybrid-hip distribution build/hybrid/four-quad.so build/hybrid/four-titan.so build/hybrid/four-titan-fine.so
+build/hybrid/four-titan.so: hybrid/four.hip experimental/warp/titan.hpp experimental/warp/titan_probe.hpp experimental/warp/titan_matrix.hpp hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_TITAN -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+build/hybrid/four-titan-fine.so: hybrid/four.hip experimental/warp/titan.hpp experimental/warp/titan_probe.hpp experimental/warp/titan_matrix.hpp hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_TITAN -DSIN_TITAN_FINE -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@

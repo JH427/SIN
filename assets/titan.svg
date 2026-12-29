@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 409" role="img" aria-labelledby="title desc">
+<title id="title">TITAN · time to first token versus continuation agreement</title>
+<desc id="desc">Faster prefill does not imply identical generation. Three approximate matrix policies compared with Jet on 60 overlapping 128-token contexts.</desc>
+<rect width="920" height="409" rx="16" fill="#10141d"/>
+<g font-family="system-ui,sans-serif" font-size="15" fill="#ebeffa">
+<text x="25" y="38" font-size="23" font-weight="bold">TITAN · Qwen4 integer matrix engine</text>
+<text x="25" y="67" fill="#c3cee2">Radeon 8060S · 128 input IDs / 16 outputs · 60 overlapping contexts · one pair each</text>
+<text x="170" y="114" fill="#50e4bd">Median first-token time saved vs Jet</text>
+<text x="636" y="114" fill="#f9b475">Matching continuations</text>
+<text x="25" y="162" font-size="18">Split</text><rect x="170" y="142" width="299.53" height="26" rx="3" fill="#50e4bd"/><text x="479.53" y="161">17.62%</text><rect x="636" y="142" width="164" height="26" rx="3" fill="#343f55"/><rect x="636" y="142" width="128.47" height="26" rx="3" fill="#f9b475"/><text x="820" y="161">47/60</text>
+<text x="25" y="230" font-size="18">Fine</text><rect x="170" y="210" width="199.73" height="26" rx="3" fill="#50e4bd"/><text x="379.73" y="229">11.75%</text><rect x="636" y="210" width="164" height="26" rx="3" fill="#343f55"/><rect x="636" y="210" width="158.53" height="26" rx="3" fill="#f9b475"/><text x="820" y="229">58/60</text>
+<text x="25" y="298" font-size="18">Guard</text><rect x="170" y="278" width="85.06" height="26" rx="3" fill="#50e4bd"/><text x="265.06" y="297">5.00%</text><rect x="636" y="278" width="164" height="26" rx="3" fill="#343f55"/><rect x="636" y="278" width="161.27" height="26" rx="3" fill="#f9b475"/><text x="820" y="297">59/60</text>
+<text x="25" y="353" fill="#c3cee2">Split: 2 activation bytes · Fine: 3 bytes · Guard: Fine except recurrent input projections</text>
+<text x="25" y="383" fill="#f9b475">All three use the original Q8 weight values. None guarantees exact greedy output.</text></g></svg>

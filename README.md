@@ -80,6 +80,10 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
+[TITAN · Qwen4 integer matrix engine](experimental/warp/titan_results/README.md) reduced time to first token from **11.28 to 9.34 seconds** on a repeated 4,096-ID ledger versus Jet. That fast configuration changed **13 of 60** short continuations on a separate stress test. Higher precision reduced drift but did not eliminate it. Experimental only; no change to normal inference.
+
+![TITAN prompt speed and greedy agreement](assets/titan.svg)
+
 [SIEVE · approximate Qwen4 vocabulary search](experimental/warp/sieve_results/README.md) scans native four-bit rows, then rescores selected IDs with the original Q8 weights. The Rescue variant saved **35.79–43.74% on the isolated head** and **1.88–3.64% on four complete requests** versus Quad. It changed 2 of 60 additional short continuations. The subsequent Stripe grouping recovered both on those same fixtures; it is still approximate. Lab only, not used by `sin run` or `sin chat`.
 
 [FRACTAL GPU verification](experimental/warp/gpu/README.md) now scores a short Qwen4 candidate tree in one target batch. It reduced target time versus evaluating **two** paths separately, but neither tested branch policy beat the ordinary **single** path on complete requests. Research only; no change to serving defaults.
