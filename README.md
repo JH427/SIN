@@ -80,6 +80,8 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
+[FRACTAL GPU verification](experimental/warp/gpu/README.md) now scores a short Qwen4 candidate tree in one target batch. It reduced target time versus evaluating **two** paths separately, but neither tested branch policy beat the ordinary **single** path on complete requests. Research only; no change to serving defaults.
+
 ![Qwen4 four-way generation comparison](assets/ignition.svg)
 
 ### Research · Qwen4 verification kernels

@@ -115,14 +115,15 @@ __global__ void hc4_lexical(Four *s, W query_norm, W key_norm, W conv_norm,
 
 // Publish the whole batch before reading any taps. The ring holds both
 // the nine preceding positions and all current rows without aliasing.
-__global__ void hc4_conv(Four *s, W conv, int pos) {
+template <class Layout = LinearRows>
+__global__ void hc4_conv(Four *s, W conv, int pos, Layout layout = {}) {
   static_assert(9 + Rows <= Ring);
   int b = blockIdx.y, i = blockIdx.x * 256 + threadIdx.x;
   auto taps = conv.p + i * conv.stride;
   float acc = 0;
 #pragma unroll
   for (int a = 0; a < 4; ++a) {
-    int p = pos + b - 9 + 3 * a;
+    int p = layout.row(pos, b, pos + layout.depth(b) - 9 + 3 * a);
     if (p >= 0)
       acc = fmaf(s->history[p % Ring][i], h(taps + 2 * a), acc);
   }

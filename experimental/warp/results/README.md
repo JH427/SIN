@@ -43,7 +43,7 @@ All 256 output IDs across four continuations matched. When branching at the firs
 
 The weakest-margin policy added three IDs on the cache example and four on the story, none on orders or assignments. It shares more prefixes, so it would require fewer distinct candidate rows in a tree kernel. **The replay does not implement that kernel.** It separately verifies the alternate continuation and advances with the first-position policy to keep the next comparison at the same root. Any host reads of logits, replays and checkpoint transfers here are for validation only.
 
-Next test: predict which forks to skip entirely, then compare direct parent-indexed execution to linear verification including scheduling and rollback. Seven extra IDs across 54 opportunities leaves little room for extra overhead.
+Follow-up: [parent-indexed GPU verification vs linear verification](../gpu/README.md), including scheduling and rollback. Seven extra IDs across 54 opportunities leaves little room for extra overhead.
 
 ## Reproduction
 

@@ -564,13 +564,22 @@ static void ffn(Memory *m, const Layer &l, int n) {
   finish<<<n * 8, 256>>>(m);
 }
 #endif
-template <int Stride = Channels>
+// A linear batch is its own path. The experimental tree build supplies
+// a different compile-time mapping for parent banks and causal positions.
+struct LinearRows {
+  __device__ int depth(int b) const { return b; }
+  __device__ int row(int, int, int t) const { return t; }
+  __device__ int source(int b) const { return b ? b - 1 : 0; }
+  __device__ int dest(int b) const { return b; }
+};
+template <int Stride = Channels, class Layout = LinearRows>
 __global__ void convolve(float *history, const float *columns, W taps,
-                         float *qkv, int pos) {
+                         float *qkv, int pos, Layout layout = {}) {
   int j = blockIdx.x * 256 + threadIdx.x, t = pos + blockIdx.y;
   float s = 0;
   for (int k = 0; k < 4; k++) {
-    int col = t + k - 3;
+    int col =
+        layout.row(pos, blockIdx.y, pos + layout.depth(blockIdx.y) + k - 3);
     if (col >= 0) {
       float v = col < pos ? history[(col % Ring) * Channels + j]
                           : columns[(col - pos) * Stride + j];
@@ -582,9 +591,10 @@ __global__ void convolve(float *history, const float *columns, W taps,
 }
 // First input is always consumed. Later rows land in successive banks;
 // rejecting it costs a cursor decision, never a device-to-host state copy.
-template <int N, bool SigmoidGate = false, bool Packed = SigmoidGate && N == 1>
+template <int N, bool SigmoidGate = false, bool Packed = SigmoidGate && N == 1,
+          class Layout = LinearRows>
 __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank,
-                      int rows = N) {
+                      int rows = N, Layout layout = {}) {
   int h = blockIdx.x, j = threadIdx.x;
   __shared__ float buf[128];
   auto reduce = [&](float x) {
@@ -612,8 +622,9 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank,
     float decay =
         expf(f(a, h) * (fmaxf(alpha, 0) + log1pf(expf(-fabsf(alpha)))));
     auto before =
-        m->state[(bank + (b ? b - 1 : 0)) % Banks][layer] + h * 16384 + j;
-    auto after = m->state[(bank + b) % Banks][layer] + h * 16384 + j;
+        m->state[(bank + layout.source(b)) % Banks][layer] + h * 16384 + j;
+    auto after =
+        m->state[(bank + layout.dest(b)) % Banks][layer] + h * 16384 + j;
     float pred = 0;
     for (int i = 0; i < 128; i++)
       pred += k[i] * (before[i * 128] * decay);
@@ -707,7 +718,9 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
   project(l.ssm_out, m->o, m->res, n);
 }
 // Normalize and rotate exactly the first 64 channels of each text head.
-__global__ void rotary(Memory *m, W qn, W kn, int idx, int pos) {
+template <class Layout = LinearRows>
+__global__ void rotary(Memory *m, W qn, W kn, int idx, int pos,
+                       Layout layout = {}) {
   int j = threadIdx.x, h = blockIdx.x, b = blockIdx.y;
   if (gridDim.x == KV)
     h += Heads; // key-only predictor history
@@ -724,22 +737,23 @@ __global__ void rotary(Memory *m, W qn, W kn, int idx, int pos) {
   if (j < 64) {
     int i = j % 32;
     float s, c;
-    sincosf((pos + b) * powf(1e7f, -i / 32.f), &s, &c);
+    sincosf((pos + layout.depth(b)) * powf(1e7f, -i / 32.f), &s, &c);
     y[j] = v[j] * c + (j < 32 ? -v[j + 32] : v[j - 32]) * s;
   } else
     y[j] = v[j];
 }
 #ifdef SIN_QSA
-template <int Capacity, bool Indexed = false>
+template <int Capacity, bool Indexed = false, class Layout = LinearRows>
 __global__ void attend(Memory *m, int idx, int pos,
-                       const int (*groups)[513] = nullptr) {
+                       const int (*groups)[513] = nullptr, Layout layout = {}) {
 #else
 template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
+  LinearRows layout;
   constexpr bool Indexed = false;
   constexpr const int (*groups)[513] = nullptr;
 #endif
   int j = threadIdx.x, h = blockIdx.x, b = blockIdx.y, g = h / (Heads / KV),
-      n = pos + b + 1;
+      n = pos + layout.depth(b) + 1;
   if constexpr (Indexed)
     if (n >= 2052)
       n = 2048 + n % 4;
@@ -752,7 +766,7 @@ template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
 #endif
   int lane = j % 32;
   for (int t = j / 32; t < n; t += 8) {
-    int row = Indexed ? groups[b][t / 4] * 4 + t % 4 : t;
+    int row = Indexed ? groups[b][t / 4] * 4 + t % 4 : layout.row(pos, b, t);
     float dot = 0;
 #pragma unroll
     for (int d = lane; d < 256; d += 32)
@@ -805,7 +819,7 @@ template <int Capacity> __global__ void attend(Memory *m, int idx, int pos) {
   }
 #endif
   for (; t < n; t++) {
-    int row = Indexed ? groups[b][t / 4] * 4 + t % 4 : t;
+    int row = Indexed ? groups[b][t / 4] * 4 + t % 4 : layout.row(pos, b, t);
     a += scores[t] * m->val[idx][row][g * 256 + j];
   }
   m->o[b * Inner + h * 256 + j] = a * sig(q[256 + j]);

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 395" role="img" aria-labelledby="title desc">
+<title id="title">FRACTAL · cost of five-input candidate paths</title>
+<desc id="desc">Verifying two paths in a shared tree costs less than two passes but more than one. The gap narrows with more shared ancestors.</desc>
+<rect width="920" height="395" rx="16" fill="#10141d"/>
+<g font-family="system-ui,sans-serif" font-size="15" fill="#ebeffa">
+<text x="24" y="36" font-size="22" font-weight="bold">FRACTAL · verification time in milliseconds</text>
+<text x="24" y="64" fill="#c3cee2">Radeon 8060S · Qwen4 · two five-input paths · lower is better · excludes drafting</text>
+<text x="24" y="99" fill="#adc3df">■ One path</text><text x="180" y="99" fill="#50e4bd">■ Tree + commit</text><text x="380" y="99" fill="#f9b475">■ Two separate paths</text>
+<text x="24" y="138" font-weight="bold">256 prior tokens</text>
+<text x="24" y="178">1 shared</text>
+<rect x="109" y="155" width="125.06" height="10" rx="2" fill="#adc3df"/><text x="241.06" y="165" font-size="13" fill="#adc3df">32.9</text>
+<rect x="109" y="170" width="191.79" height="10" rx="2" fill="#50e4bd"/><text x="307.79" y="180" font-size="13" fill="#50e4bd">50.5</text>
+<rect x="109" y="185" width="252.98" height="10" rx="2" fill="#f9b475"/><text x="368.98" y="195" font-size="13" fill="#f9b475">66.6</text>
+<text x="24" y="234">2 shared</text>
+<rect x="109" y="211" width="126.59" height="10" rx="2" fill="#adc3df"/><text x="242.59" y="221" font-size="13" fill="#adc3df">33.3</text>
+<rect x="109" y="226" width="180.15" height="10" rx="2" fill="#50e4bd"/><text x="296.15" y="236" font-size="13" fill="#50e4bd">47.4</text>
+<rect x="109" y="241" width="258.44" height="10" rx="2" fill="#f9b475"/><text x="374.44" y="251" font-size="13" fill="#f9b475">68.0</text>
+<text x="24" y="290">3 shared</text>
+<rect x="109" y="267" width="124.77" height="10" rx="2" fill="#adc3df"/><text x="240.77" y="277" font-size="13" fill="#adc3df">32.8</text>
+<rect x="109" y="282" width="161.26" height="10" rx="2" fill="#50e4bd"/><text x="277.26" y="292" font-size="13" fill="#50e4bd">42.4</text>
+<rect x="109" y="297" width="255.86" height="10" rx="2" fill="#f9b475"/><text x="371.86" y="307" font-size="13" fill="#f9b475">67.3</text>
+<text x="24" y="346">4 shared</text>
+<rect x="109" y="323" width="126.03" height="10" rx="2" fill="#adc3df"/><text x="242.03" y="333" font-size="13" fill="#adc3df">33.2</text>
+<rect x="109" y="338" width="148.10" height="10" rx="2" fill="#50e4bd"/><text x="264.10" y="348" font-size="13" fill="#50e4bd">39.0</text>
+<rect x="109" y="353" width="256.31" height="10" rx="2" fill="#f9b475"/><text x="372.31" y="363" font-size="13" fill="#f9b475">67.5</text>
+<text x="472" y="138" font-weight="bold">1,792 prior tokens</text>
+<text x="472" y="178">1 shared</text>
+<rect x="557" y="155" width="139.85" height="10" rx="2" fill="#adc3df"/><text x="703.85" y="165" font-size="13" fill="#adc3df">36.8</text>
+<rect x="557" y="170" width="216.47" height="10" rx="2" fill="#50e4bd"/><text x="780.47" y="180" font-size="13" fill="#50e4bd">57.0</text>
+<rect x="557" y="185" width="276.95" height="10" rx="2" fill="#f9b475"/><text x="840.95" y="195" font-size="13" fill="#f9b475">72.9</text>
+<text x="472" y="234">2 shared</text>
+<rect x="557" y="211" width="139.92" height="10" rx="2" fill="#adc3df"/><text x="703.92" y="221" font-size="13" fill="#adc3df">36.8</text>
+<rect x="557" y="226" width="195.25" height="10" rx="2" fill="#50e4bd"/><text x="759.25" y="236" font-size="13" fill="#50e4bd">51.4</text>
+<rect x="557" y="241" width="277.95" height="10" rx="2" fill="#f9b475"/><text x="841.95" y="251" font-size="13" fill="#f9b475">73.1</text>
+<text x="472" y="290">3 shared</text>
+<rect x="557" y="267" width="139.73" height="10" rx="2" fill="#adc3df"/><text x="703.73" y="277" font-size="13" fill="#adc3df">36.8</text>
+<rect x="557" y="282" width="177.74" height="10" rx="2" fill="#50e4bd"/><text x="741.74" y="292" font-size="13" fill="#50e4bd">46.8</text>
+<rect x="557" y="297" width="277.41" height="10" rx="2" fill="#f9b475"/><text x="841.41" y="307" font-size="13" fill="#f9b475">73.0</text>
+<text x="472" y="346">4 shared</text>
+<rect x="557" y="323" width="139.28" height="10" rx="2" fill="#adc3df"/><text x="703.28" y="333" font-size="13" fill="#adc3df">36.7</text>
+<rect x="557" y="338" width="162.67" height="10" rx="2" fill="#50e4bd"/><text x="726.67" y="348" font-size="13" fill="#50e4bd">42.8</text>
+<rect x="557" y="353" width="277.14" height="10" rx="2" fill="#f9b475"/><text x="841.14" y="363" font-size="13" fill="#f9b475">72.9</text>
+</g></svg>

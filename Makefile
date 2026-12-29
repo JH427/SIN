@@ -346,3 +346,9 @@ ignition: jet build/hybrid/four-elastic.so build/hybrid/four-ignition.so
 build/hybrid/four-ignition.so: hybrid/four.hip hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_ELASTIC -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: fractal
+fractal: hybrid-hip build/hybrid/four-quad.so build/hybrid/four-fractal.so
+build/hybrid/four-fractal.so: experimental/warp/tree.hip hybrid/four.hip hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_ELASTIC -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@

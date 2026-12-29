@@ -6,9 +6,63 @@ from itertools import pairwise, permutations
 
 from .fractal import resolve
 from .ignition import ARMS, order
+from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_tree_rows_and_live_bonus(self):
+        plan = Plan([[1, 2, 3], [1, 2, 4], [1, 2, 4, 2], [1, 2, 3]])
+        self.assertEqual(plan.parents, [-1, 0, 1, 1, 3])
+        self.assertEqual(plan.leaves, [2, 3, 4, 2])
+        self.assertEqual(plan.paths[4], [0, 1, 3, 4])
+        wins = [2, 4, 888, 2, 77]
+        self.assertEqual(plan.select(wins, 8, set()), (4, [2, 4, 2, 77]))
+        self.assertEqual(plan.select(wins, 8, {4}), (1, [2, 4]))
+        self.assertEqual(plan.select(wins, 1, set()), (0, [2]))
+        self.assertEqual(plan.select([42] * 5, 8, set()), (0, [42]))
+
+    def test_tree_guards(self):
+        for bad in (
+            [],
+            [[]],
+            [[1], [2]],
+            [[True]],
+            [[-1]],
+            [[248320]],
+            [list(range(16))],
+        ):
+            with self.assertRaises(ValueError):
+                Plan(bad)
+        plan = Plan([list(range(15))])
+        self.assertEqual(plan.depth, 15)
+        with self.assertRaises(ValueError):
+            plan.select([], 1, set())
+        with self.assertRaises(ValueError):
+            score(type("E", (), {"history": range(2048)})(), plan, 2034, 0)
+
+    def test_tree_matches_replay(self):
+        for split in range(1, 5):
+            a = list(range(5))
+            b = a[:split] + list(range(10, 15 - split))
+            for branches in ([a, b], [b, a]):
+                plan = Plan(branches)
+                for chosen in branches:
+                    wins = [99] * plan.n
+                    for i in range(len(chosen) - 1):
+                        wins[plan.paths[plan.leaves[branches.index(chosen)]][i]] = (
+                            chosen[i + 1]
+                        )
+                    pairs = [
+                        (path[1:], [wins[j] for j in plan.paths[last]])
+                        for path, last in zip(branches, plan.leaves, strict=True)
+                    ]
+                    for budget in range(1, 7):
+                        last, out = plan.select(wins, budget, set())
+                        self.assertEqual(out, resolve(pairs, budget, set()))
+                        self.assertEqual(
+                            [plan.tokens[i] for i in plan.paths[last]], [0, *out[:-1]]
+                        )
+
     def test_balanced_orders(self):
         turns = [order(i) for i in range(1, 5)]
         for row in [*turns, *zip(*turns, strict=True)]:
