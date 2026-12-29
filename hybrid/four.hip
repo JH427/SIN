@@ -131,9 +131,20 @@ __global__ void fuse4(Four *f, const float *embedding, W en, W hn) {
 }
 extern "C" size_t four_bytes() { return sizeof(FourState); }
 extern "C" size_t four_model_bytes() { return sizeof(FourModel); }
+#ifdef SIN_SIEVE
+#include "../experimental/warp/sieve.hpp"
+extern "C" int sieve_step(Sieve *workspace, int k, FourState *s,
+                          const FourModel *model, int pos, int n,
+                          const int *tokens, const u8 *raw, int bank,
+                          int predict, int score, int vocab, int *best) {
+  if (!workspace || (k != 8 && k != 32 && k != 4 && k != 1) || !model ||
+      model->output.kind != 8 || model->output.stride != 2176)
+    return -1;
+#else
 extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
                          const int *tokens, const u8 *raw, int bank,
                          int predict, int score, int vocab, int *best) {
+#endif
   if (!s || !model || !tokens || !best || n < 1 || n > Rows || pos < 0 ||
       pos > FourContext - n || bank < 0 || bank >= Banks || predict < 0 ||
       predict > 2 || (predict == 2 && n != 1) || vocab < 256 || vocab > Vocab)
@@ -215,14 +226,21 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
     rows += (n - 1) * Width;
     count = 1;
   }
-#ifdef SIN_WAVE32
-  if (output.kind == 108)
-    dense<108>(output, rows, m->logits, count);
+#ifdef SIN_SIEVE
+  if (!predict && count <= 6)
+    sieve(m, output, rows, count, workspace, k);
   else
 #endif
-    dense<8>(output, rows, m->logits, count);
-  select_best<false>
-      <<<dim3(256, count), 256>>>(m->logits, output.rows, m->parts, m->best);
+  {
+#ifdef SIN_WAVE32
+    if (output.kind == 108)
+      dense<108>(output, rows, m->logits, count);
+    else
+#endif
+      dense<8>(output, rows, m->logits, count);
+    select_best<false>
+        <<<dim3(256, count), 256>>>(m->logits, output.rows, m->parts, m->best);
+  }
   select_best<true><<<dim3(1, count), 256>>>(nullptr, 0, m->parts, m->best);
   if (recall)
     collect_candidates<<<count, 256>>>(m, pos + n - count);

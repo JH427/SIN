@@ -6,10 +6,28 @@ from itertools import pairwise, permutations
 
 from .fractal import resolve
 from .ignition import ARMS, order
+from .sieve_buckets import bucket
 from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_shortlist_partition(self):
+        for striped in (False, True):
+            seen = bytearray(248320)
+            for block in range(256):
+                for wave in range(8):
+                    seed = block * 256 + wave * (1 if striped else 32)
+                    ids = bucket(seed, striped)
+                    self.assertIn(len(ids), (96, 128))
+                    self.assertEqual(ids, bucket(ids[-1], striped))
+                    self.assertTrue(all(token % 65536 // 256 == block for token in ids))
+                    for token in ids:
+                        seen[token] += 1
+            self.assertEqual(seen, b"\1" * 248320)
+        for bad in (-1, 248320, False):
+            with self.assertRaises(ValueError):
+                bucket(bad)
+
     def test_tree_rows_and_live_bonus(self):
         plan = Plan([[1, 2, 3], [1, 2, 4], [1, 2, 4, 2], [1, 2, 3]])
         self.assertEqual(plan.parents, [-1, 0, 1, 1, 3])

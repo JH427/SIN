@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="title desc">
+<title id="title">SIEVE · approximate Qwen4 output projection and selection</title>
+<desc id="desc">Median GPU event times in milliseconds for one through six input rows. The two approximate shortlist policies cost less than the complete Q8 scan. Not full generation throughput.</desc>
+<rect width="920" height="420" rx="16" fill="#10141d"/>
+<g font-family="system-ui,sans-serif" font-size="15" fill="#ebeffa">
+<text x="26" y="37" font-size="22" font-weight="bold">SIEVE · Qwen4 vocabulary projection + selection</text>
+<text x="26" y="65" fill="#c3cee2">Radeon 8060S · 248,320 tokens · median GPU ms · lower is better</text>
+<text x="26" y="99" fill="#adc3df">■ Full Q8</text><text x="195" y="99" fill="#50e4bd">■ Wave · 2,048</text><text x="412" y="99" fill="#f9b475">■ Rescue · 8,192</text>
+<rect x="32" y="172.8" width="32" height="165.2" rx="3" fill="#adc3df"/><text x="48" y="164.8" text-anchor="middle" font-size="13" fill="#adc3df">2.30</text>
+<rect x="76" y="249.8" width="32" height="88.2" rx="3" fill="#50e4bd"/><text x="92" y="241.8" text-anchor="middle" font-size="13" fill="#50e4bd">1.23</text>
+<rect x="120" y="245.0" width="32" height="93.0" rx="3" fill="#f9b475"/><text x="136" y="237.0" text-anchor="middle" font-size="13" fill="#f9b475">1.29</text>
+<text x="92" y="364" text-anchor="middle">1 row</text>
+<rect x="177" y="170.7" width="32" height="167.3" rx="3" fill="#adc3df"/><text x="193" y="162.7" text-anchor="middle" font-size="13" fill="#adc3df">2.32</text>
+<rect x="221" y="247.9" width="32" height="90.1" rx="3" fill="#50e4bd"/><text x="237" y="239.9" text-anchor="middle" font-size="13" fill="#50e4bd">1.25</text>
+<rect x="265" y="239.3" width="32" height="98.7" rx="3" fill="#f9b475"/><text x="281" y="231.3" text-anchor="middle" font-size="13" fill="#f9b475">1.37</text>
+<text x="237" y="364" text-anchor="middle">2 rows</text>
+<rect x="322" y="168.8" width="32" height="169.2" rx="3" fill="#adc3df"/><text x="338" y="160.8" text-anchor="middle" font-size="13" fill="#adc3df">2.35</text>
+<rect x="366" y="245.8" width="32" height="92.2" rx="3" fill="#50e4bd"/><text x="382" y="237.8" text-anchor="middle" font-size="13" fill="#50e4bd">1.28</text>
+<rect x="410" y="234.3" width="32" height="103.7" rx="3" fill="#f9b475"/><text x="426" y="226.3" text-anchor="middle" font-size="13" fill="#f9b475">1.44</text>
+<text x="382" y="364" text-anchor="middle">3 rows</text>
+<rect x="467" y="167.2" width="32" height="170.8" rx="3" fill="#adc3df"/><text x="483" y="159.2" text-anchor="middle" font-size="13" fill="#adc3df">2.37</text>
+<rect x="511" y="243.2" width="32" height="94.8" rx="3" fill="#50e4bd"/><text x="527" y="235.2" text-anchor="middle" font-size="13" fill="#50e4bd">1.32</text>
+<rect x="555" y="228.9" width="32" height="109.1" rx="3" fill="#f9b475"/><text x="571" y="220.9" text-anchor="middle" font-size="13" fill="#f9b475">1.51</text>
+<text x="527" y="364" text-anchor="middle">4 rows</text>
+<rect x="612" y="157.4" width="32" height="180.6" rx="3" fill="#adc3df"/><text x="628" y="149.4" text-anchor="middle" font-size="13" fill="#adc3df">2.51</text>
+<rect x="656" y="239.9" width="32" height="98.1" rx="3" fill="#50e4bd"/><text x="672" y="231.9" text-anchor="middle" font-size="13" fill="#50e4bd">1.36</text>
+<rect x="700" y="222.2" width="32" height="115.8" rx="3" fill="#f9b475"/><text x="716" y="214.2" text-anchor="middle" font-size="13" fill="#f9b475">1.61</text>
+<text x="672" y="364" text-anchor="middle">5 rows</text>
+<rect x="757" y="134.7" width="32" height="203.3" rx="3" fill="#adc3df"/><text x="773" y="126.7" text-anchor="middle" font-size="13" fill="#adc3df">2.82</text>
+<rect x="801" y="238.2" width="32" height="99.8" rx="3" fill="#50e4bd"/><text x="817" y="230.2" text-anchor="middle" font-size="13" fill="#50e4bd">1.39</text>
+<rect x="845" y="217.0" width="32" height="121.0" rx="3" fill="#f9b475"/><text x="861" y="209.0" text-anchor="middle" font-size="13" fill="#f9b475">1.68</text>
+<text x="817" y="364" text-anchor="middle">6 rows</text>
+<text x="26" y="400" fill="#f9b475">Approximate shortlist, original Q8 rescore. Not exact inference or a full-request benchmark.</text></g></svg>
