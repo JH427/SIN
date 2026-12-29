@@ -50,7 +50,14 @@ constexpr int Rows = 128, Ring = 256;
 #else
 constexpr int Rows = 16, Ring = 32;
 #endif
+#ifdef SIN_ELASTIC
+// Each speculative input needs a distinct rollback slot. Only the lab
+// verifier pays for ten additional full recurrent states.
+constexpr int Banks = 16;
+extern "C" int pipeline_banks() { return Banks; }
+#else
 constexpr int Banks = 6;
+#endif
 static_assert(Rows * 8 <= grouped::Capacity);
 static_assert(Ring >= Rows + 3);
 constexpr int RecallRows = 16, RecallSlots = RecallRows * 256;

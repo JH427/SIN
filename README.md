@@ -76,6 +76,12 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 **Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. Engine timings exclude loading and tokenization; HTTP client timings include tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
 
+### Research · adaptive speculative verification
+
+A separate 16-bank verifier expands a four-token draft only after three fully accepted windows. In a 256-ID screen it reduced Qwen4 target calls from 52 to 33 on repeated assignments, but did not help the same task on Qwen3.6. Extending that same Qwen4 sequence to 1,024 outputs yielded **151.04 vs 130.40 IDs/s**. The ordinary CLI still uses six banks. [Results, costs, failure cases and reproduction](experimental/forge/elastic_results/README.md).
+
+![Fixed versus adaptive verification across four completion tasks](assets/elastic.svg)
+
 ### Experimental · Qwen4 sparse attention
 
 `make quad` on `main` now lets four Qwen4 query heads share the same selected key and value reads during large prompt passes. On a repeated 8,121-ID order list, the whole uncached request fell from **24.30 to 22.39 seconds** against the earlier Quad implementation. The chart isolates 128-token target windows, not complete requests.

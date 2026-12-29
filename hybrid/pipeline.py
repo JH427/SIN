@@ -298,6 +298,19 @@ class Pipeline(Resident):
     def stream(
         self, ids, count, stop, mode="serial", paired_prompt=True, *, width=1, tile=2
     ):
+        # Standard libraries use six banks. Never infer rollback capacity
+        # from the prompt tile size: prompt rows can overwrite old states.
+        banks = getattr(self, "verification_banks", BANKS)
+        ramp = getattr(self, "draft_ramp", 0)
+        if banks != BANKS or ramp:
+            require(
+                banks == 16
+                and hasattr(self.ops, "pipeline_banks")
+                and self.ops.pipeline_banks() == banks
+                and type(ramp) is int
+                and 0 <= ramp < banks,
+                "elastic verification requires the 16-bank build",
+            )
         require(
             ids
             and (
@@ -308,7 +321,7 @@ class Pipeline(Resident):
                     and getattr(self, "early_text", False)
                 )
             )
-            and 1 <= width < BANKS
+            and 1 <= width < banks
             and 1 <= count <= self.context + 1 - len(ids)
             and mode in ("serial", "mtp", "perturb"),
             "invalid sequence",
@@ -368,13 +381,15 @@ class Pipeline(Resident):
             if predictor:
                 successors = ids[pos + 1 : end + 1] + (out if last else [])
                 guess = self.forward(pos, successors, bank, True, last)
-            bank = (bank + len(chunk) - 1) % BANKS
+            bank = (bank + len(chunk) - 1) % banks
             pos = end
         if not early:
             first = time.perf_counter()
             yield out[0]
+        cap = width
+        checks = extended = streak = 0
         while len(out) < count and out[-1] not in stop:
-            limit = min(width, count - len(out) - 1) if mode != "serial" else 0
+            limit = min(cap, count - len(out) - 1) if mode != "serial" else 0
             chunk = [out[-1]]
             if limit:
                 chunk.append(guess[0] if mode == "mtp" else (guess[0] + 1) % 2048)
@@ -393,10 +408,22 @@ class Pipeline(Resident):
                 if draft != actual or actual in stop:
                     break
                 keep += 1
+            if banks != BANKS:
+                checks += 1
+                extended += len(chunk) > width + 1
+                # A gap stop, rejection, or short verification resets the
+                # ceiling. Never skip a target check to grow the draft.
+                if ramp and mode == "mtp" and keep == len(chunk) == cap + 1:
+                    streak += 1
+                    if streak >= 3:
+                        cap = min(banks - 1, cap + ramp)
+                else:
+                    streak = 0
+                    cap = width
             hits += keep - 1
             out.extend(answer[:keep])
             yield from answer[:keep]
-            bank = (bank + keep - 1) % BANKS
+            bank = (bank + keep - 1) % banks
             if limit and len(out) + 1 < count and out[-1] not in stop:
                 guess = self.forward(pos, answer[:keep], bank, True)
             pos += keep
@@ -416,6 +443,11 @@ class Pipeline(Resident):
             **(
                 {"recall_slots": 4096}
                 if predictor and getattr(self, "draft_recall", False)
+                else {}
+            ),
+            **(
+                {"checks": checks, "extended": extended, "ramp": ramp}
+                if banks != BANKS
                 else {}
             ),
             "hits": hits,

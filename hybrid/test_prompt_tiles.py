@@ -157,6 +157,49 @@ class PromptTiles(unittest.TestCase):
         self.assertEqual(result["ids"], [9, 10])
         self.assertEqual(result["reused"], 0)
 
+    def test_elastic_rollback_guard(self):
+        m = Trace()
+        m.draft_ramp = 4
+        with self.assertRaisesRegex(ValueError, "16-bank"):
+            m.generate([0], 64, set(), "mtp", width=4)
+        m.verification_banks = 16
+        m.pipeline_banks = lambda: 6
+        with self.assertRaisesRegex(ValueError, "16-bank"):
+            m.generate([0], 64, set(), "mtp", width=4)
+        m.pipeline_banks = lambda: 16
+        result = m.generate([0], 64, set(), "mtp", width=4)
+        self.assertEqual(result["ids"], list(range(1, 65)))
+        self.assertEqual(
+            [c[1] for c in m.calls if not c[2]], [1, 5, 5, 5, 9, 13, 16, 10]
+        )
+        self.assertEqual(result["extended"], 4)
+        result = m.generate([0], 64, {19}, "mtp", width=4)
+        self.assertEqual(result["ids"], list(range(1, 20)))
+        result = m.generate([0], 32, set(), "perturb", width=4)
+        self.assertEqual(result["ids"], list(range(1, 33)))
+        self.assertEqual(result["hits"], 0)
+        self.assertEqual(result["extended"], 0)
+
+    def test_elastic_reset_after_miss(self):
+        m = Trace()
+        m.verification_banks = 16
+        m.pipeline_banks = lambda: 16
+        m.draft_ramp = 4
+        oracle = m.forward
+
+        def miss(pos, tokens, bank, predict=False, score=True):
+            result = oracle(pos, tokens, bank, predict, score)
+            if predict and pos == 16:
+                result[0] += 1
+            return result
+
+        m.forward = miss
+        result = m.generate([0], 52, set(), "mtp", width=4)
+        self.assertEqual(result["ids"], list(range(1, 53)))
+        self.assertEqual(
+            [c[1] for c in m.calls if not c[2]][:8], [1, 5, 5, 5, 9, 5, 5, 5]
+        )
+
     def test_default_keeps_original_schedule(self):
         m = Trace()
         m.early_text = False

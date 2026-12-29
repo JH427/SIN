@@ -1,0 +1,2 @@
+{"arch": "qwen35moe", "widths": [6, 7, 8, 11, 14, 15], "poison_trials": 345, "stop_indices": [2, 3, 4, 5, 7, 8, 9, 10], "restart_reused": 0, "warm_reused": 112}
+{"arch": "qwen4exp", "widths": [6, 7, 8, 11, 14, 15], "poison_trials": 345, "stop_indices": [2, 3, 4, 5, 7, 8, 9, 10], "restart_reused": 0, "warm_reused": 112}
