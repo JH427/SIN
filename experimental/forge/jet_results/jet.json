@@ -1,0 +1,22 @@
+{
+  "other": {
+    "ns": 30411140,
+    "calls": 9725
+  },
+  "Q8": {
+    "ns": 216829352,
+    "calls": 6714
+  },
+  "recurrence": {
+    "ns": 22588369,
+    "calls": 1080
+  },
+  "other projection": {
+    "ns": 63195746,
+    "calls": 1686
+  },
+  "expert": {
+    "ns": 162112601,
+    "calls": 1530
+  }
+}

@@ -275,6 +275,20 @@ void dense_tile(W w, const float *x, float *y, int n, W up = {}) {
     }
   }
 #endif
+#ifdef SIN_JET
+  if constexpr (T == 8 && !Glu) {
+    if (w.rows % 2 == 0 && w.cols >= 1024 && n <= 5) {
+#define SHORT(N)                                                               \
+  if (n == N) {                                                                \
+    shared_outputs<8, N, false, 2>                                             \
+        <<<(w.rows + 7) / 8, 128>>>(w, up, (const float4 *)x, y);              \
+    return;                                                                    \
+  }
+      SHORT(2) SHORT(3) SHORT(4) SHORT(5)
+#undef SHORT
+    }
+  }
+#endif
 #define TILE(N)                                                                \
   case N:                                                                      \
     gemv<T, N, Glu, false, false>                                              \
@@ -480,7 +494,7 @@ static void ffn(Memory *m, const Layer &l, int n) {
   norm<<<n, 256>>>(m->x, l.post, m->a);
 #endif
 #if defined(SIN_FOUR) || defined(SIN_ROUTE_PAIR)
-#ifdef SIN_ROUTE_PAIR
+#if defined(SIN_ROUTE_PAIR) || defined(SIN_JET)
   if (l.router.kind == 0 && l.shared.kind == 0) {
 #else
   if (n == 1 && l.router.kind == 0 && l.shared.kind == 0) {
@@ -513,7 +527,7 @@ static void ffn(Memory *m, const Layer &l, int n) {
 #ifdef SIN_EXPERT16
   // Never apply approximate expert products to verification rows.
   constexpr int group_min = 64;
-#elif defined(SIN_ROUTE_PAIR)
+#elif defined(SIN_ROUTE_PAIR) || defined(SIN_JET)
   constexpr int group_min = 2;
 #else
   constexpr int group_min = 4;
@@ -550,6 +564,7 @@ static void ffn(Memory *m, const Layer &l, int n) {
   finish<<<n * 8, 256>>>(m);
 }
 #endif
+template <int Stride = Channels>
 __global__ void convolve(float *history, const float *columns, W taps,
                          float *qkv, int pos) {
   int j = blockIdx.x * 256 + threadIdx.x, t = pos + blockIdx.y;
@@ -558,16 +573,16 @@ __global__ void convolve(float *history, const float *columns, W taps,
     int col = t + k - 3;
     if (col >= 0) {
       float v = col < pos ? history[(col % Ring) * Channels + j]
-                          : columns[(col - pos) * Channels + j];
+                          : columns[(col - pos) * Stride + j];
       s = fmaf(v, f(taps, 4 * j + k), s);
     }
   }
-  history[(t % Ring) * Channels + j] = columns[blockIdx.y * Channels + j];
+  history[(t % Ring) * Channels + j] = columns[blockIdx.y * Stride + j];
   qkv[blockIdx.y * Channels + j] = s * sig(s);
 }
 // First input is always consumed. Later rows land in successive banks;
 // rejecting it costs a cursor decision, never a device-to-host state copy.
-template <int N, bool SigmoidGate = false>
+template <int N, bool SigmoidGate = false, bool Packed = SigmoidGate && N == 1>
 __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank,
                       int rows = N) {
   int h = blockIdx.x, j = threadIdx.x;
@@ -591,9 +606,9 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank,
     q[j] = qi * rsqrtf((reduce(qi * qi) + 1e-6f) * 128);
     k[j] = ki * rsqrtf(reduce(ki * ki) + 1e-6f);
     __syncthreads();
-    float alpha = ((SigmoidGate && N == 1) ? m->beta[32 + h]
-                                           : m->alpha[b * ValueHeads + h]) +
-                  f(bias, h);
+    float alpha =
+        (Packed ? m->beta[64 * b + 32 + h] : m->alpha[b * ValueHeads + h]) +
+        f(bias, h);
     float decay =
         expf(f(a, h) * (fmaxf(alpha, 0) + log1pf(expf(-fabsf(alpha)))));
     auto before =
@@ -602,8 +617,8 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank,
     float pred = 0;
     for (int i = 0; i < 128; i++)
       pred += k[i] * (before[i * 128] * decay);
-    float dx =
-        sig(m->beta[b * ValueHeads + h]) * (src[4096 + h * 128 + j] - pred);
+    float dx = sig(m->beta[b * (Packed ? 64 : ValueHeads) + h]) *
+               (src[4096 + h * 128 + j] - pred);
     float z = 0;
     for (int i = 0; i < 128; i++) {
       float v = before[i * 128] * decay + k[i] * dx;
@@ -612,7 +627,7 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank,
     }
     int index = b * Inner + h * 128 + j;
     float gate =
-        (SigmoidGate && N == 1) ? m->columns[8192 + index] : m->z[index];
+        Packed ? m->columns[b * 12288 + 8192 + h * 128 + j] : m->z[index];
     float normalized = z * rsqrtf(reduce(z * z) / 128 + 1e-6f) * f(scale, j);
     m->o[index] = (SigmoidGate ? normalized : normalized * gate) * sig(gate);
   }
@@ -636,6 +651,26 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
       return;
     }
   }
+#ifdef SIN_JET
+  // Preserve the model's merged QKV/gate and beta/alpha rows. The gate
+  // occupies the last 4096 floats of each 12288-float row; only the
+  // first 8192 enter convolution history. Capacity is unchanged.
+  if constexpr (SigmoidGate) {
+    static_assert(Rows * Channels >= 6 * 12288 && Rows * ValueHeads >= 6 * 64);
+    if (n <= 6) {
+      W qkvz = l.qkv, ba = l.beta;
+      qkvz.rows = 12288;
+      ba.rows = 64;
+      project(qkvz, m->a, m->columns, n);
+      project(ba, m->a, m->beta, n);
+      convolve<12288><<<dim3(32, n), 256>>>(m->conv[idx][0], m->columns, l.taps,
+                                            m->q, pos);
+      delta<0, true, true><<<32, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank, n);
+      project(l.ssm_out, m->o, m->res, n);
+      return;
+    }
+  }
+#endif
   project(l.qkv, m->a, m->columns, n);
   project(l.z, m->a, m->z, n);
   project(l.alpha, m->a, m->alpha, n);
@@ -906,6 +941,9 @@ extern "C" int pipeline_checkpoint(Memory *m, Snapshot *s, int pos, int bank,
                                                                      restore);
   return hipGetLastError();
 }
+#ifdef SIN_JET
+extern "C" int pipeline_jet() { return 1; }
+#endif
 #ifdef SIN_QUAD
 extern "C" int pipeline_quad() { return 1; }
 #endif

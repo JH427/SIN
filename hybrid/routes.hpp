@@ -32,7 +32,7 @@ __device__ inline void apply(Job job, W w, W up, const float4 *x, float *y) {
       y[job.slot[j] * w.rows + row] = val;
   }
 }
-template <int T, bool GLU>
+template <int T, bool GLU, int Max = 8>
 __global__ void run(const Plan *plan, W w, W up, const float4 *x, float *y) {
   if (blockIdx.y >= plan->count)
     return;
@@ -43,7 +43,7 @@ __global__ void run(const Plan *plan, W w, W up, const float4 *x, float *y) {
     apply<T, GLU, 2>(job, w, up, x, y);
 #ifdef SIN_BULK
   else if (job.n > 4)
-    apply<T, GLU, 8>(job, w, up, x, y);
+    apply<T, GLU, Max>(job, w, up, x, y);
 #endif
   else
     apply<T, GLU, 4>(job, w, up, x, y);
@@ -133,6 +133,18 @@ static void dispatch_jobs(const Plan *plan, W w, W up, const float4 *x,
                           float *y, int count) {
 #if defined(SIN_SPAN) || defined(SIN_QUAD)
 #ifdef SIN_QUAD
+#ifdef SIN_JET
+  // Each token chooses distinct experts. With at most five tokens, no
+  // expert can receive more than five assignments. Specialize before
+  // dispatch so small jobs need not carry an eight-input branch.
+  if (count <= 40) {
+    if (count <= 32)
+      run<T, Glu, 4><<<dim3(w.rows / 4, count), 128>>>(plan, w, up, x, y);
+    else
+      run<T, Glu, 5><<<dim3(w.rows / 4, count), 128>>>(plan, w, up, x, y);
+    return;
+  }
+#endif
   bool packed = count >= 128;
 #endif
   // Sum of ceil(uses/Slots), at most Slots-1 unused lanes per expert.

@@ -76,6 +76,10 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 **Ryzen AI Max+ 395 · Radeon 8060S · ROCm 7.2.** Warmed, single-sequence greedy runs. Engine timings exclude loading and tokenization; HTTP client timings include tokenization. [Raw records, timer definitions, comparison commands and follow-up tests](experimental/preview/README.md) · [Earlier results](experimental/phase6/device/README.md).
 
+### Research · Qwen4 verification kernels
+
+[Jet](experimental/forge/jet_results/README.md) tests merged recurrent projections and smaller expert groups at a fixed draft width. On four familiar 192-output prompts, median paired full-call savings ranged from **1.65% to 4.28%** versus Quad. All 40 speculative sequences matched serial greedy. This is a separate research build, not a change to the default or a combined result with Elastic.
+
 ### Research · adaptive speculative verification
 
 A separate 16-bank verifier expands a four-token draft only after three fully accepted windows. In a 256-ID screen it reduced Qwen4 target calls from 52 to 33 on repeated assignments, but did not help the same task on Qwen3.6. Extending that same Qwen4 sequence to 1,024 outputs yielded **151.04 vs 130.40 IDs/s**. The ordinary CLI still uses six banks. [Results, costs, failure cases and reproduction](experimental/forge/elastic_results/README.md).
