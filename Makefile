@@ -389,3 +389,9 @@ check-halo: build/hybrid/four-long.so
 	python3 -B -m hybrid.test_delta --hip
 	python3 -B -m experimental.forge.index build/hybrid/four-long.so
 	python3 -B scripts/halo-summary.py
+
+.PHONY: ghost
+ghost: jet build/hybrid/four-ghost.so
+build/hybrid/four-ghost.so: experimental/warp/ghost.hip hybrid/four.hip hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@

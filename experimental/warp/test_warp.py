@@ -6,7 +6,7 @@ from collections import Counter
 from itertools import pairwise, permutations
 from xml.etree import ElementTree
 
-from . import crucible, crucible_report
+from . import crucible, crucible_report, ghost
 from .fractal import resolve
 from .ignition import ARMS, order
 from .sieve_buckets import bucket
@@ -14,6 +14,32 @@ from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_ghost_prefix_only(self):
+        # Four future IDs are required, but only from an earlier occurrence.
+        # A current repeated ID may be the final (already known) source ID.
+        self.assertEqual(ghost.retrieve([1, 2, 3, 4, 2], [[1]] * 4), ({}, []))
+        choices, paths = ghost.retrieve([1, 2, 3, 4, 5, 2], [[1]] * 5)
+        self.assertEqual(paths, [[3, 4, 5, 2]])
+        self.assertEqual(choices["feature"], paths[0])
+        self.assertEqual(ghost.accepted(paths[0], [3, 9, 5, 2]), 1)
+        self.assertEqual(ghost.accepted(paths[0], paths[0]), 4)
+        with self.assertRaises(ValueError):
+            ghost.retrieve([1, 2], [[1], [1]])
+        for vector in ([0], [float("nan")], [float("inf")]):
+            with self.assertRaises(ValueError):
+                ghost.unit(vector)
+
+    def test_ghost_alignment_and_ties(self):
+        history = [8, 7, 1, 2, 3, 4, 6, 7, 5, 4, 3, 2, 8, 7]
+        features = [[1, 0]] * (len(history) - 1)
+        choices, _ = ghost.retrieve(history, features)
+        self.assertEqual(choices["suffix"], [1, 2, 3, 4])
+        self.assertEqual(choices["recent"], [5, 4, 3, 2])
+        self.assertEqual(choices["feature"], choices["recent"])
+        features[6] = [0, 1]  # input immediately BEFORE the second seven
+        choices, _ = ghost.retrieve(history, features)
+        self.assertEqual(choices["feature"], [1, 2, 3, 4])
+
     def test_crucible_balance(self):
         turns = [crucible.order(i) for i in range(1, 5)]
         for column in zip(*turns, strict=True):
