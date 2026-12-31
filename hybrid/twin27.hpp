@@ -4,10 +4,19 @@
 template <int T, int N, bool Glu, int R = 2>
 __global__ void shared_outputs(W w, W up, const float4 *x, float *y) {
   constexpr int Streams = Glu ? 2 * R : R;
-  x += blockIdx.y * N * w.cols / 4;
-  y += blockIdx.y * N * w.rows;
+  int group = blockIdx.y, tile = blockIdx.x;
+#ifdef SIN_STRIPE
+  // Visit the prompt subtiles of a Q8 weight tile consecutively. Neither
+  // lane assignments nor reduction order change. Only the R=4 grid flips.
+  if constexpr (T == 8 && N == 8 && R == 4 && !Glu) {
+    group = blockIdx.x;
+    tile = blockIdx.y;
+  }
+#endif
+  x += group * N * w.cols / 4;
+  y += group * N * w.rows;
   int lane = threadIdx.x % 32;
-  int row = R * (blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32);
+  int row = R * (tile * (blockDim.x / 32) + threadIdx.x / 32);
   if (row >= w.rows)
     return;
   float acc[Streams][N] = {};

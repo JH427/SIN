@@ -1,0 +1,131 @@
+{"matrices": 200, "bytes_verified": 1470627840, "pack_and_check_ms": 102.58106398396194}
+{"case": "code-28", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 1769, "sets": 908, "first": [4, 51], "winners": 6}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "code-28", "arm": "jet", "turn": 0, "first_diff": null, "wall": 539.3411189434119, "first": 318.3984929928556, "hits": 7, "paid": 14}
+{"case": "code-28", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 537.0657710009255, "first": 317.7547529921867, "hits": 7, "paid": 14}
+{"case": "code-28", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 529.8509300337173, "first": 308.9017239981331, "hits": 7, "paid": 14}
+{"case": "code-28", "arm": "jet", "turn": 1, "first_diff": null, "wall": 545.6192090059631, "first": 325.27478400152177, "hits": 7, "paid": 14}
+{"case": "code-28", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 523.5963289742358, "first": 304.33768895454705, "hits": 7, "paid": 14}
+{"case": "code-28", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 525.5265269661322, "first": 302.99388198181987, "hits": 7, "paid": 14}
+{"case": "code-28", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 536.0341140185483, "first": 312.56756803486496, "hits": 7, "paid": 14}
+{"case": "code-28", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 552.6072080247104, "first": 331.0856799944304, "hits": 7, "paid": 14}
+{"case": "code-28", "arm": "jet", "turn": 2, "first_diff": null, "wall": 557.4488939600997, "first": 334.2565189814195, "hits": 7, "paid": 14}
+{"case": "cache", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "cache", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 825.0957660493441, "first": 642.5103819929063, "hits": 9, "paid": 13}
+{"case": "cache", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 804.3187059811316, "first": 626.4341829810292, "hits": 9, "paid": 13}
+{"case": "cache", "arm": "jet", "turn": 0, "first_diff": null, "wall": 835.4031189810485, "first": 657.2079759789631, "hits": 9, "paid": 13}
+{"case": "cache", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 827.5524479686283, "first": 650.716851989273, "hits": 9, "paid": 13}
+{"case": "cache", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 802.3807069985196, "first": 623.7990359659307, "hits": 9, "paid": 13}
+{"case": "cache", "arm": "jet", "turn": 1, "first_diff": null, "wall": 833.0643730005249, "first": 654.7825929592364, "hits": 9, "paid": 13}
+{"case": "cache", "arm": "jet", "turn": 2, "first_diff": null, "wall": 834.2767939902842, "first": 656.0823809704743, "hits": 9, "paid": 13}
+{"case": "cache", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 799.8981950222515, "first": 621.3229640270583, "hits": 9, "paid": 13}
+{"case": "cache", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 828.911054006312, "first": 651.9307619892061, "hits": 9, "paid": 13}
+{"case": "lease", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 1, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "lease", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 903.524085006211, "first": 643.7098230235279, "hits": 6, "paid": 13}
+{"case": "lease", "arm": "jet", "turn": 0, "first_diff": null, "wall": 918.8792470376939, "first": 677.2385780350305, "hits": 6, "paid": 13}
+{"case": "lease", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 887.9936769953929, "first": 650.4792980267666, "hits": 6, "paid": 13}
+{"case": "lease", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 862.492645974271, "first": 622.0860489993356, "hits": 6, "paid": 13}
+{"case": "lease", "arm": "jet", "turn": 1, "first_diff": null, "wall": 892.9461999796331, "first": 652.3597990162671, "hits": 6, "paid": 13}
+{"case": "lease", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 890.8398869680241, "first": 652.776625007391, "hits": 6, "paid": 13}
+{"case": "lease", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 888.5178599739447, "first": 651.3074110262096, "hits": 6, "paid": 13}
+{"case": "lease", "arm": "jet", "turn": 2, "first_diff": null, "wall": 897.0188300008886, "first": 656.9988499977626, "hits": 6, "paid": 13}
+{"case": "lease", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 863.227391964756, "first": 623.3341989573091, "hits": 6, "paid": 13}
+{"case": "batch", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "batch", "arm": "jet", "turn": 0, "first_diff": null, "wall": 981.5460149548016, "first": 684.9748709937558, "hits": 6, "paid": 20}
+{"case": "batch", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 945.9703540196642, "first": 682.897707039956, "hits": 6, "paid": 20}
+{"case": "batch", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 889.2184760188684, "first": 626.9324939930812, "hits": 6, "paid": 20}
+{"case": "batch", "arm": "jet", "turn": 1, "first_diff": null, "wall": 917.457199015189, "first": 655.0515610142611, "hits": 6, "paid": 20}
+{"case": "batch", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 910.9572359593585, "first": 650.2242439892143, "hits": 6, "paid": 20}
+{"case": "batch", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 883.9343339786865, "first": 620.9972120122984, "hits": 6, "paid": 20}
+{"case": "batch", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 881.8052610149607, "first": 619.334165006876, "hits": 6, "paid": 20}
+{"case": "batch", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 910.6524349772371, "first": 649.9694520025514, "hits": 6, "paid": 20}
+{"case": "batch", "arm": "jet", "turn": 2, "first_diff": null, "wall": 917.2357550123706, "first": 654.4250000151806, "hits": 6, "paid": 20}
+{"case": "index", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "index", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 973.2027470017783, "first": 685.8022229862399, "hits": 6, "paid": 20}
+{"case": "index", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 921.3357039843686, "first": 654.1394089581445, "hits": 6, "paid": 20}
+{"case": "index", "arm": "jet", "turn": 0, "first_diff": null, "wall": 929.1452759644017, "first": 666.118238994386, "hits": 6, "paid": 20}
+{"case": "index", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 913.5222919867374, "first": 652.0468950038776, "hits": 6, "paid": 20}
+{"case": "index", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 885.0083969882689, "first": 622.2761700046249, "hits": 6, "paid": 20}
+{"case": "index", "arm": "jet", "turn": 1, "first_diff": null, "wall": 921.1250210064463, "first": 657.8643600223586, "hits": 6, "paid": 20}
+{"case": "index", "arm": "jet", "turn": 2, "first_diff": null, "wall": 918.6224790173583, "first": 655.7635359931737, "hits": 6, "paid": 20}
+{"case": "index", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 887.9149939748459, "first": 623.7589319935068, "hits": 6, "paid": 20}
+{"case": "index", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 916.7324490263127, "first": 654.6240120078437, "hits": 6, "paid": 20}
+{"case": "python", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "python", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 900.085237051826, "first": 653.7838890217245, "hits": 7, "paid": 15}
+{"case": "python", "arm": "jet", "turn": 0, "first_diff": null, "wall": 913.6900450102985, "first": 685.2220700238831, "hits": 7, "paid": 15}
+{"case": "python", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 881.7181799677201, "first": 657.3270660010166, "hits": 7, "paid": 15}
+{"case": "python", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 856.5085509908386, "first": 630.332853004802, "hits": 7, "paid": 15}
+{"case": "python", "arm": "jet", "turn": 1, "first_diff": null, "wall": 891.6423239861615, "first": 665.1832360075787, "hits": 7, "paid": 15}
+{"case": "python", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 882.2187029873021, "first": 658.3869719761424, "hits": 7, "paid": 15}
+{"case": "python", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 881.3190819928423, "first": 657.7376929926686, "hits": 7, "paid": 15}
+{"case": "python", "arm": "jet", "turn": 2, "first_diff": null, "wall": 891.2918649730273, "first": 665.28566199122, "hits": 7, "paid": 15}
+{"case": "python", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 852.2461650427431, "first": 625.2838830114342, "hits": 7, "paid": 15}
+{"case": "javascript", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 1, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "javascript", "arm": "jet", "turn": 0, "first_diff": null, "wall": 848.992676998023, "first": 692.4405389581807, "hits": 10, "paid": 11}
+{"case": "javascript", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 819.1861039958894, "first": 671.7032779706642, "hits": 10, "paid": 11}
+{"case": "javascript", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 778.1450879992917, "first": 630.0961789675057, "hits": 10, "paid": 11}
+{"case": "javascript", "arm": "jet", "turn": 1, "first_diff": null, "wall": 811.3731720368378, "first": 662.6457649981603, "hits": 10, "paid": 11}
+{"case": "javascript", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 807.4808659730479, "first": 660.3657179512084, "hits": 10, "paid": 11}
+{"case": "javascript", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 779.4820349663496, "first": 631.3181499717757, "hits": 10, "paid": 11}
+{"case": "javascript", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 780.422174022533, "first": 631.8332930095494, "hits": 10, "paid": 11}
+{"case": "javascript", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 805.7448510080576, "first": 658.6471830378287, "hits": 10, "paid": 11}
+{"case": "javascript", "arm": "jet", "turn": 2, "first_diff": null, "wall": 811.2857139785774, "first": 662.9735640017316, "hits": 10, "paid": 11}
+{"case": "rust", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "rust", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 902.5498349801637, "first": 692.0798189821653, "hits": 9, "paid": 18}
+{"case": "rust", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 843.6471659806557, "first": 651.0891009820625, "hits": 9, "paid": 18}
+{"case": "rust", "arm": "jet", "turn": 0, "first_diff": null, "wall": 858.3609180059284, "first": 666.856000025291, "hits": 9, "paid": 18}
+{"case": "rust", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 852.3373699863441, "first": 661.9354970171116, "hits": 9, "paid": 18}
+{"case": "rust", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 826.826499949675, "first": 635.1230079890229, "hits": 9, "paid": 18}
+{"case": "rust", "arm": "jet", "turn": 1, "first_diff": null, "wall": 856.1238480033353, "first": 664.6676089731045, "hits": 9, "paid": 18}
+{"case": "rust", "arm": "jet", "turn": 2, "first_diff": null, "wall": 854.1316619957797, "first": 663.0200119689107, "hits": 9, "paid": 18}
+{"case": "rust", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 820.7802809774876, "first": 630.1965939928778, "hits": 9, "paid": 18}
+{"case": "rust", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 848.2942470000125, "first": 658.1846250337549, "hits": 9, "paid": 18}
+{"case": "go", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 1, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "go", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 880.222801992204, "first": 654.0365959517658, "hits": 8, "paid": 15}
+{"case": "go", "arm": "jet", "turn": 0, "first_diff": null, "wall": 886.413445987273, "first": 680.53248495562, "hits": 8, "paid": 15}
+{"case": "go", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 863.7034469866194, "first": 660.4400330106728, "hits": 8, "paid": 15}
+{"case": "go", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 834.7080770181492, "first": 629.1884050006047, "hits": 8, "paid": 15}
+{"case": "go", "arm": "jet", "turn": 1, "first_diff": null, "wall": 866.1045399494469, "first": 661.1384109710343, "hits": 8, "paid": 15}
+{"case": "go", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 859.1588009730913, "first": 655.2807259722613, "hits": 8, "paid": 15}
+{"case": "go", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 860.06921203807, "first": 656.5983250038698, "hits": 8, "paid": 15}
+{"case": "go", "arm": "jet", "turn": 2, "first_diff": null, "wall": 867.0763280242682, "first": 662.1124190278351, "hits": 8, "paid": 15}
+{"case": "go", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 833.1561560044065, "first": 628.4453679691069, "hits": 8, "paid": 15}
+{"case": "es", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "es", "arm": "jet", "turn": 0, "first_diff": null, "wall": 1072.62798800366, "first": 684.0944900177419, "hits": 3, "paid": 25}
+{"case": "es", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 1033.1238739890978, "first": 690.344182017725, "hits": 3, "paid": 25}
+{"case": "es", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 974.9958200263791, "first": 634.0089710429311, "hits": 3, "paid": 25}
+{"case": "es", "arm": "jet", "turn": 1, "first_diff": null, "wall": 987.9629469942302, "first": 650.4351689945906, "hits": 3, "paid": 25}
+{"case": "es", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 984.8321269964799, "first": 649.8658569762483, "hits": 3, "paid": 25}
+{"case": "es", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 968.2032550335862, "first": 622.8184159845114, "hits": 3, "paid": 25}
+{"case": "es", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 972.6791330031119, "first": 626.3516339822672, "hits": 3, "paid": 25}
+{"case": "es", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 985.9965990181081, "first": 651.6579200397246, "hits": 3, "paid": 25}
+{"case": "es", "arm": "jet", "turn": 2, "first_diff": null, "wall": 988.9900139532983, "first": 650.9656209964305, "hits": 3, "paid": 25}
+{"case": "fr", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 1, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "fr", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 973.119497008156, "first": 683.7404500111006, "hits": 6, "paid": 20}
+{"case": "fr", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 910.3152630268596, "first": 645.605432044249, "hits": 6, "paid": 20}
+{"case": "fr", "arm": "jet", "turn": 0, "first_diff": null, "wall": 918.7238049926236, "first": 656.7010990111157, "hits": 6, "paid": 20}
+{"case": "fr", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 900.3229290246964, "first": 641.5852990467101, "hits": 6, "paid": 20}
+{"case": "fr", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 873.4690819983371, "first": 613.1605519913137, "hits": 6, "paid": 20}
+{"case": "fr", "arm": "jet", "turn": 1, "first_diff": null, "wall": 903.5525060025975, "first": 643.6447829473764, "hits": 6, "paid": 20}
+{"case": "fr", "arm": "jet", "turn": 2, "first_diff": null, "wall": 906.4300850150175, "first": 645.7972450298257, "hits": 6, "paid": 20}
+{"case": "fr", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 873.157512047328, "first": 612.6994560472667, "hits": 6, "paid": 20}
+{"case": "fr", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 899.5870830258355, "first": 642.1203720383346, "hits": 6, "paid": 20}
+{"case": "de", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}]}}
+{"case": "de", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 787.3850159812719, "first": 619.4724700180814, "hits": 10, "paid": 13}
+{"case": "de", "arm": "jet", "turn": 0, "first_diff": null, "wall": 813.3667900110595, "first": 657.1488429908641, "hits": 10, "paid": 13}
+{"case": "de", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 796.1907560238615, "first": 640.8746099914424, "hits": 10, "paid": 13}
+{"case": "de", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 776.074105000589, "first": 617.9173599812202, "hits": 10, "paid": 13}
+{"case": "de", "arm": "jet", "turn": 1, "first_diff": null, "wall": 804.4450239976868, "first": 646.5055010048673, "hits": 10, "paid": 13}
+{"case": "de", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 800.1491399481893, "first": 644.5145639590919, "hits": 10, "paid": 13}
+{"case": "de", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 797.944618971087, "first": 642.5232969922945, "hits": 10, "paid": 13}
+{"case": "de", "arm": "jet", "turn": 2, "first_diff": null, "wall": 801.0119020473212, "first": 644.8758620535955, "hits": 10, "paid": 13}
+{"case": "de", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 773.6852710368112, "first": 615.6310919905081, "hits": 10, "paid": 13}
+{"case": "ja", "tiles": {"stripe": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 0, "sets": 0, "first": null, "winners": 0}], "guard0": [{"ordered": 0, "sets": 0, "first": null, "winners": 0}, {"ordered": 80, "sets": 36, "first": [21, 60], "winners": 0}]}}
+{"case": "ja", "arm": "jet", "turn": 0, "first_diff": null, "wall": 810.3676839964464, "first": 643.4755069785751, "hits": 10, "paid": 13}
+{"case": "ja", "arm": "stripe", "turn": 0, "first_diff": null, "wall": 809.6586869796738, "first": 654.6548209735192, "hits": 10, "paid": 13}
+{"case": "ja", "arm": "guard0", "turn": 0, "first_diff": null, "wall": 770.2122100163251, "first": 614.591334015131, "hits": 10, "paid": 13}
+{"case": "ja", "arm": "jet", "turn": 1, "first_diff": null, "wall": 801.1593869887292, "first": 645.1985220192, "hits": 10, "paid": 13}
+{"case": "ja", "arm": "stripe", "turn": 1, "first_diff": null, "wall": 794.2083670059219, "first": 639.8864999646321, "hits": 10, "paid": 13}
+{"case": "ja", "arm": "guard0", "turn": 1, "first_diff": null, "wall": 771.7750310548581, "first": 613.5339180473238, "hits": 10, "paid": 13}
+{"case": "ja", "arm": "guard0", "turn": 2, "first_diff": null, "wall": 770.5489090294577, "first": 614.015162049327, "hits": 10, "paid": 13}
+{"case": "ja", "arm": "stripe", "turn": 2, "first_diff": null, "wall": 800.4128499887884, "first": 642.3494420014322, "hits": 10, "paid": 13}
+{"case": "ja", "arm": "jet", "turn": 2, "first_diff": null, "wall": 807.7846759697422, "first": 649.3691089563072, "hits": 10, "paid": 13}

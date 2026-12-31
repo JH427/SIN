@@ -426,3 +426,12 @@ ghost-access: ghost-live build/hybrid/live-access.so
 build/hybrid/live-access.so: experimental/warp/live/access.hip experimental/warp/live/live.hpp $(wildcard hybrid/*.hip hybrid/*.hpp src/*.hpp)
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA -DSIN_LIVE --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: titan2
+titan2: jet build/hybrid/four-titan-fine.so $(addprefix build/hybrid/four-,stripe.so census.so census-stripe.so)
+build/hybrid/four-stripe.so: T2FLAGS = -DSIN_STRIPE -DSIN_VECTOR
+build/hybrid/four-census.so: T2FLAGS = -DSIN_CENSUS -DSIN_TITAN -DSIN_TITAN_FINE
+build/hybrid/four-census-stripe.so: T2FLAGS = -DSIN_CENSUS -DSIN_STRIPE -DSIN_VECTOR
+build/hybrid/four-stripe.so build/hybrid/four-census.so build/hybrid/four-census-stripe.so: hybrid/four.hip $(wildcard hybrid/*.hpp hybrid/*.hip src/*.hpp experimental/warp/*.hpp)
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA $(T2FLAGS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
