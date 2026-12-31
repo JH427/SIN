@@ -88,6 +88,8 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
+[GHOST III · live GPU candidate selection](experimental/warp/live/README.md) tested 32K dynamic NextN on 12 fresh prompts. Median paired full calls took 12.56% less time than full-vocabulary Jet but 1.50% more than Jet Recall. All 288 calls matched serial output. The existing default is unchanged.
+
 [GHOST II · dynamic vocabulary coverage](experimental/warp/pool/README.md) compares 35 candidate pools on 120 new prompts. A 32,768-ID blend preserved 9,332 of 9,351 already-correct NextN prefix IDs in an offline filter. No pool passed the full screen. This is availability, not prediction accuracy or throughput. [View the domain heatmap](assets/ghost-pool.svg).
 
 [GHOST · learned four-offset predictor](experimental/warp/learned/README.md) matched 285 consecutive-prefix IDs versus 143 for a token-only baseline, but full NextN matched 1,422. The learned path lost all 12 prompt-level timing comparisons to practical NextN. The experiment trains only on fixed synthetic examples and exports no learned weights. NextN remains unchanged.

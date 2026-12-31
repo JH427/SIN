@@ -415,3 +415,14 @@ build/hybrid/pool.so: experimental/warp/pool/rank.cpp
 build/ghost/test-pool: experimental/warp/pool/test_rank.cpp experimental/warp/pool/rank.cpp
 	mkdir -p build/ghost
 	g++ -std=c++17 -O2 -Wall -Wextra -Werror $< -o $@
+
+.PHONY: ghost-live
+ghost-live: ignition build/hybrid/four-live.so
+build/hybrid/four-live.so: experimental/warp/live/live.hpp $(wildcard hybrid/*.hip hybrid/*.hpp src/*.hpp)
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA -DSIN_LIVE --offload-arch=gfx1151 -shared -fPIC hybrid/four.hip -o $@
+.PHONY: ghost-access
+ghost-access: ghost-live build/hybrid/live-access.so
+build/hybrid/live-access.so: experimental/warp/live/access.hip experimental/warp/live/live.hpp $(wildcard hybrid/*.hip hybrid/*.hpp src/*.hpp)
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA -DSIN_LIVE --offload-arch=gfx1151 -shared -fPIC $< -o $@
