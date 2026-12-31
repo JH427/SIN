@@ -1,0 +1,126 @@
+{"phase": "collected", "group": "code", "roots": 396}
+{"phase": "collected", "group": "structured", "roots": 792}
+{"phase": "collected", "group": "prose", "roots": 1188}
+{"phase": "collected", "group": "language", "roots": 1584}
+{"phase": "fit", "rows": 1584, "classes": 256, "bytes": 1282432, "feature_bytes": 12976128, "loss": [4.307373959949767, 3.129288563722947, 2.4446965373312874, 1.9479439799518634, 1.463807538760055, 1.2767450812679815, 1.118763045773265, 0.9858378703555615, 0.83067318293505, 0.7737693011849107, 0.7244653906815313, 0.6806983739953337], "seconds": 0.4567678250023164}
+{"phase": "quality", "group": "code", "index": 0, "token": {"prefix": 12, "complete": 0, "offset_hits": [10, 9, 6, 6]}, "learned": {"prefix": 26, "complete": 0, "offset_hits": [17, 15, 8, 8]}, "nextn": {"prefix": 150, "complete": 32, "offset_hits": [42, 42, 37, 35]}, "ceiling": 70}
+{"phase": "verified", "group": "code", "index": 0, "turn": 0, "arm": "serial", "wall_ms": 987.096605997067, "first_ms": 40.92874901834875, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "code", "index": 0, "turn": 0, "arm": "nextn", "wall_ms": 436.0860980232246, "first_ms": 41.40907397959381, "hits": 35, "paid": 38}
+{"phase": "verified", "group": "code", "index": 0, "turn": 0, "arm": "learned", "wall_ms": 1160.0232140044682, "first_ms": 43.95773902069777, "hits": 16, "paid": 114}
+{"phase": "verified", "group": "code", "index": 0, "turn": 1, "arm": "learned", "wall_ms": 1047.5588230183348, "first_ms": 43.370356026571244, "hits": 16, "paid": 114}
+{"phase": "verified", "group": "code", "index": 0, "turn": 1, "arm": "nextn", "wall_ms": 429.37468201853335, "first_ms": 42.00755601050332, "hits": 35, "paid": 38}
+{"phase": "verified", "group": "code", "index": 0, "turn": 1, "arm": "serial", "wall_ms": 988.2781199994497, "first_ms": 42.82971296925098, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "code", "index": 0, "turn": 2, "arm": "serial", "wall_ms": 982.9094259766862, "first_ms": 41.24679899541661, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "code", "index": 0, "turn": 2, "arm": "nextn", "wall_ms": 427.1555650047958, "first_ms": 41.41980403801426, "hits": 35, "paid": 38}
+{"phase": "verified", "group": "code", "index": 0, "turn": 2, "arm": "learned", "wall_ms": 1037.4961780034937, "first_ms": 43.08709502220154, "hits": 16, "paid": 114}
+{"phase": "quality", "group": "code", "index": 1, "token": {"prefix": 6, "complete": 0, "offset_hits": [6, 4, 0, 2]}, "learned": {"prefix": 16, "complete": 0, "offset_hits": [12, 6, 3, 3]}, "nextn": {"prefix": 144, "complete": 28, "offset_hits": [43, 40, 37, 31]}, "ceiling": 50}
+{"phase": "verified", "group": "code", "index": 1, "turn": 0, "arm": "learned", "wall_ms": 1367.1731350477785, "first_ms": 47.15440404834226, "hits": 11, "paid": 139}
+{"phase": "verified", "group": "code", "index": 1, "turn": 0, "arm": "nextn", "wall_ms": 504.67783299973235, "first_ms": 47.951832006219774, "hits": 34, "paid": 45}
+{"phase": "verified", "group": "code", "index": 1, "turn": 0, "arm": "serial", "wall_ms": 996.0919329896569, "first_ms": 48.11816703295335, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "code", "index": 1, "turn": 1, "arm": "serial", "wall_ms": 989.5680720219389, "first_ms": 44.856702035758644, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "code", "index": 1, "turn": 1, "arm": "nextn", "wall_ms": 475.8017580024898, "first_ms": 44.814763008616865, "hits": 34, "paid": 45}
+{"phase": "verified", "group": "code", "index": 1, "turn": 1, "arm": "learned", "wall_ms": 1213.7634300161153, "first_ms": 46.78615496959537, "hits": 11, "paid": 139}
+{"phase": "verified", "group": "code", "index": 1, "turn": 2, "arm": "learned", "wall_ms": 1210.6035079923458, "first_ms": 46.30878800526261, "hits": 11, "paid": 139}
+{"phase": "verified", "group": "code", "index": 1, "turn": 2, "arm": "nextn", "wall_ms": 475.3783569904044, "first_ms": 46.08513502171263, "hits": 34, "paid": 45}
+{"phase": "verified", "group": "code", "index": 1, "turn": 2, "arm": "serial", "wall_ms": 989.7021979559213, "first_ms": 46.619859989732504, "hits": 0, "paid": 0}
+{"phase": "quality", "group": "code", "index": 2, "token": {"prefix": 6, "complete": 0, "offset_hits": [5, 4, 0, 1]}, "learned": {"prefix": 19, "complete": 0, "offset_hits": [14, 7, 5, 1]}, "nextn": {"prefix": 110, "complete": 15, "offset_hits": [39, 34, 29, 20]}, "ceiling": 65}
+{"phase": "verified", "group": "code", "index": 2, "turn": 0, "arm": "serial", "wall_ms": 990.3167730080895, "first_ms": 36.79825901053846, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "code", "index": 2, "turn": 0, "arm": "nextn", "wall_ms": 556.0091719962656, "first_ms": 36.31542302900925, "hits": 30, "paid": 41}
+{"phase": "verified", "group": "code", "index": 2, "turn": 0, "arm": "learned", "wall_ms": 1316.4825169951655, "first_ms": 37.44851896772161, "hits": 12, "paid": 130}
+{"phase": "verified", "group": "code", "index": 2, "turn": 1, "arm": "learned", "wall_ms": 1165.9114309586585, "first_ms": 36.88736498588696, "hits": 12, "paid": 130}
+{"phase": "verified", "group": "code", "index": 2, "turn": 1, "arm": "nextn", "wall_ms": 527.2275040042587, "first_ms": 36.37231100583449, "hits": 30, "paid": 41}
+{"phase": "verified", "group": "code", "index": 2, "turn": 1, "arm": "serial", "wall_ms": 978.5913160303608, "first_ms": 35.92171403579414, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "code", "index": 2, "turn": 2, "arm": "serial", "wall_ms": 977.5173759553581, "first_ms": 35.48481600591913, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "code", "index": 2, "turn": 2, "arm": "nextn", "wall_ms": 525.1065430347808, "first_ms": 35.57096404256299, "hits": 30, "paid": 41}
+{"phase": "verified", "group": "code", "index": 2, "turn": 2, "arm": "learned", "wall_ms": 1148.45975197386, "first_ms": 36.16705600870773, "hits": 12, "paid": 130}
+{"phase": "quality", "group": "structured", "index": 0, "token": {"prefix": 13, "complete": 0, "offset_hits": [11, 9, 11, 12]}, "learned": {"prefix": 51, "complete": 2, "offset_hits": [28, 23, 22, 22]}, "nextn": {"prefix": 176, "complete": 44, "offset_hits": [44, 44, 44, 44]}, "ceiling": 87}
+{"phase": "verified", "group": "structured", "index": 0, "turn": 0, "arm": "serial", "wall_ms": 1172.441128990613, "first_ms": 220.28236801270396, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "structured", "index": 0, "turn": 0, "arm": "nextn", "wall_ms": 593.3847579872236, "first_ms": 202.8993290150538, "hits": 36, "paid": 37}
+{"phase": "verified", "group": "structured", "index": 0, "turn": 0, "arm": "learned", "wall_ms": 982.4513759813271, "first_ms": 218.85282901348546, "hits": 25, "paid": 82}
+{"phase": "verified", "group": "structured", "index": 0, "turn": 1, "arm": "learned", "wall_ms": 958.8626969489269, "first_ms": 224.3625259725377, "hits": 25, "paid": 82}
+{"phase": "verified", "group": "structured", "index": 0, "turn": 1, "arm": "nextn", "wall_ms": 595.776992966421, "first_ms": 215.9848029841669, "hits": 36, "paid": 37}
+{"phase": "verified", "group": "structured", "index": 0, "turn": 1, "arm": "serial", "wall_ms": 1161.0787410172634, "first_ms": 214.19462497578934, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "structured", "index": 0, "turn": 2, "arm": "serial", "wall_ms": 1155.0164659856819, "first_ms": 201.2979339924641, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "structured", "index": 0, "turn": 2, "arm": "nextn", "wall_ms": 583.0890819779597, "first_ms": 202.08314998308197, "hits": 36, "paid": 37}
+{"phase": "verified", "group": "structured", "index": 0, "turn": 2, "arm": "learned", "wall_ms": 944.8666290263645, "first_ms": 217.96208299929276, "hits": 25, "paid": 82}
+{"phase": "quality", "group": "structured", "index": 1, "token": {"prefix": 18, "complete": 0, "offset_hits": [17, 12, 10, 12]}, "learned": {"prefix": 45, "complete": 1, "offset_hits": [29, 27, 26, 25]}, "nextn": {"prefix": 176, "complete": 44, "offset_hits": [44, 44, 44, 44]}, "ceiling": 73}
+{"phase": "verified", "group": "structured", "index": 1, "turn": 0, "arm": "learned", "wall_ms": 777.0134859601967, "first_ms": 132.07562000025064, "hits": 28, "paid": 73}
+{"phase": "verified", "group": "structured", "index": 1, "turn": 0, "arm": "nextn", "wall_ms": 487.2685890295543, "first_ms": 135.0120140123181, "hits": 37, "paid": 37}
+{"phase": "verified", "group": "structured", "index": 1, "turn": 0, "arm": "serial", "wall_ms": 1077.7085479930975, "first_ms": 133.5300179780461, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "structured", "index": 1, "turn": 1, "arm": "serial", "wall_ms": 1069.0661190310493, "first_ms": 123.98636800935492, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "structured", "index": 1, "turn": 1, "arm": "nextn", "wall_ms": 480.2175739896484, "first_ms": 124.15866198716685, "hits": 37, "paid": 37}
+{"phase": "verified", "group": "structured", "index": 1, "turn": 1, "arm": "learned", "wall_ms": 765.2792650042102, "first_ms": 134.93747496977448, "hits": 28, "paid": 73}
+{"phase": "verified", "group": "structured", "index": 1, "turn": 2, "arm": "learned", "wall_ms": 764.2330139642581, "first_ms": 134.06586000928655, "hits": 28, "paid": 73}
+{"phase": "verified", "group": "structured", "index": 1, "turn": 2, "arm": "nextn", "wall_ms": 489.6673929761164, "first_ms": 136.02840196108446, "hits": 37, "paid": 37}
+{"phase": "verified", "group": "structured", "index": 1, "turn": 2, "arm": "serial", "wall_ms": 1077.7952130301856, "first_ms": 133.80900799529627, "hits": 0, "paid": 0}
+{"phase": "quality", "group": "structured", "index": 2, "token": {"prefix": 57, "complete": 8, "offset_hits": [21, 22, 17, 14]}, "learned": {"prefix": 95, "complete": 16, "offset_hits": [35, 31, 34, 29]}, "nextn": {"prefix": 176, "complete": 44, "offset_hits": [44, 44, 44, 44]}, "ceiling": 132}
+{"phase": "verified", "group": "structured", "index": 2, "turn": 0, "arm": "serial", "wall_ms": 1142.8023390471935, "first_ms": 194.21881600283086, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "structured", "index": 2, "turn": 0, "arm": "nextn", "wall_ms": 541.4368119672872, "first_ms": 181.3426159787923, "hits": 37, "paid": 37}
+{"phase": "verified", "group": "structured", "index": 2, "turn": 0, "arm": "learned", "wall_ms": 849.7993220225908, "first_ms": 196.0157420253381, "hits": 28, "paid": 69}
+{"phase": "verified", "group": "structured", "index": 2, "turn": 1, "arm": "learned", "wall_ms": 820.63102099346, "first_ms": 198.806969972793, "hits": 28, "paid": 69}
+{"phase": "verified", "group": "structured", "index": 2, "turn": 1, "arm": "nextn", "wall_ms": 550.8313709869981, "first_ms": 195.64212200930342, "hits": 37, "paid": 37}
+{"phase": "verified", "group": "structured", "index": 2, "turn": 1, "arm": "serial", "wall_ms": 1144.2300970084034, "first_ms": 195.2249549794942, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "structured", "index": 2, "turn": 2, "arm": "serial", "wall_ms": 1132.062082993798, "first_ms": 181.90530699212104, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "structured", "index": 2, "turn": 2, "arm": "nextn", "wall_ms": 538.3910349919461, "first_ms": 181.48646899499, "hits": 37, "paid": 37}
+{"phase": "verified", "group": "structured", "index": 2, "turn": 2, "arm": "learned", "wall_ms": 815.1793529978022, "first_ms": 195.94201201107353, "hits": 28, "paid": 69}
+{"phase": "quality", "group": "prose", "index": 0, "token": {"prefix": 1, "complete": 0, "offset_hits": [1, 1, 0, 0]}, "learned": {"prefix": 3, "complete": 0, "offset_hits": [3, 0, 3, 2]}, "nextn": {"prefix": 49, "complete": 2, "offset_hits": [25, 16, 10, 4]}, "ceiling": 28}
+{"phase": "verified", "group": "prose", "index": 0, "turn": 0, "arm": "serial", "wall_ms": 1026.6468710033223, "first_ms": 71.76001399056986, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "prose", "index": 0, "turn": 0, "arm": "nextn", "wall_ms": 844.0137549769133, "first_ms": 70.75752300443128, "hits": 19, "paid": 42}
+{"phase": "verified", "group": "prose", "index": 0, "turn": 0, "arm": "learned", "wall_ms": 1702.097300963942, "first_ms": 72.85354199120775, "hits": 3, "paid": 166}
+{"phase": "verified", "group": "prose", "index": 0, "turn": 1, "arm": "learned", "wall_ms": 1491.1704569822177, "first_ms": 72.18975998694077, "hits": 3, "paid": 166}
+{"phase": "verified", "group": "prose", "index": 0, "turn": 1, "arm": "nextn", "wall_ms": 796.2093279929832, "first_ms": 69.22540802042931, "hits": 19, "paid": 42}
+{"phase": "verified", "group": "prose", "index": 0, "turn": 1, "arm": "serial", "wall_ms": 1016.1098479875363, "first_ms": 69.78456099750474, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "prose", "index": 0, "turn": 2, "arm": "serial", "wall_ms": 1014.1717130318284, "first_ms": 66.62117404630408, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "prose", "index": 0, "turn": 2, "arm": "nextn", "wall_ms": 790.7615139847621, "first_ms": 66.27815397223458, "hits": 19, "paid": 42}
+{"phase": "verified", "group": "prose", "index": 0, "turn": 2, "arm": "learned", "wall_ms": 1471.8144410289824, "first_ms": 69.7294719866477, "hits": 3, "paid": 166}
+{"phase": "quality", "group": "prose", "index": 1, "token": {"prefix": 0, "complete": 0, "offset_hits": [0, 0, 0, 0]}, "learned": {"prefix": 2, "complete": 0, "offset_hits": [2, 0, 1, 3]}, "nextn": {"prefix": 38, "complete": 1, "offset_hits": [23, 10, 7, 4]}, "ceiling": 33}
+{"phase": "verified", "group": "prose", "index": 1, "turn": 0, "arm": "learned", "wall_ms": 1804.5882959850132, "first_ms": 65.14919700566679, "hits": 2, "paid": 170}
+{"phase": "verified", "group": "prose", "index": 1, "turn": 0, "arm": "nextn", "wall_ms": 922.4032770143822, "first_ms": 65.51827600924298, "hits": 18, "paid": 52}
+{"phase": "verified", "group": "prose", "index": 1, "turn": 0, "arm": "serial", "wall_ms": 1014.7121979971416, "first_ms": 65.43123797746375, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "prose", "index": 1, "turn": 1, "arm": "serial", "wall_ms": 1006.2258670222946, "first_ms": 62.686208984814584, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "prose", "index": 1, "turn": 1, "arm": "nextn", "wall_ms": 835.1718870108016, "first_ms": 60.05064700730145, "hits": 18, "paid": 52}
+{"phase": "verified", "group": "prose", "index": 1, "turn": 1, "arm": "learned", "wall_ms": 1512.5113099929877, "first_ms": 62.89146299241111, "hits": 2, "paid": 170}
+{"phase": "verified", "group": "prose", "index": 1, "turn": 2, "arm": "learned", "wall_ms": 1510.350548021961, "first_ms": 62.86680302582681, "hits": 2, "paid": 170}
+{"phase": "verified", "group": "prose", "index": 1, "turn": 2, "arm": "nextn", "wall_ms": 838.9493070426397, "first_ms": 63.25820100028068, "hits": 18, "paid": 52}
+{"phase": "verified", "group": "prose", "index": 1, "turn": 2, "arm": "serial", "wall_ms": 1009.0899299830198, "first_ms": 62.40538600832224, "hits": 0, "paid": 0}
+{"phase": "quality", "group": "prose", "index": 2, "token": {"prefix": 4, "complete": 0, "offset_hits": [4, 0, 0, 0]}, "learned": {"prefix": 5, "complete": 0, "offset_hits": [4, 2, 1, 0]}, "nextn": {"prefix": 101, "complete": 15, "offset_hits": [37, 28, 24, 22]}, "ceiling": 61}
+{"phase": "verified", "group": "prose", "index": 2, "turn": 0, "arm": "serial", "wall_ms": 1005.7330130366609, "first_ms": 53.8130400236696, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "prose", "index": 2, "turn": 0, "arm": "nextn", "wall_ms": 650.8959360071458, "first_ms": 51.88902700319886, "hits": 27, "paid": 42}
+{"phase": "verified", "group": "prose", "index": 2, "turn": 0, "arm": "learned", "wall_ms": 1592.2793350182474, "first_ms": 54.191878996789455, "hits": 5, "paid": 162}
+{"phase": "verified", "group": "prose", "index": 2, "turn": 1, "arm": "learned", "wall_ms": 1424.2085570003837, "first_ms": 53.940996003802866, "hits": 5, "paid": 162}
+{"phase": "verified", "group": "prose", "index": 2, "turn": 1, "arm": "nextn", "wall_ms": 616.5661860140972, "first_ms": 51.91209603799507, "hits": 27, "paid": 42}
+{"phase": "verified", "group": "prose", "index": 2, "turn": 1, "arm": "serial", "wall_ms": 997.8231050190516, "first_ms": 52.237326046451926, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "prose", "index": 2, "turn": 2, "arm": "serial", "wall_ms": 992.5687980139628, "first_ms": 49.99642202164978, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "prose", "index": 2, "turn": 2, "arm": "nextn", "wall_ms": 612.5462009804323, "first_ms": 50.29512295732275, "hits": 27, "paid": 42}
+{"phase": "verified", "group": "prose", "index": 2, "turn": 2, "arm": "learned", "wall_ms": 1411.3459729705937, "first_ms": 52.508347958792, "hits": 5, "paid": 162}
+{"phase": "quality", "group": "language", "index": 0, "token": {"prefix": 4, "complete": 0, "offset_hits": [4, 3, 0, 0]}, "learned": {"prefix": 7, "complete": 0, "offset_hits": [6, 1, 1, 0]}, "nextn": {"prefix": 107, "complete": 17, "offset_hits": [37, 30, 24, 22]}, "ceiling": 26}
+{"phase": "verified", "group": "language", "index": 0, "turn": 0, "arm": "serial", "wall_ms": 1001.4447360299528, "first_ms": 50.96804304048419, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "language", "index": 0, "turn": 0, "arm": "nextn", "wall_ms": 576.3701450196095, "first_ms": 49.644582031760365, "hits": 32, "paid": 51}
+{"phase": "verified", "group": "language", "index": 0, "turn": 0, "arm": "learned", "wall_ms": 1475.8782900171354, "first_ms": 52.02154198195785, "hits": 6, "paid": 154}
+{"phase": "verified", "group": "language", "index": 0, "turn": 1, "arm": "learned", "wall_ms": 1324.600130028557, "first_ms": 51.22519499855116, "hits": 6, "paid": 154}
+{"phase": "verified", "group": "language", "index": 0, "turn": 1, "arm": "nextn", "wall_ms": 528.7658880115487, "first_ms": 49.808695970568806, "hits": 32, "paid": 51}
+{"phase": "verified", "group": "language", "index": 0, "turn": 1, "arm": "serial", "wall_ms": 1003.0176090076566, "first_ms": 50.55599502520636, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "language", "index": 0, "turn": 2, "arm": "serial", "wall_ms": 1038.1167180021293, "first_ms": 47.92323202127591, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "language", "index": 0, "turn": 2, "arm": "nextn", "wall_ms": 523.2362190145068, "first_ms": 49.50545501196757, "hits": 32, "paid": 51}
+{"phase": "verified", "group": "language", "index": 0, "turn": 2, "arm": "learned", "wall_ms": 1312.156364961993, "first_ms": 50.32350099645555, "hits": 6, "paid": 154}
+{"phase": "quality", "group": "language", "index": 1, "token": {"prefix": 15, "complete": 2, "offset_hits": [9, 6, 2, 3]}, "learned": {"prefix": 10, "complete": 0, "offset_hits": [8, 5, 2, 3]}, "nextn": {"prefix": 88, "complete": 13, "offset_hits": [33, 26, 17, 15]}, "ceiling": 34}
+{"phase": "verified", "group": "language", "index": 1, "turn": 0, "arm": "learned", "wall_ms": 1427.744837012142, "first_ms": 54.33678301051259, "hits": 8, "paid": 147}
+{"phase": "verified", "group": "language", "index": 1, "turn": 0, "arm": "nextn", "wall_ms": 660.9612979809754, "first_ms": 54.42280997522175, "hits": 27, "paid": 45}
+{"phase": "verified", "group": "language", "index": 1, "turn": 0, "arm": "serial", "wall_ms": 1012.0688540046103, "first_ms": 55.45529897790402, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "language", "index": 1, "turn": 1, "arm": "serial", "wall_ms": 1001.8419150146656, "first_ms": 52.86538600921631, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "language", "index": 1, "turn": 1, "arm": "nextn", "wall_ms": 611.2151769921184, "first_ms": 50.43736699735746, "hits": 27, "paid": 45}
+{"phase": "verified", "group": "language", "index": 1, "turn": 1, "arm": "learned", "wall_ms": 1256.0463149566203, "first_ms": 53.24540298897773, "hits": 8, "paid": 147}
+{"phase": "verified", "group": "language", "index": 1, "turn": 2, "arm": "learned", "wall_ms": 1267.8450420498848, "first_ms": 52.9338430496864, "hits": 8, "paid": 147}
+{"phase": "verified", "group": "language", "index": 1, "turn": 2, "arm": "nextn", "wall_ms": 613.2284930208698, "first_ms": 52.37480002688244, "hits": 27, "paid": 45}
+{"phase": "verified", "group": "language", "index": 1, "turn": 2, "arm": "serial", "wall_ms": 1001.1249160161242, "first_ms": 53.120677010156214, "hits": 0, "paid": 0}
+{"phase": "quality", "group": "language", "index": 2, "token": {"prefix": 7, "complete": 0, "offset_hits": [5, 2, 2, 0]}, "learned": {"prefix": 6, "complete": 0, "offset_hits": [5, 5, 3, 0]}, "nextn": {"prefix": 107, "complete": 19, "offset_hits": [38, 32, 28, 24]}, "ceiling": 44}
+{"phase": "verified", "group": "language", "index": 2, "turn": 0, "arm": "serial", "wall_ms": 1010.1501430035569, "first_ms": 58.733800949994475, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "language", "index": 2, "turn": 0, "arm": "nextn", "wall_ms": 623.5646210261621, "first_ms": 56.9778120261617, "hits": 30, "paid": 48}
+{"phase": "verified", "group": "language", "index": 2, "turn": 0, "arm": "learned", "wall_ms": 1558.293403009884, "first_ms": 59.328172996174544, "hits": 6, "paid": 157}
+{"phase": "verified", "group": "language", "index": 2, "turn": 1, "arm": "learned", "wall_ms": 1389.3760219798423, "first_ms": 58.816478005610406, "hits": 6, "paid": 157}
+{"phase": "verified", "group": "language", "index": 2, "turn": 1, "arm": "nextn", "wall_ms": 578.3029780141078, "first_ms": 56.578454037662596, "hits": 30, "paid": 48}
+{"phase": "verified", "group": "language", "index": 2, "turn": 1, "arm": "serial", "wall_ms": 1000.6328540039249, "first_ms": 56.99997098417953, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "language", "index": 2, "turn": 2, "arm": "serial", "wall_ms": 994.3941870005801, "first_ms": 54.073038045316935, "hits": 0, "paid": 0}
+{"phase": "verified", "group": "language", "index": 2, "turn": 2, "arm": "nextn", "wall_ms": 573.0642789858393, "first_ms": 54.28589100483805, "hits": 30, "paid": 48}
+{"phase": "verified", "group": "language", "index": 2, "turn": 2, "arm": "learned", "wall_ms": 1375.052823976148, "first_ms": 57.38407000899315, "hits": 6, "paid": 157}
+{"phase": "complete", "seconds": 167.4339004770154}

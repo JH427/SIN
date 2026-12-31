@@ -129,9 +129,10 @@ build/v6journal/test: hybrid/test_journal.cpp hybrid/journal.hpp hybrid/mtp.hpp
 build/v6hybrid/backbone.so: hybrid/backbone.cpp
 	mkdir -p build/v6hybrid
 	g++ -std=c++17 -O3 -fPIC -shared $< -o $@
-hybrid-test: build/v6hybrid/backbone.so build/v6journal/test
+hybrid-test: build/v6hybrid/backbone.so build/v6journal/test build/ghost/test
 	python3 -B -m hybrid.test_backbone
 	build/v6journal/test
+	build/ghost/test
 hybrid-compare: hybrid-hip
 	.venv/bin/python -B -m hybrid.test_transition
 	test -f "$(HYBRID)"
@@ -395,3 +396,12 @@ ghost: jet build/hybrid/four-ghost.so
 build/hybrid/four-ghost.so: experimental/warp/ghost.hip hybrid/four.hip hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: ghost-learned
+ghost-learned: ghost build/hybrid/learned.so
+build/hybrid/learned.so: experimental/warp/learned/head.cpp
+	mkdir -p build/hybrid
+	g++ -std=c++17 -O3 -march=znver5 -fopenmp-simd -Wall -Wextra -Werror -fPIC -shared $< -o $@
+build/ghost/test: experimental/warp/learned/test_head.cpp experimental/warp/learned/head.cpp
+	mkdir -p build/ghost
+	g++ -std=c++17 -O2 -fopenmp-simd -Wall -Wextra -Werror $< -o $@

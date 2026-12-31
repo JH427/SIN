@@ -9,11 +9,37 @@ from xml.etree import ElementTree
 from . import crucible, crucible_report, ghost
 from .fractal import resolve
 from .ignition import ARMS, order
+from .learned import __main__ as learned
+from .learned import report as pilot
 from .sieve_buckets import bucket
 from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_learned_evidence(self):
+        logs = list(map(json.loads, pilot.RECORDS.read_text().splitlines()))
+        result = pilot.summarize(pilot.read(logs))["all"]
+        self.assertEqual(result["roots"], 528)
+        self.assertLessEqual(result["prefix"]["learned"], result["ceiling"])
+        with self.assertRaises(ValueError):
+            pilot.read(logs[:-1])
+        next(r for r in logs if r["phase"] == "quality")["ceiling"] = -1
+        with self.assertRaises(ValueError):
+            pilot.read(logs)
+
+    def test_learned_contract(self):
+        train, test = [
+            [text for _, _, text in learned.prompts(split)]
+            for split in (learned.TRAIN, learned.TEST)
+        ]
+        self.assertEqual((len(train), len(test), len(set(train + test))), (36, 12, 48))
+        labels = [[90, 3, 3, 1, 2], [80, 3, 2, 1, 4]]
+        self.assertEqual(learned.shortlist(labels), [3, 1, 2, 4])
+        self.assertEqual(learned.modes(labels)[80], [3, 2, 1, 4])
+        self.assertEqual(learned.matches([], [17]), 0)
+        self.assertEqual(learned.matches([1, 2], [1, 8, 7]), 1)
+        self.assertEqual(learned.matches([1, 2], [1, 2, 7]), 2)
+
     def test_ghost_prefix_only(self):
         # Four future IDs are required, but only from an earlier occurrence.
         # A current repeated ID may be the final (already known) source ID.

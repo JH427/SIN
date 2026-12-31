@@ -88,6 +88,8 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
+[GHOST · learned four-offset predictor](experimental/warp/learned/README.md) matched 285 consecutive-prefix IDs versus 143 for a token-only baseline, but full NextN matched 1,422. The learned path lost all 12 prompt-level timing comparisons to practical NextN. The experiment trains only on fixed synthetic examples and exports no learned weights. NextN remains unchanged.
+
 [CRUCIBLE × VECTOR · Qwen4 output and expert kernels](experimental/warp/crucible_results/README.md) compares a reversible Q8 vocabulary layout with smaller expert jobs, separately and together. The paired Q8 head saved **13% at six rows** in isolation, but the four-draft runner only scores up to five rows. The smaller six-bit head changed two of 210 forced winners. `make crucible` builds the experiment, not a new model format or inference default.
 
 ![CRUCIBLE isolated head costs and whole-request savings](assets/crucible.svg)
