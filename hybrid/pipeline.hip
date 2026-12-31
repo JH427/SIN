@@ -364,6 +364,11 @@ static void dense(W w, const float *x, float *y, int n, W up = {}) {
 #else
     if constexpr ((T == 8 || T == 209 || T == 210) && !Glu) {
       if (w.rows % 4 == 0) {
+#ifdef SIN_PANEL16
+        // Share one decoded Q8 strip over sixteen positions instead of eight.
+        shared_outputs<T, 16, false, 4><<<dim3((w.rows + 15) / 16, groups),128>>>(
+            w, up, (const float4 *)x, y);
+#else
         dim3 grid((w.rows + 15) / 16, groups * 2);
 #ifdef SIN_STRIPE
         if constexpr (T == 8)
@@ -371,6 +376,7 @@ static void dense(W w, const float *x, float *y, int n, W up = {}) {
 #endif
         shared_outputs<T, 8, false, 4><<<grid, 128>>>(
                 w, up, (const float4 *)x, y);
+#endif
         shared = true;
       }
     }
@@ -666,6 +672,9 @@ __global__ void delta(Memory *m, W bias, W a, W scale, int layer, int bank,
     m->o[index] = (SigmoidGate ? normalized : normalized * gate) * sig(gate);
   }
 }
+#ifdef SIN_CARRY
+#include "../experimental/warp/titan3/carry.hpp"
+#endif
 template <bool SigmoidGate = false>
 static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
                       int bank) {
@@ -734,6 +743,11 @@ static void recurrent(Memory *m, const Layer &l, int pos, int n, int idx,
   project(l.beta, m->a, m->beta, n);
   convolve<<<dim3(Channels / 256, n), 256>>>(m->conv[idx][0], m->columns,
                                              l.taps, m->q, pos);
+#ifdef SIN_CARRY
+  if (SigmoidGate && n >= 32)
+    carry128<<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank, n);
+  else
+#endif
   if (n == 7 || (n > 8 && n != 16)) {
     delta<0, SigmoidGate>
         <<<ValueHeads, 128>>>(m, l.dt, l.a, l.ssm_norm, idx, bank, n);

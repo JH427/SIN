@@ -88,7 +88,7 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
-[FORGELINK chat API](docs/forgelink.md) adds opt-in two-level reuse for hybrid tool loops: keep stable instructions and tool definitions as a fallback while retaining the latest matching task checkpoint. It reports actual restored token counts. No default or release change.
+[FORGELINK chat API](docs/forgelink.md) adds opt-in two-level reuse for hybrid tool loops: keep stable instructions and tool definitions as a fallback while retaining the latest matching task checkpoint. In a small [Horizon Code edit-and-test pilot](docs/forgelink.md), median time for three verified edits was 15.342 s with tile 16, 9.927 s with Quad and 8.509 s with layered Quad. No default or release change.
 
 [FORGELINK · stable repository prefix](experimental/warp/forgelink/README.md) saved 40.32% median paired session time versus no cache and 41.34% versus automatic caching on three synthetic five-edit sessions, including priming and a revision miss. In-process Qwen4 pilot only, not an end-to-end Horizon Code measurement. No launcher or default changes.
 

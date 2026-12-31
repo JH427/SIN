@@ -435,3 +435,13 @@ build/hybrid/four-census-stripe.so: T2FLAGS = -DSIN_CENSUS -DSIN_STRIPE -DSIN_VE
 build/hybrid/four-stripe.so build/hybrid/four-census.so build/hybrid/four-census-stripe.so: hybrid/four.hip $(wildcard hybrid/*.hpp hybrid/*.hip src/*.hpp experimental/warp/*.hpp)
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA $(T2FLAGS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: titan3
+TITAN3 := $(addprefix build/hybrid/four-,carry.so carry-census.so panel16.so panel16-census.so)
+titan3: jet build/hybrid/four-census.so $(TITAN3)
+build/hybrid/four-carry-census.so build/hybrid/four-panel16-census.so: TRACE3 = -DSIN_CENSUS
+build/hybrid/four-carry.so build/hybrid/four-carry-census.so: ARM3 = -DSIN_CARRY
+build/hybrid/four-panel16.so build/hybrid/four-panel16-census.so: ARM3 = -DSIN_PANEL16
+$(TITAN3): hybrid/four.hip experimental/warp/titan3/carry.hpp $(wildcard hybrid/*.hpp hybrid/*.hip src/*.hpp)
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA $(ARM3) $(TRACE3) --offload-arch=gfx1151 -shared -fPIC $< -o $@

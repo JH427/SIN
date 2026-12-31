@@ -42,3 +42,16 @@ make check
 The GPU test checks an initial miss, a deep match, suffix replacement, return to the original suffix, a changed root successor, repeat and a cancelled generator followed by restart. It compares every completed continuation to a fresh serial greedy reference. See also the earlier [single-checkpoint in-process experiment](../experimental/warp/forgelink/README.md); that benchmark is not a coding-agent measurement.
 
 On the reference Radeon 8060S both Qwen3.6-35B-A3B and Qwen3.8-27B restored `[0, 240, 160, 160, 0, 240]` tokens then restarted at zero after cancellation. All 14 completed 12-ID sequences matched the fresh serial controls. The additional snapshot measured 65,863,680 bytes for the 35B model and 156,893,184 bytes for 27B. These are device allocations, not speed estimates.
+
+## Horizon Code · verified work
+
+The companion [Horizon Code fixture, chart and receipts](https://github.com/JH427/horizon-code/blob/main/docs/forgelink.md) ran the real agent loop over HTTP/SSE using Qwen3.6-35B-A3B. Each small temporary project allows only a data edit and `go test` against a fixed verifier. Four synthetic three-edit rounds per arm included a revision miss and a repeated request on the same revision. Server startup was excluded. All 48 timed edits passed.
+
+| Server | Median three-edit time | Actual restored IDs / 30,904 |
+|---|---:|---:|
+| Tile 16 · automatic | 15.342 s | 19,312 |
+| Quad 128 · automatic | 9.927 s | 19,200 |
+| Quad 128 · system only | 10.021 s | 19,264 |
+| Quad 128 · layered | 8.509 s | 21,952 |
+
+Median paired savings: 44.55% against the previous pipeline **including** wider prefill, 14.14% against the matched Quad control. The system-only policy lost deeper matches on tool follow-ups. In a separate scripted recovery run, all 12 failed-test tasks were repaired and verified. The layered arm completed 0.227 repairs/s vs 0.193 for Quad auto and 0.134 for tile 16. These are exploratory measurements on narrow repetitive fixtures, not general coding throughput or a release gate.
