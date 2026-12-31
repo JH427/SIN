@@ -546,6 +546,11 @@ static void ffn(Memory *m, const Layer &l, int n) {
 #else
   constexpr int group_min = 4;
 #endif
+#ifdef SIN_VECTOR
+  if (n >= 2 && n <= 6)
+    compact48<<<1, 64>>>(m->ids, n * 8, &m->plan);
+  else
+#endif
   if (n >= group_min)
     grouped::schedule<<<1, 256>>>(m->ids, n * 8, &m->plan, 256);
 #define EXP(T, G, D, W, X, Y)                                                  \

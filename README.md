@@ -80,6 +80,10 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
+[CRUCIBLE × VECTOR · Qwen4 output and expert kernels](experimental/warp/crucible_results/README.md) compares a reversible Q8 vocabulary layout with smaller expert jobs, separately and together. The paired Q8 head saved **13% at six rows** in isolation, but the four-draft runner only scores up to five rows. The smaller six-bit head changed two of 210 forced winners. `make crucible` builds the experiment, not a new model format or inference default.
+
+![CRUCIBLE isolated head costs and whole-request savings](assets/crucible.svg)
+
 [TITAN · Qwen4 integer matrix engine](experimental/warp/titan_results/README.md) reduced time to first token from **11.28 to 9.34 seconds** on a repeated 4,096-ID ledger versus Jet. That fast configuration changed **13 of 60** short continuations on a separate stress test. Higher precision reduced drift but did not eliminate it. Experimental only; no change to normal inference.
 
 ![TITAN prompt speed and greedy agreement](assets/titan.svg)

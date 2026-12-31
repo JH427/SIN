@@ -139,7 +139,16 @@ extern "C" size_t four_model_bytes() { return sizeof(FourModel); }
 #ifdef SIN_TITAN
 #include "../experimental/warp/titan_probe.hpp"
 #endif
-#ifdef SIN_SIEVE
+#ifdef SIN_CRUCIBLE
+#include "../experimental/warp/crucible.hpp"
+extern "C" int crucible_step(const u8 *packed, int bits, FourState *s,
+                             const FourModel *model, int pos, int n,
+                             const int *tokens, const u8 *raw, int bank,
+                             int predict, int score, int vocab, int *best) {
+  if (!model || model->output.kind != 8 || model->output.stride != 2176 ||
+      (bits && (!packed || !crucible_bytes(bits))))
+    return -1;
+#elif defined(SIN_SIEVE)
 #include "../experimental/warp/sieve.hpp"
 extern "C" int sieve_step(Sieve *workspace, int k, FourState *s,
                           const FourModel *model, int pos, int n,
@@ -240,12 +249,16 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
   else
 #endif
   {
+#ifdef SIN_CRUCIBLE
+    crucible_head(output, packed, predict ? 0 : bits, rows, m->logits, count);
+#else
 #ifdef SIN_WAVE32
     if (output.kind == 108)
       dense<108>(output, rows, m->logits, count);
     else
 #endif
       dense<8>(output, rows, m->logits, count);
+#endif
     select_best<false>
         <<<dim3(256, count), 256>>>(m->logits, output.rows, m->parts, m->best);
   }

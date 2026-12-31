@@ -128,6 +128,9 @@ __global__ void routepack(const Plan *plan, W w, W up, const float4 *x,
     routed<T, G, R, 8>(job, w, up, x, y);
 }
 #endif
+#ifdef SIN_VECTOR
+#include "../experimental/warp/vector.hpp"
+#endif
 template <int T, bool Glu>
 static void dispatch_jobs(const Plan *plan, W w, W up, const float4 *x,
                           float *y, int count) {
@@ -137,6 +140,12 @@ static void dispatch_jobs(const Plan *plan, W w, W up, const float4 *x,
   // Each token chooses distinct experts. With at most five tokens, no
   // expert can receive more than five assignments. Specialize before
   // dispatch so small jobs need not carry an eight-input branch.
+#ifdef SIN_VECTOR
+  if (count <= 48) {
+    small_launch<T, Glu, Glu ? 1 : 2>(plan, w, up, x, y, count);
+    return;
+  }
+#endif
   if (count <= 40) {
     if (count <= 32)
       run<T, Glu, 4><<<dim3(w.rows / 4, count), 128>>>(plan, w, up, x, y);

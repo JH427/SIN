@@ -1,9 +1,12 @@
 """CPU invariants for the experimental WARP references."""
 
+import json
 import unittest
 from collections import Counter
 from itertools import pairwise, permutations
+from xml.etree import ElementTree
 
+from . import crucible, crucible_report
 from .fractal import resolve
 from .ignition import ARMS, order
 from .sieve_buckets import bucket
@@ -11,6 +14,33 @@ from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_crucible_balance(self):
+        turns = [crucible.order(i) for i in range(1, 5)]
+        for column in zip(*turns, strict=True):
+            self.assertCountEqual(column, crucible.ARMS)
+        self.assertCountEqual(
+            [pair for turn in turns for pair in pairwise(turn)],
+            permutations(crucible.ARMS, 2),
+        )
+
+    def test_crucible_evidence(self):
+        rows = list(map(json.loads, crucible_report.RECORDS.read_text().splitlines()))
+        result = crucible_report.summarize(rows)
+        self.assertEqual(set(result["projection_ms"]), set(range(1, 7)))
+        self.assertEqual(len(result["calls"]), 4)
+        self.assertLess(result["coarse"]["winners"], 210)
+        ElementTree.fromstring(crucible_report.chart(result))
+        for broken in (rows[:-1], rows + [rows[-1]]):
+            with self.assertRaises(ValueError):
+                crucible_report.summarize(broken)
+        # Exclude the first round from time estimates, not from identity checks.
+        first = next(row for row in rows if row.get("case") == "cache")
+        first["wall_ms"] *= 20
+        self.assertEqual(result, crucible_report.summarize(rows))
+        first["sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            crucible_report.summarize(rows)
+
     def test_shortlist_partition(self):
         for striped in (False, True):
             seen = bytearray(248320)
