@@ -129,10 +129,11 @@ build/v6journal/test: hybrid/test_journal.cpp hybrid/journal.hpp hybrid/mtp.hpp
 build/v6hybrid/backbone.so: hybrid/backbone.cpp
 	mkdir -p build/v6hybrid
 	g++ -std=c++17 -O3 -fPIC -shared $< -o $@
-hybrid-test: build/v6hybrid/backbone.so build/v6journal/test build/ghost/test
+hybrid-test: build/v6hybrid/backbone.so build/v6journal/test build/ghost/test build/ghost/test-pool
 	python3 -B -m hybrid.test_backbone
 	build/v6journal/test
 	build/ghost/test
+	build/ghost/test-pool
 hybrid-compare: hybrid-hip
 	.venv/bin/python -B -m hybrid.test_transition
 	test -f "$(HYBRID)"
@@ -405,3 +406,12 @@ build/hybrid/learned.so: experimental/warp/learned/head.cpp
 build/ghost/test: experimental/warp/learned/test_head.cpp experimental/warp/learned/head.cpp
 	mkdir -p build/ghost
 	g++ -std=c++17 -O2 -fopenmp-simd -Wall -Wextra -Werror $< -o $@
+
+.PHONY: ghost-pool
+ghost-pool: ghost build/hybrid/pool.so
+build/hybrid/pool.so: experimental/warp/pool/rank.cpp
+	mkdir -p build/hybrid
+	g++ -std=c++17 -O3 -Wall -Wextra -Werror -fPIC -shared $< -o $@
+build/ghost/test-pool: experimental/warp/pool/test_rank.cpp experimental/warp/pool/rank.cpp
+	mkdir -p build/ghost
+	g++ -std=c++17 -O2 -Wall -Wextra -Werror $< -o $@

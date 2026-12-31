@@ -11,11 +11,38 @@ from .fractal import resolve
 from .ignition import ARMS, order
 from .learned import __main__ as learned
 from .learned import report as pilot
+from .pool import __main__ as pool
+from .pool import report as pools
 from .sieve_buckets import bucket
 from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_pool_order(self):
+        fronts = pool.pools([17, 4, 4], [[6, 4, 17], [8]], [4, 7, 3])
+        self.assertEqual(list(pool.positions(fronts[2])), [4, 17, 6, 8])
+        for front in fronts:
+            # Compare implicit numeric fill and rank with explicit materialization.
+            index = pool.positions(front)
+            full = list(dict.fromkeys([*front, *range(300)]))
+            self.assertEqual(
+                pool.ranks(index, range(300)), [full.index(i) for i in range(300)]
+            )
+        self.assertEqual(pool.coverage([1023, 1024, 0, 2048])[:3], [1, 3, 4])
+        self.assertEqual(pool.coverage([65536, 0, 1, 2]), [0] * 7)
+
+    def test_pool_records(self):
+        prompts = {x for items in pool.CASES.values() for x in items}
+        self.assertEqual(len(prompts), 120)
+        for split in (learned.TRAIN, learned.TEST):
+            self.assertTrue(prompts.isdisjoint(t for _, _, t in learned.prompts(split)))
+        result = pools.report(pools.read(), reps=0)
+        self.assertEqual(result["pooled"]["max"], 15360)
+        self.assertEqual(
+            pools.chart(result),
+            (pools.RECORDS.parents[3] / "assets" / "ghost-pool.svg").read_text(),
+        )
+
     def test_learned_evidence(self):
         logs = list(map(json.loads, pilot.RECORDS.read_text().splitlines()))
         result = pilot.summarize(pilot.read(logs))["all"]
