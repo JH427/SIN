@@ -1,0 +1,14 @@
+{"arch": "qwen35", "start": 3968, "serial": 4080, "rows": 128, "equal": true}
+{"arch": "qwen35", "start": 4096, "serial": 4096, "rows": 128, "equal": true}
+{"arch": "qwen35", "start": 8064, "serial": 8176, "rows": 128, "equal": true}
+{"arch": "qwen35", "start": 8192, "serial": 8192, "rows": 128, "equal": true}
+{"arch": "qwen35", "start": 12288, "serial": 12288, "rows": 128, "equal": true}
+{"arch": "qwen35", "start": 16256, "serial": 16368, "rows": 128, "equal": true}
+{"limit": 16384, "overflow_rejected": true, "bytes": 4062773760}
+{"arch": "qwen35moe", "start": 3968, "serial": 4080, "rows": 128, "equal": true}
+{"arch": "qwen35moe", "start": 4096, "serial": 4096, "rows": 128, "equal": true}
+{"arch": "qwen35moe", "start": 8064, "serial": 8176, "rows": 128, "equal": true}
+{"arch": "qwen35moe", "start": 8192, "serial": 8192, "rows": 128, "equal": true}
+{"arch": "qwen35moe", "start": 12288, "serial": 12288, "rows": 128, "equal": true}
+{"arch": "qwen35moe", "start": 16256, "serial": 16368, "rows": 128, "equal": true}
+{"limit": 16384, "overflow_rejected": true, "bytes": 1660126212}

@@ -1,5 +1,6 @@
 """Loopback-only HTTP adapter for an already resident SIN hybrid pipeline."""
 
+import hashlib
 import sys
 import threading
 from http.server import ThreadingHTTPServer
@@ -10,6 +11,33 @@ from qwen import require
 from qwen.api import Handler
 
 from .tool_chat import TOOL_IDS, chat_ids, parse_call
+
+
+def source_boundary(bpe, ids, end, content):
+    # Framing is only a placement hint. Never authorize reuse by hash;
+    # the engine compares the actual template IDs through the successor.
+    text = content.strip()
+    header, _, records = text.partition("\n")
+    _, _, records = records.partition("\n")
+    data, marker, task = records.partition("\nEND_FORGELINK_SOURCE_V1\n\n")
+    require(marker and data and task.strip(), "missing FORGELINK source or task")
+    digest = hashlib.sha256((data + "\n").encode()).hexdigest()
+    require(
+        header == "FORGELINK_SOURCE_V1 sha256=" + digest,
+        "invalid FORGELINK source digest",
+    )
+    # Re-encode only the stable part, ending before the marker. Ignore any
+    # final BPE merge crossing the split; an offset is never client supplied.
+    start = ids.index(bpe.ids["<|im_start|>"], end + 1) + 1
+    stable = bpe.encode("user\n" + text[: len(text) - len(marker) - len(task)])
+    common = 0
+    for a, b in zip(stable, ids[start:], strict=False):
+        if a != b:
+            break
+        common += 1
+    boundary = (start + common - 1) // 16 * 16
+    require(boundary > start, "source prefix too short")
+    return boundary
 
 
 class Adapter:
@@ -127,13 +155,14 @@ class HybridHandler(Handler):
         engine = adapter.engine
         policy = req["sin_prefix"]
         require(
-            policy in ("auto", "system", "layered") and engine.snapshot,
-            "sin_prefix requires auto, system or layered and --prefix-cache",
+            policy in ("auto", "system", "layered", "source") and engine.snapshot,
+            "sin_prefix requires auto, system, layered or source and --prefix-cache",
         )
         options = {}
-        if policy == "layered":
+        if policy in ("layered", "source"):
             require(
-                getattr(engine, "root_snapshot", None), "layered requires --forgelink"
+                getattr(engine, "root_snapshot", None),
+                "layered/source requires --forgelink",
             )
             options["layered"] = True
         if policy != "auto":
@@ -144,10 +173,14 @@ class HybridHandler(Handler):
                 and adapter.tile >= 16,
                 "system prefix requires a hybrid system message and early tiles >=16",
             )
-            # Derive the boundary after templating, including tool schemas.
-            # Never pin a user/task ID as the predictor's keyed successor.
+            # Source mode extends past tools and system, but not the task.
             ids = params[1]
-            boundary = ids.index(adapter.bpe.ids["<|im_end|>"]) // 16 * 16
+            end = ids.index(adapter.bpe.ids["<|im_end|>"])
+            boundary = end // 16 * 16
+            if policy == "source":
+                boundary = source_boundary(
+                    adapter.bpe, ids, end, req["messages"][1]["content"]
+                )
             require(boundary >= 16, "system prefix is too short")
             options["prefix_boundary"] = boundary
         return (*params, options)

@@ -46,6 +46,8 @@ class PromptTiles(unittest.TestCase):
         with patch("hybrid.pipeline.Path.is_file", return_value=True):
             for base, lib in [
                 ("pipeline", "pipeline"),
+                ("pipeline-long", "pipeline-long"),
+                ("pipeline27-long", "pipeline27-long"),
                 ("four-long", "four"),
                 ("pipeline27-twin", "pipeline27"),
             ]:
