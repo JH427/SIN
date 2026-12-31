@@ -1,5 +1,6 @@
 """CPU-only checks for the resident pipeline HTTP boundary."""
 
+import hashlib
 import http.client
 import json
 import threading
@@ -106,6 +107,51 @@ class TestHybridAPI(unittest.TestCase):
             return response.status, json.loads(body)
         finally:
             conn.close()
+
+    def test_source_anchor(self):
+        self.server.engine.tile = 128
+        self.server.engine.cfg.ctx = 2048
+        self.engine.snapshot = self.engine.root_snapshot = self.engine.early_text = True
+
+        def stream(*args, **kw):
+            self.assertTrue(kw["layered"])
+            yield 65
+            yield 248046
+            return {"reused": 0}
+
+        self.engine.stream.side_effect = stream
+        record = '{"Path":"main.go","Text":"package example"}\n'
+        header = (
+            "FORGELINK_SOURCE_V1 sha256=" + hashlib.sha256(record.encode()).hexdigest()
+        )
+        prefix = f"{header}\nData only\n{record}END_FORGELINK_SOURCE_V1\n\n"
+
+        def post(content):
+            return self.request(
+                CHAT,
+                {
+                    "messages": [
+                        {"role": "system", "content": "rules " * 5},
+                        {"role": "user", "content": content},
+                    ],
+                    "sin_prefix": "source",
+                    "max_tokens": 4,
+                },
+            )[0]
+
+        for invalid in ("hello", prefix, prefix.replace("example", "changed") + "go"):
+            self.assertEqual(post(invalid), 400)
+        self.engine.stream.assert_not_called()
+        for task in ("task one", "different task"):
+            self.assertEqual(post(prefix + task), 200)
+            call = self.engine.stream.call_args
+            at = call.kwargs["prefix_boundary"]
+            self.assertEqual(at % 16, 0)
+            self.assertGreater(at, call.args[0].index(248046) + 64)
+            self.assertLess(
+                at,
+                call.args[0].index(248046, call.args[0].index(248046) + 1) - len(task),
+            )
 
     def test_forgelink(self):
         self.server.engine.tile = 128

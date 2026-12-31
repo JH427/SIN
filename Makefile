@@ -447,3 +447,10 @@ build/hybrid/four-panel16.so build/hybrid/four-panel16-census.so: ARM3 = -DSIN_P
 $(TITAN3): hybrid/four.hip experimental/warp/titan3/carry.hpp $(wildcard hybrid/*.hpp hybrid/*.hip src/*.hpp)
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_LONG -DSIN_QSA $(ARM3) $(TRACE3) --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: quad-long
+quad-long: hybrid-hip build/hybrid/pipeline-long-quad.so build/hybrid/pipeline27-long-quad.so
+build/hybrid/pipeline27-long-quad.so: LONG_QUAD_FLAGS=-DSIN_DENSE27 -DSIN_TWIN27
+build/hybrid/pipeline-long-quad.so build/hybrid/pipeline27-long-quad.so: hybrid/pipeline.hip $(wildcard hybrid/*.hpp hybrid/*.hip src/*.hpp)
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_LONG -DSIN_BULK -DSIN_QUAD $(LONG_QUAD_FLAGS) --offload-arch=gfx1151 -shared -fPIC $< -o $@

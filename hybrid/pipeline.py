@@ -84,6 +84,10 @@ def bulk_library(binary, wide, wave, span=False, quad=False):
     if not wide:
         return binary
     require(not wave, "wide prefill requires GGUF or execution-page-v1")
+    if binary in ("pipeline-long.so", "pipeline27-long.so") and quad:
+        name = binary.replace(".so", "-quad.so")
+        require(Path(LIB).with_name(name).is_file(), "run make quad-long")
+        return name
     names = {
         "pipeline.so": "pipeline-bulk.so",
         "pipeline27.so": "pipeline27-bulk.so",
