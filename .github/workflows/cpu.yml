@@ -1,31 +1,35 @@
 name: CPU checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: cpu-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   components:
+    name: Model-free / Python ${{ matrix.python }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14']
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Offline setup guardrails
-        run: |
-          bash -n scripts/setup.sh
-          sh -n scripts/toolchain.sh
-          ./scripts/setup.sh --help
-          status=0
-          ./scripts/setup.sh unknown || status=$?
-          test "$status" = 2
-          fixture=$(mktemp -d)
-          mkdir "$fixture/tools"
-          cp -r scripts "$fixture/"
-          touch "$fixture/tools/ftlc" "$fixture/tools/blood.tgz"
-          if "$fixture/scripts/toolchain.sh" --verify >"$fixture/log" 2>&1; then
-            exit 1
-          fi
-          grep -F 'ftlc: FAILED' "$fixture/log"
-          grep -F 'blood.tgz: FAILED' "$fixture/log"
-      - name: Model-free CPU checks
-        run: make check-cpu hybrid-test wave32-test
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+          check-latest: false
+      - name: Setup guardrails and benchmark chart
+        run: make check-repo
+      - name: API, format and reference checks
+        run: make check-cpu
+      - name: C++ rollback journal, layouts and index oracle
+        run: make hybrid-test wave32-test

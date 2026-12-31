@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased · contributor tooling
+
+- Added a [contributor guide](CONTRIBUTING.md), issue forms, private reporting instructions and a [model-free gfx1151 check](docs/strix-halo.md). `make check` runs the offline checks used by the Python 3.11 and 3.14 CI jobs.
+- New revisions adopt [MIT + No Capture 1.1](LICENSE). This is a substantive change from the named-party MITNC-1.0 exclusion to conduct-based terms. Previously distributed copies keep their original license.
+
 ## 0.4.0 — FORGE
 
 - [SHNF v2 compiler](docs/forge.md), checked reversible tensor relocation, native section loading and one-file Qwen4 including the optional predictor. Original GGUF execution, v1 paired cache and C ABI 1 retained.

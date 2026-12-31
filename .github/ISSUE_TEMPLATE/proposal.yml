@@ -1,0 +1,18 @@
+name: Design or experiment
+description: Discuss a change before implementing it.
+title: "[Proposal] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What does the current implementation miss?
+      description: Describe one use case, limitation or measured bottleneck.
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: Proposed change and smallest convincing test
+      description: Include a baseline, what must stay unchanged and what result would rule this out. Say if you want to work on it.
+    validations:
+      required: true

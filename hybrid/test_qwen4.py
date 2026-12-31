@@ -5,6 +5,7 @@ import io
 import math
 import os
 import struct
+import tempfile
 import unittest
 
 from . import qwen4 as q
@@ -40,7 +41,12 @@ def fixture(meta, layout):
         data += struct.pack("<IQ", kind, offset)
         _, block, size = q.FORMATS[kind]
         offset += math.prod(shape) // block * size
-    f = os.fdopen(os.memfd_create("fixture"), "w+b")
+    # Some standalone Linux Python builds omit the optional memfd wrapper.
+    f = (
+        os.fdopen(os.memfd_create("fixture"), "w+b")
+        if hasattr(os, "memfd_create")
+        else tempfile.TemporaryFile()
+    )
     f.write(data)
     f.truncate(len(data) + -len(data) % 32 + offset)
     f.seek(0)

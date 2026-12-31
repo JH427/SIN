@@ -2,13 +2,21 @@
 
 <p align="center"><strong>One APU. One memory pool. Make every fetch count.</strong></p>
 <p align="center"><code>v0.4.0 · FORGE</code> &nbsp; <code>gfx1151</code> &nbsp; <code>RDNA 3.5</code> &nbsp; <code>Zen 5</code> &nbsp; <code>Linux x86-64</code></p>
-<p align="center"><a href="#first-light">Build &amp; run</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#architecture">Architecture</a> · <a href="#local-api">Local API</a> · <a href="docs/release.md">Release guide</a></p>
+<p align="center"><a href="#first-light">Build &amp; run</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#architecture">Architecture</a> · <a href="#local-api">Local API</a> · <a href="docs/release.md">Release guide</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="docs/strix-halo.md">Strix Halo lab</a></p>
+
+<p align="center"><a href="https://github.com/JH427/SIN/actions/workflows/cpu.yml"><img alt="Model-free CPU checks" src="https://github.com/JH427/SIN/actions/workflows/cpu.yml/badge.svg?branch=main"></a> <a href="https://github.com/JH427/SIN/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/JH427/SIN"></a> <a href="LICENSE"><img alt="Source-available MITNC 1.1" src="https://img.shields.io/badge/source--available-MITNC--1.1-b64045"></a></p>
 
 **SIN-SH** is a local LLM inference engine for AMD Strix Halo. It reads quantized GGUF and SHNF v2 weights and runs its own HIP transformer on the Radeon 8060S. Neither llama.cpp nor PyTorch is required for inference.
 
 How many correct tokens can one pass through the weights produce? A dense model can reuse weights across several proposed positions. A mixture-of-experts model may need different experts at each position. SIN lets you run the target alone, verify proposals from a smaller model, or look for continuations in text you already have.
 
 **[v0.4.0 — FORGE](https://github.com/JH427/SIN/releases/tag/v0.4.0)** compiles local GGUFs into [self-contained SHNF v2 models](docs/forge.md). Chat in the terminal, run a raw continuation or serve a model without choosing the decoder yourself. GGUF still runs directly. Rebuild after upgrading.
+
+### Help test Strix Halo
+
+**No model required.** On `main`, run `make check-halo` to compare HIP recurrence and sparse attention indexing against CPU references. [The builder guide](docs/strix-halo.md) explains how to [share a result](https://github.com/JH427/SIN/issues/new?template=halo.yml). We especially welcome independent reproductions across boards and ROCm versions, and help from GPU engineers measuring real UMA traffic and wave occupancy. SIN is independent and not affiliated with AMD.
+
+**No GPU?** Run `make check` for the model-free CI suite. [Contributing](CONTRIBUTING.md) maps the code and tests. [Report a vulnerability privately](SECURITY.md).
 
 ## First light
 
@@ -309,4 +317,4 @@ make qwen-test QWEN="$SMALL"
 
 ## License
 
-[MIT + NO CLAUDE (MITNC-1.0)](LICENSE) · `LicenseRef-MITNC-1.0` · © 2026 JH427. Source-available, not standard MIT. The [original 1.0 terms](https://github.com/the-shop/mitnc/blob/v1.1/versions/MITNC-1.0/LICENSE) exclude Anthropic and related parties as defined in Section 2. Preserve the notices and exclusion when redistributing. External models and tools have their own terms.
+[MIT + No Capture (MITNC-1.1)](LICENSE) · `LicenseRef-MITNC-1.1` · © 2026 JH427. **Source-available, not standard MIT or OSI open source.** Read the [full terms](LICENSE) for the conduct-based exclusions, safe harbors and redistribution requirements. [Upstream license](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE). Copies previously released under MITNC-1.0, including [v0.4.0](https://github.com/JH427/SIN/blob/v0.4.0/LICENSE), retain those terms. External models and tools have their own licenses.

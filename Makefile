@@ -378,3 +378,14 @@ build/hybrid/four-crucible.so: hybrid/four.hip experimental/warp/crucible.hpp hy
 build/hybrid/four-vector.so: hybrid/four.hip experimental/warp/crucible.hpp experimental/warp/vector.hpp hybrid/fan.hpp hybrid/iq4.hpp hybrid/hc4.hpp hybrid/pipeline.hip hybrid/recall.hpp hybrid/routes.hpp hybrid/twin27.hpp hybrid/project.hip src/jobs.hpp src/selection.hpp src/dequant.hpp hybrid/qsa.hpp
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_CRUCIBLE -DSIN_VECTOR -DSIN_LONG -DSIN_QSA --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+# Public contribution lanes. Keep device tests off hosted CI; never run untrusted
+# fork code on a maintainer's workstation or a persistent self-hosted runner.
+.PHONY: check check-repo check-halo
+check: check-repo check-cpu hybrid-test wave32-test
+check-repo:
+	bash scripts/check-repo.sh
+check-halo: build/hybrid/four-long.so
+	python3 -B -m hybrid.test_delta --hip
+	python3 -B -m experimental.forge.index build/hybrid/four-long.so
+	python3 -B scripts/halo-summary.py

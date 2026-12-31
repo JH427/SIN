@@ -1,0 +1,32 @@
+name: Strix Halo hardware report
+description: Share a model-free device check, regression or paired performance result.
+title: "[Halo] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start with [the builder guide](https://github.com/JH427/SIN/blob/main/docs/strix-halo.md). A failure is useful too. Never upload model files, full hardware dumps, private prompts or profiler archives.
+  - type: input
+    id: hardware
+    attributes:
+      label: APU, system model and memory capacity
+      placeholder: Ryzen AI Max+ 395, 128 GB, laptop on AC
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Revision, environment and outcome
+      description: Paste the reviewed JSON line from make check-halo and state pass or fail. If unavailable, include commit, kernel, HIP version and the first sanitized failure.
+    validations:
+      required: true
+  - type: textarea
+    id: controls
+    attributes:
+      label: Optional paired benchmark
+      description: Both commands, pinned model and backend, quant, context, prompt/output counts, cache, draft, power profile and warmup. What changed? Which output and stops matched?
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Optional results
+      description: Per-pair load, first-token, decode IDs/s and full-call times with units. Separate host and GPU timings. Include losses and limitations.

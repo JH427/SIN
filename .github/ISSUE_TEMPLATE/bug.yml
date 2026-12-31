@@ -1,0 +1,35 @@
+name: Bug or incorrect output
+description: Report a build, inference, cache or API problem.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic input. Remove paths, private prompts, credentials and device identifiers. Report vulnerabilities privately via Security.
+  - type: input
+    id: revision
+    attributes:
+      label: SIN revision or release
+      placeholder: git rev-parse HEAD
+    validations:
+      required: true
+  - type: textarea
+    id: platform
+    attributes:
+      label: Environment
+      description: OS, kernel, Python, CPU/APU, ROCm and compiler versions where relevant. For a model include its public revision, quantization and sidecar, not a local path.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Smallest reproduction
+      description: Include the build target, sanitized command and flags. Does a clean build reproduce it?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+      description: For divergent output include first differing ID or stop, comparison mode, cache state and repeatability. Say what you could not test.
+    validations:
+      required: true
