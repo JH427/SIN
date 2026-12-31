@@ -1,0 +1,347 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 690" role="img" aria-labelledby="chart-title desc">
+<title id="chart-title">GHOST II: How much of NextN survives a vocabulary filter?</title>
+<desc id="desc">Percent of correctly drafted prefix IDs still in each candidate pool before the first omission. Four domains, 30 prompts each. Not speed or accuracy of a new model.</desc>
+<rect width="1024" height="690" rx="18" fill="#101522"/>
+<g font-family="system-ui,sans-serif" fill="#e5edf9">
+<text x="32" y="36" font-size="14" fill="#72e1cc" text-anchor="start">SIN  /  WARP III     •     GHOST II    /    QWEN4</text>
+<text x="32" y="72" font-size="29" fill="#e5edf9" text-anchor="start">How much of NextN survives a vocabulary filter?</text>
+<text x="32" y="101" font-size="15" fill="#afbed7" text-anchor="start">Correct prefix IDs retained (%)   ·   30 prompts per panel   ·   equal unique ID budgets   ·   green ≥ 99% before rounding</text>
+<text x="32" y="146" font-size="19" fill="#e5edf9" text-anchor="start">Code</text>
+<text x="489" y="146" font-size="14" fill="#afbed7" text-anchor="end">NextN: 3,013 / 3,840</text>
+<text x="156" y="172" font-size="13" fill="#afbed7" text-anchor="middle">1K</text>
+<text x="207" y="172" font-size="13" fill="#afbed7" text-anchor="middle">2K</text>
+<text x="258" y="172" font-size="13" fill="#afbed7" text-anchor="middle">4K</text>
+<text x="309" y="172" font-size="13" fill="#afbed7" text-anchor="middle">8K</text>
+<text x="360" y="172" font-size="13" fill="#afbed7" text-anchor="middle">16K</text>
+<text x="411" y="172" font-size="13" fill="#afbed7" text-anchor="middle">32K</text>
+<text x="462" y="172" font-size="13" fill="#afbed7" text-anchor="middle">64K</text>
+<text x="32" y="199" font-size="14" fill="#e5edf9" text-anchor="start">Prefix</text>
+<rect x="132" y="180" width="48" height="28" rx="4" fill="#773340"/>
+<text x="156" y="199" font-size="13" fill="#ffffff" text-anchor="middle">51.1</text>
+<rect x="183" y="180" width="48" height="28" rx="4" fill="#773340"/>
+<text x="207" y="199" font-size="13" fill="#ffffff" text-anchor="middle">60.9</text>
+<rect x="234" y="180" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="258" y="199" font-size="13" fill="#ffffff" text-anchor="middle">71.2</text>
+<rect x="285" y="180" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="309" y="199" font-size="13" fill="#ffffff" text-anchor="middle">77.2</text>
+<rect x="336" y="180" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="360" y="199" font-size="13" fill="#ffffff" text-anchor="middle">85.8</text>
+<rect x="387" y="180" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="411" y="199" font-size="13" fill="#ffffff" text-anchor="middle">93.5</text>
+<rect x="438" y="180" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="462" y="199" font-size="13" fill="#ffffff" text-anchor="middle">98.3</text>
+<text x="32" y="231" font-size="14" fill="#e5edf9" text-anchor="start">History</text>
+<rect x="132" y="212" width="48" height="28" rx="4" fill="#773340"/>
+<text x="156" y="231" font-size="13" fill="#ffffff" text-anchor="middle">61.5</text>
+<rect x="183" y="212" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="207" y="231" font-size="13" fill="#ffffff" text-anchor="middle">70.6</text>
+<rect x="234" y="212" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="258" y="231" font-size="13" fill="#ffffff" text-anchor="middle">76.9</text>
+<rect x="285" y="212" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="309" y="231" font-size="13" fill="#ffffff" text-anchor="middle">83.2</text>
+<rect x="336" y="212" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="360" y="231" font-size="13" fill="#ffffff" text-anchor="middle">89.4</text>
+<rect x="387" y="212" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="411" y="231" font-size="13" fill="#ffffff" text-anchor="middle">94.9</text>
+<rect x="438" y="212" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="462" y="231" font-size="13" fill="#ffffff" text-anchor="middle">98.4</text>
+<text x="32" y="263" font-size="14" fill="#e5edf9" text-anchor="start">Blocks</text>
+<rect x="132" y="244" width="48" height="28" rx="4" fill="#773340"/>
+<text x="156" y="263" font-size="13" fill="#ffffff" text-anchor="middle">47.2</text>
+<rect x="183" y="244" width="48" height="28" rx="4" fill="#773340"/>
+<text x="207" y="263" font-size="13" fill="#ffffff" text-anchor="middle">58.1</text>
+<rect x="234" y="244" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="258" y="263" font-size="13" fill="#ffffff" text-anchor="middle">89.1</text>
+<rect x="285" y="244" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="309" y="263" font-size="13" fill="#ffffff" text-anchor="middle">95.1</text>
+<rect x="336" y="244" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="360" y="263" font-size="13" fill="#ffffff" text-anchor="middle">97.3</text>
+<rect x="387" y="244" width="48" height="28" rx="4" fill="#116854"/>
+<text x="411" y="263" font-size="13" fill="#ffffff" text-anchor="middle">99.1</text>
+<rect x="438" y="244" width="48" height="28" rx="4" fill="#116854"/>
+<text x="462" y="263" font-size="13" fill="#ffffff" text-anchor="middle">99.6</text>
+<text x="32" y="295" font-size="14" fill="#e5edf9" text-anchor="start">Logits</text>
+<rect x="132" y="276" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="156" y="295" font-size="13" fill="#ffffff" text-anchor="middle">77.9</text>
+<rect x="183" y="276" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="207" y="295" font-size="13" fill="#ffffff" text-anchor="middle">83.3</text>
+<rect x="234" y="276" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="258" y="295" font-size="13" fill="#ffffff" text-anchor="middle">88.8</text>
+<rect x="285" y="276" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="309" y="295" font-size="13" fill="#ffffff" text-anchor="middle">92.5</text>
+<rect x="336" y="276" width="48" height="28" rx="4" fill="#116854"/>
+<text x="360" y="295" font-size="13" fill="#ffffff" text-anchor="middle">99.0</text>
+<rect x="387" y="276" width="48" height="28" rx="4" fill="#116854"/>
+<text x="411" y="295" font-size="13" fill="#ffffff" text-anchor="middle">99.9</text>
+<rect x="438" y="276" width="48" height="28" rx="4" fill="#116854"/>
+<text x="462" y="295" font-size="13" fill="#ffffff" text-anchor="middle">99.9</text>
+<text x="32" y="327" font-size="14" fill="#e5edf9" text-anchor="start">Blend</text>
+<rect x="132" y="308" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="156" y="327" font-size="13" fill="#ffffff" text-anchor="middle">77.1</text>
+<rect x="183" y="308" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="207" y="327" font-size="13" fill="#ffffff" text-anchor="middle">81.2</text>
+<rect x="234" y="308" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="258" y="327" font-size="13" fill="#ffffff" text-anchor="middle">90.7</text>
+<rect x="285" y="308" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="309" y="327" font-size="13" fill="#ffffff" text-anchor="middle">95.1</text>
+<rect x="336" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="360" y="327" font-size="13" fill="#ffffff" text-anchor="middle">99.5</text>
+<rect x="387" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="411" y="327" font-size="13" fill="#ffffff" text-anchor="middle">99.9</text>
+<rect x="438" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="462" y="327" font-size="13" fill="#ffffff" text-anchor="middle">99.9</text>
+<text x="525" y="146" font-size="19" fill="#e5edf9" text-anchor="start">Structured</text>
+<text x="982" y="146" font-size="14" fill="#afbed7" text-anchor="end">NextN: 3,835 / 3,840</text>
+<text x="649" y="172" font-size="13" fill="#afbed7" text-anchor="middle">1K</text>
+<text x="700" y="172" font-size="13" fill="#afbed7" text-anchor="middle">2K</text>
+<text x="751" y="172" font-size="13" fill="#afbed7" text-anchor="middle">4K</text>
+<text x="802" y="172" font-size="13" fill="#afbed7" text-anchor="middle">8K</text>
+<text x="853" y="172" font-size="13" fill="#afbed7" text-anchor="middle">16K</text>
+<text x="904" y="172" font-size="13" fill="#afbed7" text-anchor="middle">32K</text>
+<text x="955" y="172" font-size="13" fill="#afbed7" text-anchor="middle">64K</text>
+<text x="525" y="199" font-size="14" fill="#e5edf9" text-anchor="start">Prefix</text>
+<rect x="625" y="180" width="48" height="28" rx="4" fill="#773340"/>
+<text x="649" y="199" font-size="13" fill="#ffffff" text-anchor="middle">36.9</text>
+<rect x="676" y="180" width="48" height="28" rx="4" fill="#773340"/>
+<text x="700" y="199" font-size="13" fill="#ffffff" text-anchor="middle">43.8</text>
+<rect x="727" y="180" width="48" height="28" rx="4" fill="#773340"/>
+<text x="751" y="199" font-size="13" fill="#ffffff" text-anchor="middle">53.7</text>
+<rect x="778" y="180" width="48" height="28" rx="4" fill="#773340"/>
+<text x="802" y="199" font-size="13" fill="#ffffff" text-anchor="middle">62.1</text>
+<rect x="829" y="180" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="853" y="199" font-size="13" fill="#ffffff" text-anchor="middle">79.1</text>
+<rect x="880" y="180" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="904" y="199" font-size="13" fill="#ffffff" text-anchor="middle">90.7</text>
+<rect x="931" y="180" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="955" y="199" font-size="13" fill="#ffffff" text-anchor="middle">97.5</text>
+<text x="525" y="231" font-size="14" fill="#e5edf9" text-anchor="start">History</text>
+<rect x="625" y="212" width="48" height="28" rx="4" fill="#116854"/>
+<text x="649" y="231" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="676" y="212" width="48" height="28" rx="4" fill="#116854"/>
+<text x="700" y="231" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="727" y="212" width="48" height="28" rx="4" fill="#116854"/>
+<text x="751" y="231" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="778" y="212" width="48" height="28" rx="4" fill="#116854"/>
+<text x="802" y="231" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="829" y="212" width="48" height="28" rx="4" fill="#116854"/>
+<text x="853" y="231" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="880" y="212" width="48" height="28" rx="4" fill="#116854"/>
+<text x="904" y="231" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="931" y="212" width="48" height="28" rx="4" fill="#116854"/>
+<text x="955" y="231" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<text x="525" y="263" font-size="14" fill="#e5edf9" text-anchor="start">Blocks</text>
+<rect x="625" y="244" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="649" y="263" font-size="13" fill="#ffffff" text-anchor="middle">74.9</text>
+<rect x="676" y="244" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="700" y="263" font-size="13" fill="#ffffff" text-anchor="middle">89.2</text>
+<rect x="727" y="244" width="48" height="28" rx="4" fill="#116854"/>
+<text x="751" y="263" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="778" y="244" width="48" height="28" rx="4" fill="#116854"/>
+<text x="802" y="263" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="829" y="244" width="48" height="28" rx="4" fill="#116854"/>
+<text x="853" y="263" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="880" y="244" width="48" height="28" rx="4" fill="#116854"/>
+<text x="904" y="263" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="931" y="244" width="48" height="28" rx="4" fill="#116854"/>
+<text x="955" y="263" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<text x="525" y="295" font-size="14" fill="#e5edf9" text-anchor="start">Logits</text>
+<rect x="625" y="276" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="649" y="295" font-size="13" fill="#ffffff" text-anchor="middle">96.4</text>
+<rect x="676" y="276" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="700" y="295" font-size="13" fill="#ffffff" text-anchor="middle">97.4</text>
+<rect x="727" y="276" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="751" y="295" font-size="13" fill="#ffffff" text-anchor="middle">98.3</text>
+<rect x="778" y="276" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="802" y="295" font-size="13" fill="#ffffff" text-anchor="middle">98.6</text>
+<rect x="829" y="276" width="48" height="28" rx="4" fill="#116854"/>
+<text x="853" y="295" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="880" y="276" width="48" height="28" rx="4" fill="#116854"/>
+<text x="904" y="295" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="931" y="276" width="48" height="28" rx="4" fill="#116854"/>
+<text x="955" y="295" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<text x="525" y="327" font-size="14" fill="#e5edf9" text-anchor="start">Blend</text>
+<rect x="625" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="649" y="327" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="676" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="700" y="327" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="727" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="751" y="327" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="778" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="802" y="327" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="829" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="853" y="327" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="880" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="904" y="327" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<rect x="931" y="308" width="48" height="28" rx="4" fill="#116854"/>
+<text x="955" y="327" font-size="13" fill="#ffffff" text-anchor="middle">100.0</text>
+<text x="32" y="395" font-size="19" fill="#e5edf9" text-anchor="start">Prose</text>
+<text x="489" y="395" font-size="14" fill="#afbed7" text-anchor="end">NextN: 1,193 / 3,840</text>
+<text x="156" y="421" font-size="13" fill="#afbed7" text-anchor="middle">1K</text>
+<text x="207" y="421" font-size="13" fill="#afbed7" text-anchor="middle">2K</text>
+<text x="258" y="421" font-size="13" fill="#afbed7" text-anchor="middle">4K</text>
+<text x="309" y="421" font-size="13" fill="#afbed7" text-anchor="middle">8K</text>
+<text x="360" y="421" font-size="13" fill="#afbed7" text-anchor="middle">16K</text>
+<text x="411" y="421" font-size="13" fill="#afbed7" text-anchor="middle">32K</text>
+<text x="462" y="421" font-size="13" fill="#afbed7" text-anchor="middle">64K</text>
+<text x="32" y="448" font-size="14" fill="#e5edf9" text-anchor="start">Prefix</text>
+<rect x="132" y="429" width="48" height="28" rx="4" fill="#773340"/>
+<text x="156" y="448" font-size="13" fill="#ffffff" text-anchor="middle">51.2</text>
+<rect x="183" y="429" width="48" height="28" rx="4" fill="#773340"/>
+<text x="207" y="448" font-size="13" fill="#ffffff" text-anchor="middle">61.7</text>
+<rect x="234" y="429" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="258" y="448" font-size="13" fill="#ffffff" text-anchor="middle">70.8</text>
+<rect x="285" y="429" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="309" y="448" font-size="13" fill="#ffffff" text-anchor="middle">80.1</text>
+<rect x="336" y="429" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="360" y="448" font-size="13" fill="#ffffff" text-anchor="middle">91.4</text>
+<rect x="387" y="429" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="411" y="448" font-size="13" fill="#ffffff" text-anchor="middle">94.4</text>
+<rect x="438" y="429" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="462" y="448" font-size="13" fill="#ffffff" text-anchor="middle">98.0</text>
+<text x="32" y="480" font-size="14" fill="#e5edf9" text-anchor="start">History</text>
+<rect x="132" y="461" width="48" height="28" rx="4" fill="#773340"/>
+<text x="156" y="480" font-size="13" fill="#ffffff" text-anchor="middle">61.8</text>
+<rect x="183" y="461" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="207" y="480" font-size="13" fill="#ffffff" text-anchor="middle">70.9</text>
+<rect x="234" y="461" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="258" y="480" font-size="13" fill="#ffffff" text-anchor="middle">78.1</text>
+<rect x="285" y="461" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="309" y="480" font-size="13" fill="#ffffff" text-anchor="middle">85.4</text>
+<rect x="336" y="461" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="360" y="480" font-size="13" fill="#ffffff" text-anchor="middle">94.6</text>
+<rect x="387" y="461" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="411" y="480" font-size="13" fill="#ffffff" text-anchor="middle">96.1</text>
+<rect x="438" y="461" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="462" y="480" font-size="13" fill="#ffffff" text-anchor="middle">98.7</text>
+<text x="32" y="512" font-size="14" fill="#e5edf9" text-anchor="start">Blocks</text>
+<rect x="132" y="493" width="48" height="28" rx="4" fill="#773340"/>
+<text x="156" y="512" font-size="13" fill="#ffffff" text-anchor="middle">60.0</text>
+<rect x="183" y="493" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="207" y="512" font-size="13" fill="#ffffff" text-anchor="middle">71.1</text>
+<rect x="234" y="493" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="258" y="512" font-size="13" fill="#ffffff" text-anchor="middle">91.7</text>
+<rect x="285" y="493" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="309" y="512" font-size="13" fill="#ffffff" text-anchor="middle">97.5</text>
+<rect x="336" y="493" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="360" y="512" font-size="13" fill="#ffffff" text-anchor="middle">98.8</text>
+<rect x="387" y="493" width="48" height="28" rx="4" fill="#116854"/>
+<text x="411" y="512" font-size="13" fill="#ffffff" text-anchor="middle">99.2</text>
+<rect x="438" y="493" width="48" height="28" rx="4" fill="#116854"/>
+<text x="462" y="512" font-size="13" fill="#ffffff" text-anchor="middle">99.8</text>
+<text x="32" y="544" font-size="14" fill="#e5edf9" text-anchor="start">Logits</text>
+<rect x="132" y="525" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="156" y="544" font-size="13" fill="#ffffff" text-anchor="middle">82.3</text>
+<rect x="183" y="525" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="207" y="544" font-size="13" fill="#ffffff" text-anchor="middle">88.5</text>
+<rect x="234" y="525" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="258" y="544" font-size="13" fill="#ffffff" text-anchor="middle">93.0</text>
+<rect x="285" y="525" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="309" y="544" font-size="13" fill="#ffffff" text-anchor="middle">95.5</text>
+<rect x="336" y="525" width="48" height="28" rx="4" fill="#116854"/>
+<text x="360" y="544" font-size="13" fill="#ffffff" text-anchor="middle">99.5</text>
+<rect x="387" y="525" width="48" height="28" rx="4" fill="#116854"/>
+<text x="411" y="544" font-size="13" fill="#ffffff" text-anchor="middle">99.5</text>
+<rect x="438" y="525" width="48" height="28" rx="4" fill="#116854"/>
+<text x="462" y="544" font-size="13" fill="#ffffff" text-anchor="middle">99.8</text>
+<text x="32" y="576" font-size="14" fill="#e5edf9" text-anchor="start">Blend</text>
+<rect x="132" y="557" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="156" y="576" font-size="13" fill="#ffffff" text-anchor="middle">77.8</text>
+<rect x="183" y="557" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="207" y="576" font-size="13" fill="#ffffff" text-anchor="middle">84.3</text>
+<rect x="234" y="557" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="258" y="576" font-size="13" fill="#ffffff" text-anchor="middle">93.3</text>
+<rect x="285" y="557" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="309" y="576" font-size="13" fill="#ffffff" text-anchor="middle">96.1</text>
+<rect x="336" y="557" width="48" height="28" rx="4" fill="#116854"/>
+<text x="360" y="576" font-size="13" fill="#ffffff" text-anchor="middle">99.3</text>
+<rect x="387" y="557" width="48" height="28" rx="4" fill="#116854"/>
+<text x="411" y="576" font-size="13" fill="#ffffff" text-anchor="middle">99.5</text>
+<rect x="438" y="557" width="48" height="28" rx="4" fill="#116854"/>
+<text x="462" y="576" font-size="13" fill="#ffffff" text-anchor="middle">99.8</text>
+<text x="525" y="395" font-size="19" fill="#e5edf9" text-anchor="start">Multilingual</text>
+<text x="982" y="395" font-size="14" fill="#afbed7" text-anchor="end">NextN: 1,310 / 3,840</text>
+<text x="649" y="421" font-size="13" fill="#afbed7" text-anchor="middle">1K</text>
+<text x="700" y="421" font-size="13" fill="#afbed7" text-anchor="middle">2K</text>
+<text x="751" y="421" font-size="13" fill="#afbed7" text-anchor="middle">4K</text>
+<text x="802" y="421" font-size="13" fill="#afbed7" text-anchor="middle">8K</text>
+<text x="853" y="421" font-size="13" fill="#afbed7" text-anchor="middle">16K</text>
+<text x="904" y="421" font-size="13" fill="#afbed7" text-anchor="middle">32K</text>
+<text x="955" y="421" font-size="13" fill="#afbed7" text-anchor="middle">64K</text>
+<text x="525" y="448" font-size="14" fill="#e5edf9" text-anchor="start">Prefix</text>
+<rect x="625" y="429" width="48" height="28" rx="4" fill="#773340"/>
+<text x="649" y="448" font-size="13" fill="#ffffff" text-anchor="middle">20.4</text>
+<rect x="676" y="429" width="48" height="28" rx="4" fill="#773340"/>
+<text x="700" y="448" font-size="13" fill="#ffffff" text-anchor="middle">25.3</text>
+<rect x="727" y="429" width="48" height="28" rx="4" fill="#773340"/>
+<text x="751" y="448" font-size="13" fill="#ffffff" text-anchor="middle">28.9</text>
+<rect x="778" y="429" width="48" height="28" rx="4" fill="#773340"/>
+<text x="802" y="448" font-size="13" fill="#ffffff" text-anchor="middle">34.6</text>
+<rect x="829" y="429" width="48" height="28" rx="4" fill="#773340"/>
+<text x="853" y="448" font-size="13" fill="#ffffff" text-anchor="middle">39.9</text>
+<rect x="880" y="429" width="48" height="28" rx="4" fill="#773340"/>
+<text x="904" y="448" font-size="13" fill="#ffffff" text-anchor="middle">45.6</text>
+<rect x="931" y="429" width="48" height="28" rx="4" fill="#773340"/>
+<text x="955" y="448" font-size="13" fill="#ffffff" text-anchor="middle">53.4</text>
+<text x="525" y="480" font-size="14" fill="#e5edf9" text-anchor="start">History</text>
+<rect x="625" y="461" width="48" height="28" rx="4" fill="#773340"/>
+<text x="649" y="480" font-size="13" fill="#ffffff" text-anchor="middle">62.0</text>
+<rect x="676" y="461" width="48" height="28" rx="4" fill="#773340"/>
+<text x="700" y="480" font-size="13" fill="#ffffff" text-anchor="middle">64.8</text>
+<rect x="727" y="461" width="48" height="28" rx="4" fill="#773340"/>
+<text x="751" y="480" font-size="13" fill="#ffffff" text-anchor="middle">66.4</text>
+<rect x="778" y="461" width="48" height="28" rx="4" fill="#773340"/>
+<text x="802" y="480" font-size="13" fill="#ffffff" text-anchor="middle">69.5</text>
+<rect x="829" y="461" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="853" y="480" font-size="13" fill="#ffffff" text-anchor="middle">73.6</text>
+<rect x="880" y="461" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="904" y="480" font-size="13" fill="#ffffff" text-anchor="middle">75.6</text>
+<rect x="931" y="461" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="955" y="480" font-size="13" fill="#ffffff" text-anchor="middle">79.1</text>
+<text x="525" y="512" font-size="14" fill="#e5edf9" text-anchor="start">Blocks</text>
+<rect x="625" y="493" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="649" y="512" font-size="13" fill="#ffffff" text-anchor="middle">79.5</text>
+<rect x="676" y="493" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="700" y="512" font-size="13" fill="#ffffff" text-anchor="middle">85.2</text>
+<rect x="727" y="493" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="751" y="512" font-size="13" fill="#ffffff" text-anchor="middle">91.9</text>
+<rect x="778" y="493" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="802" y="512" font-size="13" fill="#ffffff" text-anchor="middle">92.4</text>
+<rect x="829" y="493" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="853" y="512" font-size="13" fill="#ffffff" text-anchor="middle">93.3</text>
+<rect x="880" y="493" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="904" y="512" font-size="13" fill="#ffffff" text-anchor="middle">95.2</text>
+<rect x="931" y="493" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="955" y="512" font-size="13" fill="#ffffff" text-anchor="middle">95.9</text>
+<text x="525" y="544" font-size="14" fill="#e5edf9" text-anchor="start">Logits</text>
+<rect x="625" y="525" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="649" y="544" font-size="13" fill="#ffffff" text-anchor="middle">87.2</text>
+<rect x="676" y="525" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="700" y="544" font-size="13" fill="#ffffff" text-anchor="middle">89.8</text>
+<rect x="727" y="525" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="751" y="544" font-size="13" fill="#ffffff" text-anchor="middle">93.5</text>
+<rect x="778" y="525" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="802" y="544" font-size="13" fill="#ffffff" text-anchor="middle">95.1</text>
+<rect x="829" y="525" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="853" y="544" font-size="13" fill="#ffffff" text-anchor="middle">98.3</text>
+<rect x="880" y="525" width="48" height="28" rx="4" fill="#116854"/>
+<text x="904" y="544" font-size="13" fill="#ffffff" text-anchor="middle">99.2</text>
+<rect x="931" y="525" width="48" height="28" rx="4" fill="#116854"/>
+<text x="955" y="544" font-size="13" fill="#ffffff" text-anchor="middle">99.2</text>
+<text x="525" y="576" font-size="14" fill="#e5edf9" text-anchor="start">Blend</text>
+<rect x="625" y="557" width="48" height="28" rx="4" fill="#563c68"/>
+<text x="649" y="576" font-size="13" fill="#ffffff" text-anchor="middle">88.7</text>
+<rect x="676" y="557" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="700" y="576" font-size="13" fill="#ffffff" text-anchor="middle">91.1</text>
+<rect x="727" y="557" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="751" y="576" font-size="13" fill="#ffffff" text-anchor="middle">94.6</text>
+<rect x="778" y="557" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="802" y="576" font-size="13" fill="#ffffff" text-anchor="middle">97.5</text>
+<rect x="829" y="557" width="48" height="28" rx="4" fill="#36508b"/>
+<text x="853" y="576" font-size="13" fill="#ffffff" text-anchor="middle">98.4</text>
+<rect x="880" y="557" width="48" height="28" rx="4" fill="#116854"/>
+<text x="904" y="576" font-size="13" fill="#ffffff" text-anchor="middle">99.2</text>
+<rect x="931" y="557" width="48" height="28" rx="4" fill="#116854"/>
+<text x="955" y="576" font-size="13" fill="#ffffff" text-anchor="middle">99.3</text>
+<text x="32" y="640" font-size="15" fill="#e5edf9" text-anchor="start">A missing ID also removes the rest of that draft. This filter does not rerank or regenerate tokens.</text>
+<text x="32" y="666" font-size="14" fill="#afbed7" text-anchor="start">Diagnostic only  /  Not throughput  /  Synthetic prompts  /  Frozen target  /  32 overlapping positions per prompt</text>
+</g></svg>
