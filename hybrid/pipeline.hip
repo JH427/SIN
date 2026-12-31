@@ -207,6 +207,9 @@ __device__ inline Eight strip(const u8 *row, int i, int cols = 0) {
   } else
     return decode8<T>(row, i);
 }
+#if defined(SIN_CASCADE) || defined(SIN_SCATTER_WIDE)
+#include "../experimental/warp/cascade/reduce.hpp"
+#endif
 // Dense two-row tiles share the decoded weights. Routed projections preserve
 // the original top-k order. Fused gate/up avoids a materialized up tensor.
 template <int T, int N, bool Glu, bool Expert, bool Down>
@@ -244,6 +247,15 @@ __global__ void gemv(W w, W up, const float *x, float *y, const int *ids) {
         sum[r] = fmaf(v, x[i + r * w.cols], sum[r]);
     }
   }
+#ifdef SIN_CASCADE
+  if constexpr (T == 8 && !Glu && !Expert && N >= 6 && N <= 16) {
+    float s = scatter32(sum, lane);
+    unsigned k = owner32(lane);
+    if (k < N)
+      y[(b + k) * w.rows + r] = s;
+    return;
+  }
+#endif
 #pragma unroll
   for (int k = 0; k < N; k++) {
     float s = sum32(sum[k]);
@@ -276,8 +288,13 @@ void dense_tile(W w, const float *x, float *y, int n, W up = {}) {
   }
 #endif
 #ifdef SIN_JET
+#ifdef SIN_JET2
+  constexpr int JetLimit = 16;
+#else
+  constexpr int JetLimit = 5;
+#endif
   if constexpr (T == 8 && !Glu) {
-    if (w.rows % 2 == 0 && w.cols >= 1024 && n <= 5) {
+    if (w.rows % 2 == 0 && w.cols >= 1024 && n <= JetLimit) {
 #define SHORT(N)                                                               \
   if (n == N) {                                                                \
     shared_outputs<8, N, false, 2>                                             \
@@ -285,6 +302,10 @@ void dense_tile(W w, const float *x, float *y, int n, W up = {}) {
     return;                                                                    \
   }
       SHORT(2) SHORT(3) SHORT(4) SHORT(5)
+#ifdef SIN_JET2
+      SHORT(6) SHORT(7) SHORT(8) SHORT(9) SHORT(10) SHORT(11)
+      SHORT(12) SHORT(13) SHORT(14) SHORT(15) SHORT(16)
+#endif
 #undef SHORT
     }
   }

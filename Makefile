@@ -107,6 +107,11 @@ check-cpu:
 	python3 -B -m hybrid.test_dense27
 	python3 -B -m unittest hybrid.test_qwen4 hybrid.test_ple4 experimental.warp.test_warp
 	python3 -B -m unittest experimental.warp.stack.test_stack
+	python3 -B -m unittest experimental.warp.cascade.test_reduce experimental.warp.evolve.test_search
+	python3 -B -m experimental.warp.cascade.report
+	python3 -B -m experimental.warp.cascade.wide_report
+	python3 -B -m experimental.warp.cascade.source_report
+	python3 -B -m experimental.warp.evolve.report
 	python3 -B -m experimental.warp.format2.study
 	python3 -B -m experimental.context_suite --self-test
 	python3 -B -m hybrid.test_delta
@@ -454,3 +459,15 @@ build/hybrid/pipeline27-long-quad.so: LONG_QUAD_FLAGS=-DSIN_DENSE27 -DSIN_TWIN27
 build/hybrid/pipeline-long-quad.so build/hybrid/pipeline27-long-quad.so: hybrid/pipeline.hip $(wildcard hybrid/*.hpp hybrid/*.hip src/*.hpp)
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_LONG -DSIN_BULK -DSIN_QUAD $(LONG_QUAD_FLAGS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: cascade
+CASCADE_ARMS := ignition jet2 scatter pairscatter wide
+CASCADE_LIBS := $(addprefix build/hybrid/four-cs-,$(addsuffix .so,$(CASCADE_ARMS) $(addsuffix -audit,$(CASCADE_ARMS))))
+cascade: ignition $(CASCADE_LIBS)
+CS_jet2 = -DSIN_JET2
+CS_scatter = -DSIN_CASCADE
+CS_pairscatter = -DSIN_JET2 -DSIN_CASCADE
+CS_wide = -DSIN_SCATTER_WIDE
+$(CASCADE_LIBS): build/hybrid/four-cs-%.so: hybrid/four.hip experimental/warp/cascade/reduce.hpp $(wildcard hybrid/*.hpp hybrid/*.hip src/*.hpp)
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_ELASTIC -DSIN_LONG -DSIN_QSA $(CS_$(subst -audit,,$*)) $(if $(findstring -audit,$*),-DSIN_CENSUS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
