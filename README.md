@@ -88,6 +88,10 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
+[FORGELINK · stable repository prefix](experimental/warp/forgelink/README.md) saved 40.32% median paired session time versus no cache and 41.34% versus automatic caching on three synthetic five-edit sessions, including priming and a revision miss. In-process Qwen4 pilot only, not an end-to-end Horizon Code measurement. No launcher or default changes.
+
+![FORGELINK five-edit sessions](assets/forgelink.svg)
+
 [TITAN II · prompt routing audit](experimental/warp/titan2/README.md) checks every ordered expert choice. Stripe + VECTOR matched 794,624,000 FP32 logits but saved only 0.59% of paired full call time. Guard-0 saved 3.71% on the short pilot while changing expert sets despite matching output IDs. Neither path is promoted.
 
 [GHOST III · live GPU candidate selection](experimental/warp/live/README.md) tested 32K dynamic NextN on 12 fresh prompts. Median paired full calls took 12.56% less time than full-vocabulary Jet but 1.50% more than Jet Recall. All 288 calls matched serial output. The existing default is unchanged.

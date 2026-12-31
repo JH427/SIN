@@ -116,6 +116,38 @@ class PromptTiles(unittest.TestCase):
         self.assertEqual(records, [(240, False), (240, True), (256, False)])
         self.assertEqual(hit["ids"], list(range(269, 275)))
 
+    def test_repository_boundary(self):
+        m = Trace()
+        m.prompt_rows = 128
+        m.snapshot = True
+        records = []
+        m.checkpoint = lambda pos, bank, restore: records.append((pos, restore))
+        ids = list(range(367))
+
+        def call(at=160, mode="mtp"):
+            return m.generate(
+                ids, 8, set(), mode, tile=128, width=4, prefix_boundary=at
+            )
+
+        for bad in (0, 3, 17, 160.0, 368, 384):
+            with self.assertRaisesRegex(ValueError, "invalid prefix boundary"):
+                call(bad)
+        self.assertEqual(call()["reused"], 0)
+        ids[161] += 2
+        self.assertEqual(call()["reused"], 160)
+        self.assertEqual(records, [(160, False), (160, True)])
+        ids[160] += 1
+        self.assertEqual(call()["reused"], 0)
+        self.assertEqual(call(192)["reused"], 0)
+        self.assertEqual(call(192, "serial")["reused"], 0)
+        stream = m.stream(ids, 8, set(), "serial", tile=128, prefix_boundary=192)
+        next(stream)
+        stream.close()
+        self.assertEqual(call(192, "serial")["reused"], 0)
+        m.snapshot = None
+        with self.assertRaisesRegex(ValueError, "invalid prefix boundary"):
+            call()
+
     def test_first_id_precedes_final_draft(self):
         for tail in range(1, 17):
             with self.subTest(tail=tail):
