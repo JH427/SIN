@@ -7,6 +7,8 @@ from itertools import pairwise, permutations
 from xml.etree import ElementTree
 
 from . import crucible, crucible_report, ghost
+from .forgelink import __main__ as link
+from .forgelink import report as link_report
 from .fractal import resolve
 from .ignition import ARMS, order
 from .learned import __main__ as learned
@@ -23,6 +25,27 @@ from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_forgelink_edit(self):
+        config = "workers = 4\nbuffer = 128\n"
+        self.assertEqual(
+            link.replace(config, "workers", "32\ntrailing"),
+            "workers = 32\nbuffer = 128\n",
+        )
+        for line in ("12", "0.5\n", "+1\n", "12345\n", "1;exit\n", "-1\n"):
+            self.assertIsNone(link.replace(config, "workers", line))
+        self.assertIsNone(link.replace(config + config, "workers", "2\n"))
+        self.assertIsNone(link.replace(config, "unknown", "2\n"))
+        self.assertIsNone(link.replace(config, "retries", "2\n"))
+        data = link_report.summary()
+        self.assertEqual(data["pinned"]["hits"], 18)
+        self.assertEqual(data["unique_edits"], 15)
+        svg = link_report.chart(data)
+        ElementTree.fromstring(svg)
+        self.assertEqual(
+            svg,
+            (link_report.RECORDS.parents[3] / "assets" / "forgelink.svg").read_text(),
+        )
+
     def test_route_census(self):
         ids = list(range(8)) * 130
         trial = ids.copy()

@@ -296,7 +296,16 @@ class Pipeline(Resident):
                 return done.value
 
     def stream(
-        self, ids, count, stop, mode="serial", paired_prompt=True, *, width=1, tile=2
+        self,
+        ids,
+        count,
+        stop,
+        mode="serial",
+        paired_prompt=True,
+        *,
+        width=1,
+        tile=2,
+        prefix_boundary=None,
     ):
         # Standard libraries use six banks. Never infer rollback capacity
         # from the prompt tile size: prompt rows can overwrite old states.
@@ -345,7 +354,27 @@ class Pipeline(Resident):
         # this boundary token in the key, but consume it again to get logits.
         predictor = mode != "serial" and count > 1
         early = getattr(self, "early_text", False)
+        # FORGELINK: keep a stable repository prefix, rather than including
+        # the mutable task in the last-tile snapshot. The successor token is
+        # still part of the key. Only a single live prefix is supported.
+        if prefix_boundary is not None:
+            require(
+                self.snapshot
+                and early
+                and paired_prompt
+                and tile >= 16
+                and type(prefix_boundary) is int
+                and 16 <= prefix_boundary < len(ids)
+                and prefix_boundary % 16 == 0,
+                "invalid prefix boundary",
+            )
         prior, self.cached = self.cached, None
+        if (
+            prior
+            and prefix_boundary is not None
+            and len(prior[1]) != prefix_boundary + 1
+        ):
+            prior = None
         anchor = None
         if prior and predictor == prior[0] and ids[: len(prior[1])] == prior[1]:
             pos = len(prior[1]) - 1
@@ -360,12 +389,16 @@ class Pipeline(Resident):
                 span = 16 if span == 16 else (8 if span >= 8 else 4)
             # Do not sacrifice the last reusable 16-row boundary for a
             # bigger prefix tile. No extra split without a snapshot.
-            if self.snapshot and tile > 16 and span > 16 and pos + span == len(ids):
+            if prefix_boundary is not None:
+                if pos < prefix_boundary:
+                    span = min(span, prefix_boundary - pos)
+            elif self.snapshot and tile > 16 and span > 16 and pos + span == len(ids):
                 span = ((span - 1) // 16) * 16
             chunk = ids[pos : pos + span]
             end = pos + len(chunk)
             last = end == len(ids)
-            if last and self.snapshot and pos >= 3 and pos > reused:
+            save = last if prefix_boundary is None else pos == prefix_boundary
+            if save and self.snapshot and pos >= 3 and pos > reused:
                 self.checkpoint(pos, bank, False)
                 anchor = (predictor, ids[: pos + 1])
             # A text server needs only the last prompt winner. Preserve
