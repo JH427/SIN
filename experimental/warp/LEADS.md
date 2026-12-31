@@ -1,0 +1,13 @@
+# Research transfer notes · December 2026
+
+Source checks, not independent reproductions. None of these external numbers are SIN performance claims. No third-party model or executable is required for the local experiments.
+
+| Primary source | What to test here | Important difference |
+|---|---|---|
+| [AMD Hyperloom](https://rocm.blogs.amd.com/software-tools-optimization/hyperloom-radeon/README.html) | Profile actual widths, distinguish configuration and kernel gains, retain an independent evaluator. | Ryzen AI Max+ 395 Qwen3.5-35B-A3B INT4: reports rounded 31→73 single-user tokens/s, 2.31× vs stock, 2.73× at concurrency 15, +76.8% single-user kernels vs optimized configuration. Different vLLM, model and quantization; GSM8K 0.840 vs stock 0.850 on 400 questions is not exact equality. |
+| [SpecPilot](https://stargazerx0.github.io/specpilot-project-page/) | Separate proposal cost, candidate tree ordering and cost of exact verification. Compare against practical speculation, not just ordinary decoding. | The site's single-request Qwen3.8-27B 4.46× → 10.87× figures are DFlash2 on RTX PRO 6000, not NextN on UMA. A promising branch still has to repay predictor catch-up. |
+| [TreeStack](https://arxiv.org/abs/2612.44947) | [Local layer-slot simulator](stack/README.md), including replay. | Abstract reports 28–70× recurrent verification memory reductions in SGLang. SIN has a fixed rollback ring; no such multiplier assumed. |
+| [Quantization Scientist](https://arxiv.org/abs/2612.12957) | [CPU search over exact codes and consumer costs](format2/README.md). | Quality/throughput Pareto optimization is not the same as byte-exact recovery. |
+| [AutoAssumption](https://arxiv.org/abs/2611.14844) | Change one assumption at a time; e.g. must every output sum finish on lane zero? | Symbolic tree equality does not prove hardware floating-point correctness. This project does not implement the paper's Lean framework. |
+| [Kopanas et al., 3DGS](https://grgkopanas.github.io/3dgs_cuda_blog/) | Halving reduce-scatter may reduce wave shuffles for independent Q8 outputs. | CUDA splat gradients, atomics and SM80 resource limits differ from HIP inference. Inspect actual ISA and benchmark full requests. |
+| [Pathway](https://pathway.com/blog/pathway-makes-matrix-multiplication-over-20-percent-faster), [OpenAI matrix multiplication preprint](https://github.com/openai/math/tree/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026) | Treat wide prompt matrix products separately from decode. | Neither a large matrix benchmark nor an asymptotic arithmetic result predicts a win at narrow Q8 shapes. No proof review or reproduction here. |
