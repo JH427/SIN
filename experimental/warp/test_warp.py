@@ -6,14 +6,93 @@ from collections import Counter
 from itertools import pairwise, permutations
 from xml.etree import ElementTree
 
-from . import crucible, crucible_report
+from . import crucible, crucible_report, ghost
 from .fractal import resolve
 from .ignition import ARMS, order
+from .learned import __main__ as learned
+from .learned import report as pilot
+from .pool import __main__ as pool
+from .pool import report as pools
 from .sieve_buckets import bucket
 from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_pool_order(self):
+        fronts = pool.pools([17, 4, 4], [[6, 4, 17], [8]], [4, 7, 3])
+        self.assertEqual(list(pool.positions(fronts[2])), [4, 17, 6, 8])
+        for front in fronts:
+            # Compare implicit numeric fill and rank with explicit materialization.
+            index = pool.positions(front)
+            full = list(dict.fromkeys([*front, *range(300)]))
+            self.assertEqual(
+                pool.ranks(index, range(300)), [full.index(i) for i in range(300)]
+            )
+        self.assertEqual(pool.coverage([1023, 1024, 0, 2048])[:3], [1, 3, 4])
+        self.assertEqual(pool.coverage([65536, 0, 1, 2]), [0] * 7)
+
+    def test_pool_records(self):
+        prompts = {x for items in pool.CASES.values() for x in items}
+        self.assertEqual(len(prompts), 120)
+        for split in (learned.TRAIN, learned.TEST):
+            self.assertTrue(prompts.isdisjoint(t for _, _, t in learned.prompts(split)))
+        result = pools.report(pools.read(), reps=0)
+        self.assertEqual(result["pooled"]["max"], 15360)
+        self.assertEqual(
+            pools.chart(result),
+            (pools.RECORDS.parents[3] / "assets" / "ghost-pool.svg").read_text(),
+        )
+
+    def test_learned_evidence(self):
+        logs = list(map(json.loads, pilot.RECORDS.read_text().splitlines()))
+        result = pilot.summarize(pilot.read(logs))["all"]
+        self.assertEqual(result["roots"], 528)
+        self.assertLessEqual(result["prefix"]["learned"], result["ceiling"])
+        with self.assertRaises(ValueError):
+            pilot.read(logs[:-1])
+        next(r for r in logs if r["phase"] == "quality")["ceiling"] = -1
+        with self.assertRaises(ValueError):
+            pilot.read(logs)
+
+    def test_learned_contract(self):
+        train, test = [
+            [text for _, _, text in learned.prompts(split)]
+            for split in (learned.TRAIN, learned.TEST)
+        ]
+        self.assertEqual((len(train), len(test), len(set(train + test))), (36, 12, 48))
+        labels = [[90, 3, 3, 1, 2], [80, 3, 2, 1, 4]]
+        self.assertEqual(learned.shortlist(labels), [3, 1, 2, 4])
+        self.assertEqual(learned.modes(labels)[80], [3, 2, 1, 4])
+        self.assertEqual(learned.matches([], [17]), 0)
+        self.assertEqual(learned.matches([1, 2], [1, 8, 7]), 1)
+        self.assertEqual(learned.matches([1, 2], [1, 2, 7]), 2)
+
+    def test_ghost_prefix_only(self):
+        # Four future IDs are required, but only from an earlier occurrence.
+        # A current repeated ID may be the final (already known) source ID.
+        self.assertEqual(ghost.retrieve([1, 2, 3, 4, 2], [[1]] * 4), ({}, []))
+        choices, paths = ghost.retrieve([1, 2, 3, 4, 5, 2], [[1]] * 5)
+        self.assertEqual(paths, [[3, 4, 5, 2]])
+        self.assertEqual(choices["feature"], paths[0])
+        self.assertEqual(ghost.accepted(paths[0], [3, 9, 5, 2]), 1)
+        self.assertEqual(ghost.accepted(paths[0], paths[0]), 4)
+        with self.assertRaises(ValueError):
+            ghost.retrieve([1, 2], [[1], [1]])
+        for vector in ([0], [float("nan")], [float("inf")]):
+            with self.assertRaises(ValueError):
+                ghost.unit(vector)
+
+    def test_ghost_alignment_and_ties(self):
+        history = [8, 7, 1, 2, 3, 4, 6, 7, 5, 4, 3, 2, 8, 7]
+        features = [[1, 0]] * (len(history) - 1)
+        choices, _ = ghost.retrieve(history, features)
+        self.assertEqual(choices["suffix"], [1, 2, 3, 4])
+        self.assertEqual(choices["recent"], [5, 4, 3, 2])
+        self.assertEqual(choices["feature"], choices["recent"])
+        features[6] = [0, 1]  # input immediately BEFORE the second seven
+        choices, _ = ghost.retrieve(history, features)
+        self.assertEqual(choices["feature"], [1, 2, 3, 4])
+
     def test_crucible_balance(self):
         turns = [crucible.order(i) for i in range(1, 5)]
         for column in zip(*turns, strict=True):
