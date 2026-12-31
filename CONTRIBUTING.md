@@ -49,6 +49,8 @@ The model-free lane uses Linux x86-64, Bash, GNU Make, coreutils, Python 3.11+ a
 
 Before submitting, run `make check`, stage only the intended files and inspect `git diff --cached --check` and `git diff --cached`. Don't commit weights, compilers, caches, local profiles, secrets, traces containing prompts, raw machine dumps or absolute personal paths. Push your branch to your fork and open a PR targeting `JH427/SIN:main`.
 
+`main` is protected. Use a pull request even for maintainer changes. Before merge, bring the branch up to date with `main`, resolve review conversations and wait for **Model-free / Python 3.11** and **Model-free / Python 3.14** from GitHub Actions. No fixed approval count is required. Direct updates, force pushes and deletion of `main` are blocked. If a PR changes these job names, coordinate the required checks with a maintainer first.
+
 ## Rights and review
 
 By submitting a contribution you confirm you have the right to offer it under [MIT + No Capture 1.1](LICENSE). This is **source-available, not standard MIT or OSI open source**. Preserve applicable notices; link external sources and identify their licenses. Do not paste vendor code, model data or benchmark material you cannot redistribute. A passing check is not automatic approval or a promise of a release.

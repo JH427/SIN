@@ -139,7 +139,15 @@ extern "C" size_t four_model_bytes() { return sizeof(FourModel); }
 #ifdef SIN_TITAN
 #include "../experimental/warp/titan_probe.hpp"
 #endif
-#ifdef SIN_CRUCIBLE
+#ifdef SIN_LIVE
+#include "../experimental/warp/live/live.hpp"
+extern "C" int live_step(Live *pool, FourState *s, const FourModel *model, int pos,
+                         int n, const int *tokens, const u8 *raw, int bank,
+                         int predict, int score, int vocab, int *best) {
+  if (!pool || !model || model->proposal.kind != 8 || vocab != LiveK ||
+      (score & RecallBit) || (!predict && (score == 3) != (pos == 0)))
+    return -1;
+#elif defined(SIN_CRUCIBLE)
 #include "../experimental/warp/crucible.hpp"
 extern "C" int crucible_step(const u8 *packed, int bits, FourState *s,
                              const FourModel *model, int pos, int n,
@@ -180,6 +188,18 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
       return -1;
     inputs.token[i] = tokens[i];
   }
+#ifdef SIN_LIVE
+  // Single-tile prompts only. Predictor catch-up length is the number of
+  // committed target rows, not the number submitted for verification.
+  if (!predict)
+    live_record<<<1, Rows>>>(pool, inputs, pos, n);
+  else if (predict == 1) {
+    live_record<<<1, Rows>>>(pool, inputs, pos + 1, n);
+    if (live_build(pool, m->logits + (pos ? n - 1 : 0) * Vocab,
+                   pool->history, pos + n + 1))
+      return -6;
+  }
+#endif
   embed<<<dim3(8, n), 256>>>(predict ? model->successor : model->embedding,
                              inputs, m->x);
   if (!predict) {
@@ -232,6 +252,10 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
   int count = predict ? 1 : n;
   mix4(f, predict ? model->draft : model->final, m->a, count);
   W output = predict ? model->proposal : model->output;
+#ifdef SIN_LIVE
+  if (predict)
+    return live_head(m, output, pool, score == 2, best);
+#endif
   if (predict && recall)
     return recall_head(m, output, vocab, score == 2, best);
   if (predict)

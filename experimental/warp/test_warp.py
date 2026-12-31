@@ -11,6 +11,9 @@ from .fractal import resolve
 from .ignition import ARMS, order
 from .learned import __main__ as learned
 from .learned import report as pilot
+from .live import __main__ as live
+from .live import report as live_report
+from .live.verify import oracle
 from .pool import __main__ as pool
 from .pool import report as pools
 from .sieve_buckets import bucket
@@ -18,6 +21,28 @@ from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_live_controls(self):
+        texts = {s for entries in live.CASES.values() for s in entries}
+        self.assertEqual(len(texts), 12)
+        for split in (learned.TRAIN, learned.TEST, pool.CASES):
+            self.assertTrue(
+                texts.isdisjoint(s for entries in split.values() for s in entries)
+            )
+        for i in range(12):
+            self.assertEqual(set(live.order(i, 1)), set(live.ARMS))
+            self.assertEqual(live.order(i, 2), live.order(i, 1)[::-1])
+        # Signed zero ties must use the smaller token ID. A high-scoring
+        # non-prefix ID and a duplicate history ID each displace one row.
+        scores = [-0.0, 0.0] * (live.V // 2)
+        scores[-1] = 1.0
+        self.assertEqual(
+            oracle(scores, [1, 80000, 80000]), [*range(live.K - 2), 80000, live.V - 1]
+        )
+        result = live_report.report(live_report.records())["all"]
+        self.assertEqual(set(result), set(live.ARMS))
+        for metrics in result.values():
+            self.assertEqual(metrics["checks"] + metrics["hits"], 12 * 47)
+
     def test_pool_order(self):
         fronts = pool.pools([17, 4, 4], [[6, 4, 17], [8]], [4, 7, 3])
         self.assertEqual(list(pool.positions(fronts[2])), [4, 17, 6, 8])
