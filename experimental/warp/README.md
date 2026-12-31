@@ -4,6 +4,11 @@
 
 [IGNITION measurements and FRACTAL replay](results/README.md) · [Research transfer notes](LEADS.md) · [Promotion rules](../RESEARCH.md) · [Stable engine](../../README.md)
 
+## New experiments
+
+- [CASCADE and JET II](cascade/README.md): measure verification widths before changing Q8 dispatch. Inspect actual wave permutations and register use; time narrow verification and wide prompt processing separately.
+- [EVOLVE 0](evolve/README.md): an integer-only, two-generation policy search with serial checking and an independent final split. Development winners lost on evaluation. No agent access to production or automatic policy changes.
+
 ## Try the first build
 
 Use a configured `main` checkout on gfx1151, the project Python environment and a local standard SHNF v2 Qwen4-35B-A3B image with the external Q4_K predictor bundled. No downloads, training, retuning or model conversion are part of this experiment.

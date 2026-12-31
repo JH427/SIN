@@ -35,6 +35,24 @@ __global__ void shared_outputs(W w, W up, const float4 *x, float *y) {
         acc[r][b] = mac4(mac4(acc[r][b], strips[r].lo, l), strips[r].hi, h);
     }
   }
+#if defined(SIN_CASCADE) || defined(SIN_SCATTER_WIDE)
+#ifdef SIN_SCATTER_WIDE
+  constexpr bool scatter = R == 4 && N == 8;
+#else
+  constexpr bool scatter = R == 2 && N >= 6;
+#endif
+  if constexpr (T == 8 && !Glu && scatter) {
+    float flat[R * N];
+#pragma unroll
+    for (int i = 0; i < R * N; i++)
+      flat[i] = acc[i / N][i % N];
+    float s = scatter32(flat, lane);
+    unsigned k = owner32(lane);
+    if (k < R * N)
+      y[(k % N) * w.rows + row + k / N] = s;
+    return;
+  }
+#endif
 #pragma unroll
   for (int r = 0; r < R; r++) {
 #pragma unroll
