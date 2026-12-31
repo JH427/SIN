@@ -277,10 +277,19 @@ class Pipeline(Resident):
         if self.snapshot is None:
             self.snapshot = self.alloc(self.ops.pipeline_snapshot_bytes())
 
-    def checkpoint(self, pos, bank, restore):
+    def enable_forgelink(self):
+        require(self.snapshot, "FORGELINK requires prefix cache")
+        if not getattr(self, "root_snapshot", None):
+            self.root_snapshot = self.alloc(self.ops.pipeline_snapshot_bytes())
+
+    def checkpoint(self, pos, bank, restore, *, root=False):
         require(
             self.ops.pipeline_checkpoint(
-                self.mem, self.snapshot, pos, bank, int(restore)
+                self.mem,
+                self.root_snapshot if root else self.snapshot,
+                pos,
+                bank,
+                int(restore),
             )
             == 0,
             "prefix transfer failed",
@@ -306,6 +315,7 @@ class Pipeline(Resident):
         width=1,
         tile=2,
         prefix_boundary=None,
+        layered=False,
     ):
         # Standard libraries use six banks. Never infer rollback capacity
         # from the prompt tile size: prompt rows can overwrite old states.
@@ -356,7 +366,13 @@ class Pipeline(Resident):
         early = getattr(self, "early_text", False)
         # FORGELINK: keep a stable repository prefix, rather than including
         # the mutable task in the last-tile snapshot. The successor token is
-        # still part of the key. Only a single live prefix is supported.
+        # still part of both keys. The optional shallow checkpoint and the
+        # latest tile must be ancestors on the SAME live KV branch.
+        if layered:
+            require(
+                prefix_boundary is not None and getattr(self, "root_snapshot", None),
+                "layered reuse requires FORGELINK and a boundary",
+            )
         if prefix_boundary is not None:
             require(
                 self.snapshot
@@ -369,17 +385,31 @@ class Pipeline(Resident):
                 "invalid prefix boundary",
             )
         prior, self.cached = self.cached, None
-        if (
-            prior
-            and prefix_boundary is not None
-            and len(prior[1]) != prefix_boundary + 1
-        ):
-            prior = None
+        root, self.root_cached = getattr(self, "root_cached", None), None
         anchor = None
-        if prior and predictor == prior[0] and ids[: len(prior[1])] == prior[1]:
+
+        def matches(key):
+            return key and predictor == key[0] and ids[: len(key[1])] == key[1]
+
+        if layered:
+            if not matches(root) or len(root[1]) != prefix_boundary + 1:
+                # Rebuild both levels. Never mix unrelated KV branches.
+                root = prior = None
+        else:
+            root = None
+            if (
+                prior
+                and prefix_boundary is not None
+                and len(prior[1]) != prefix_boundary + 1
+            ):
+                prior = None
+        if matches(prior):
             pos = len(prior[1]) - 1
             self.checkpoint(pos, 0, True)
             anchor = prior
+        elif root:
+            pos = prefix_boundary
+            self.checkpoint(pos, 0, True, root=True)
         else:
             require(self.ops.pipeline_reset(self.mem) == 0, "reset failed")
         reused = pos
@@ -389,15 +419,25 @@ class Pipeline(Resident):
                 span = 16 if span == 16 else (8 if span >= 8 else 4)
             # Do not sacrifice the last reusable 16-row boundary for a
             # bigger prefix tile. No extra split without a snapshot.
-            if prefix_boundary is not None:
-                if pos < prefix_boundary:
-                    span = min(span, prefix_boundary - pos)
-            elif self.snapshot and tile > 16 and span > 16 and pos + span == len(ids):
+            if prefix_boundary is not None and pos < prefix_boundary:
+                span = min(span, prefix_boundary - pos)
+            elif (
+                (layered or prefix_boundary is None)
+                and self.snapshot
+                and tile > 16
+                and span > 16
+                and pos + span == len(ids)
+            ):
                 span = ((span - 1) // 16) * 16
             chunk = ids[pos : pos + span]
             end = pos + len(chunk)
             last = end == len(ids)
-            save = last if prefix_boundary is None else pos == prefix_boundary
+            if layered and pos == prefix_boundary and root is None:
+                self.checkpoint(pos, bank, False, root=True)
+                root = (predictor, ids[: pos + 1])
+            save = (
+                last if prefix_boundary is None or layered else pos == prefix_boundary
+            )
             if save and self.snapshot and pos >= 3 and pos > reused:
                 self.checkpoint(pos, bank, False)
                 anchor = (predictor, ids[: pos + 1])
@@ -465,6 +505,7 @@ class Pipeline(Resident):
         # Publish only on generator exhaustion. A closed or failed stream
         # invalidates reuse even when its last yielded token was correct.
         self.cached = anchor
+        self.root_cached = root
         return {
             "reused": reused,
             "ids": out,
@@ -636,7 +677,18 @@ def main():
         action="store_true",
         help="exact shared-output prefill; make quad and --tile 32, 64 or 128",
     )
+    p.add_argument(
+        "--forgelink",
+        action="store_true",
+        help="allocate a second hybrid chat prefix checkpoint",
+    )
     args = p.parse_args()
+    if args.forgelink and (
+        not args.prefix_cache
+        or args.tile < 16
+        or not (args.early_text or args.tile > 16)
+    ):
+        p.error("--forgelink requires --prefix-cache and early tiles >=16")
     if args.quad and args.tile not in (32, 64, 128):
         p.error("--quad requires --tile 32, 64 or 128")
     validate_recall(p, args)
@@ -691,6 +743,8 @@ def main():
                 p.error("rebuild the pipeline library for --early-text")
             if args.prefix_cache:
                 engine.enable_prefix_cache()
+                if args.forgelink:
+                    engine.enable_forgelink()
 
             return serve(
                 engine,

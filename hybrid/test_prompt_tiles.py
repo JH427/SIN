@@ -116,6 +116,50 @@ class PromptTiles(unittest.TestCase):
         self.assertEqual(records, [(240, False), (240, True), (256, False)])
         self.assertEqual(hit["ids"], list(range(269, 275)))
 
+    def test_layered_prefix(self):
+        m = Trace()
+        m.prompt_rows = 128
+        m.snapshot = True
+        records = []
+        m.checkpoint = lambda pos, bank, restore, root=False: records.append(
+            (pos, restore, root)
+        )
+        ids = list(range(255))
+        opts = {"tile": 128, "width": 3, "prefix_boundary": 160, "layered": True}
+
+        def call(mode="mtp"):
+            return m.generate(ids, 6, set(), mode, **opts)["reused"]
+
+        with self.assertRaisesRegex(ValueError, "layered reuse"):
+            call()
+        m.root_snapshot = True
+        self.assertEqual(call(), 0)
+        self.assertEqual(records, [(160, False, True), (240, False, False)])
+        self.assertEqual(call(), 240)
+        self.assertEqual(records[-1], (240, True, False))
+        ids[240] += 1
+        self.assertEqual(call(), 160)
+        self.assertEqual(records[-2:], [(160, True, True), (240, False, False)])
+        ids[160] += 1
+        self.assertEqual(call(), 0)
+        self.assertEqual(call("serial"), 0)
+        self.assertEqual(call("serial"), 240)
+        stream = m.stream(ids, 6, set(), "serial", **opts)
+        next(stream)
+        stream.close()
+        self.assertIsNone(m.root_cached)
+        self.assertIsNone(m.cached)
+        self.assertEqual(call("serial"), 0)
+        opts["prefix_boundary"] = 176
+        self.assertEqual(call("serial"), 0)
+        ids[:] = ids[:184]
+        self.assertEqual(call("serial"), 176)
+        self.assertIsNone(m.cached)
+        self.assertEqual(call("serial"), 176)
+        m.generate(ids, 6, set(), "serial", tile=128)
+        self.assertIsNone(m.root_cached)
+        self.assertEqual(call("serial"), 0)
+
     def test_repository_boundary(self):
         m = Trace()
         m.prompt_rows = 128
