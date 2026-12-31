@@ -92,6 +92,12 @@ class TestHybridAPI(unittest.TestCase):
             )
             response = conn.getresponse()
             body = response.read()
+            # The last response byte can arrive before do_POST's finally
+            # releases the model. Synchronize sequential requests without
+            # retrying a busy response or waiting on intentional contention.
+            if req is not None and response.status != 429:
+                self.assertTrue(self.server.slot.acquire(timeout=2))
+                self.server.slot.release()
             if response.headers.get_content_type() == "text/event-stream":
                 self.assertTrue(body.endswith(b"data: [DONE]\n\n"))
                 return response.status, [
