@@ -364,8 +364,12 @@ static void dense(W w, const float *x, float *y, int n, W up = {}) {
 #else
     if constexpr ((T == 8 || T == 209 || T == 210) && !Glu) {
       if (w.rows % 4 == 0) {
-        shared_outputs<T, 8, false, 4>
-            <<<dim3((w.rows + 15) / 16, groups * 2), 128>>>(
+        dim3 grid((w.rows + 15) / 16, groups * 2);
+#ifdef SIN_STRIPE
+        if constexpr (T == 8)
+          grid = dim3(groups * 2, (w.rows + 15) / 16);
+#endif
+        shared_outputs<T, 8, false, 4><<<grid, 128>>>(
                 w, up, (const float4 *)x, y);
         shared = true;
       }

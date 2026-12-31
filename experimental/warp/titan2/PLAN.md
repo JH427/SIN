@@ -1,0 +1,5 @@
+# TITAN II · frozen short-screen design
+
+Use the last 256 IDs of each of 12 new synthetic inputs (two 128-row tiles, intentionally regular) plus the familiar code-28 128-ID case separately. Standard Qwen4 35B image with stock Q4_K NextN sidecar. Compare Jet, exact-candidate Stripe (weight-local Q8 grid traversal plus VECTOR expert scheduling at widths 2–6) and approximate Guard-0 (Fine TITAN with all recurrent inputs and the first recurrent output restored). Include original Guard for route diagnosis, not timed selection.
+
+Audit every ordered top-eight expert choice at all 40 target layers and full FP32 target logits for Jet vs Stripe. Count changed ordered rows and changed sets separately for approximate paths. Require the exact candidate to match serial Jet output on every call. Non-instrumented timed calls use width four, gap one, Recall 8192, predictor tail, fresh requests, 16 IDs without stops. One warm and two reversed rotating timed rounds. Report paired full and first-ID medians, mismatches and costs. A route difference disqualifies any exact claim even when generated IDs agree. No promotion from this pilot.

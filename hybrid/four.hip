@@ -139,7 +139,15 @@ extern "C" size_t four_model_bytes() { return sizeof(FourModel); }
 #ifdef SIN_TITAN
 #include "../experimental/warp/titan_probe.hpp"
 #endif
-#ifdef SIN_LIVE
+#ifdef SIN_CENSUS
+// Instrumented build only. One externally owned target tile of route IDs.
+extern "C" int census_step(int *routes, FourState *s, const FourModel *model,
+                           int pos, int n, const int *tokens, const u8 *raw,
+                           int bank, int predict, int score, int vocab,
+                           int *best) {
+  if (!routes || predict)
+    return -1;
+#elif defined(SIN_LIVE)
 #include "../experimental/warp/live/live.hpp"
 extern "C" int live_step(Live *pool, FourState *s, const FourModel *model, int pos,
                          int n, const int *tokens, const u8 *raw, int bank,
@@ -211,6 +219,11 @@ extern "C" int four_step(FourState *s, const FourModel *model, int pos, int n,
       if (i == 1)
         ple4(f, model->ple, pos, n);
       block4(s, *model, i, pos, n, bank);
+#ifdef SIN_CENSUS
+      if (hipMemcpyAsync(routes + i * n * 8, m->ids, n * 8 * sizeof(int),
+                         hipMemcpyDeviceToDevice) != hipSuccess)
+        return -6;
+#endif
     }
   } else {
     auto &a = model->layers[40];

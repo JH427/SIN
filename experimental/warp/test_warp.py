@@ -17,10 +17,27 @@ from .live.verify import oracle
 from .pool import __main__ as pool
 from .pool import report as pools
 from .sieve_buckets import bucket
+from .titan2 import __main__ as titan2
+from .titan2 import report as census
 from .tree import Plan, score
 
 
 class WarpTests(unittest.TestCase):
+    def test_route_census(self):
+        ids = list(range(8)) * 130
+        trial = ids.copy()
+        trial[0], trial[1] = trial[1], trial[0]
+        trial[-1] = 42
+        self.assertEqual(
+            titan2.compare(ids, trial), {"ordered": 2, "sets": 1, "first": [1, 1]}
+        )
+        with self.assertRaises(ValueError):
+            titan2.compare(ids, trial[:-1])
+        result = census.summary()
+        self.assertEqual(result["control"]["guard"][0]["first"], [4, 51])
+        self.assertEqual(result["new"]["stripe"]["ordered"], 0)
+        self.assertGreater(result["new"]["guard0"]["sets"], 0)
+
     def test_live_controls(self):
         texts = {s for entries in live.CASES.values() for s in entries}
         self.assertEqual(len(texts), 12)
