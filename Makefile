@@ -106,6 +106,8 @@ check-cpu:
 	python3 -B -m hybrid.test_inspect
 	python3 -B -m hybrid.test_dense27
 	python3 -B -m unittest hybrid.test_qwen4 hybrid.test_ple4 experimental.warp.test_warp
+	python3 -B -m unittest experimental.warp.stack.test_stack
+	python3 -B -m experimental.warp.format2.study
 	python3 -B -m experimental.context_suite --self-test
 	python3 -B -m hybrid.test_delta
 check-hybrid:
