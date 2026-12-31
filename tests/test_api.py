@@ -71,7 +71,7 @@ class Tests(unittest.TestCase):
         server = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
         self.addCleanup(server.server_close)
         self.engine = server.engine = Engine()
-        server.slot = threading.Lock()
+        self.slot = server.slot = threading.Lock()
         self.address = server.server_address
         thread = threading.Thread(target=server.serve_forever, args=(0.01,))
         thread.start()
@@ -87,6 +87,12 @@ class Tests(unittest.TestCase):
             conn.request("GET" if body is None else "POST", path, body, headers)
             response = conn.getresponse()
             data = response.read()
+            # The last response byte can arrive before do_POST's finally
+            # releases the model. Synchronize sequential requests without
+            # retrying a busy response or waiting on intentional contention.
+            if body is not None and response.status != 429:
+                self.assertTrue(self.slot.acquire(timeout=2))
+                self.slot.release()
             self.assertEqual(response.status, status, data[:300])
             if response.getheader("Content-Type") == "text/event-stream":
                 self.assertEqual(status, 200)
