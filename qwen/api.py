@@ -306,7 +306,9 @@ class Handler(BaseHTTPRequestHandler):
         require(isinstance(usage, bool), "invalid include_usage")
         return chat, ids, names, count, stream, usage
 
-    def complete(self, chat, ids, names, count, stream, include_usage):
+    def complete(
+        self, chat, ids, names, count, stream, include_usage, cache_request=None
+    ):
         e = self.server.engine
         b = e.bpe
         info = {
@@ -353,7 +355,13 @@ class Handler(BaseHTTPRequestHandler):
         prefix = ""
         opening = "<tool_call>"
         i = 0
-        for i, t in enumerate(e.generate(ids, count), 1):
+        details = {}
+        tokens = (
+            e.generate(ids, count)
+            if cache_request is None
+            else e.generate_with_prefix(ids, count, cache_request, details)
+        )
+        for i, t in enumerate(tokens, 1):
             if t in b.end:
                 continue
             s = decoder.decode(b.decode(t))
@@ -395,6 +403,8 @@ class Handler(BaseHTTPRequestHandler):
             "completion_tokens": i,
             "total_tokens": len(ids) + i,
         }
+        if details:
+            usage["prompt_tokens_details"] = details
         if stream:
             chunk({}, reason)
             if include_usage:

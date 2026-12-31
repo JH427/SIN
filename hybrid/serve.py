@@ -55,6 +55,20 @@ class Adapter:
         self.width = width
         self.tile = tile
 
+    def generate_with_prefix(self, ids, count, options, details):
+        # The pipeline publishes its cache only on generator exhaustion. Keep
+        # counters local to this request, not shared on the resident adapter.
+        result = yield from self.engine.stream(
+            ids,
+            count,
+            self.bpe.end,
+            "mtp" if self.width else "serial",
+            width=max(1, self.width),
+            tile=self.tile,
+            **options,
+        )
+        details["cached_tokens"] = result["reused"]
+
     def generate(self, ids, count):
         mode = "mtp" if self.width else "serial"
         return self.engine.stream(
@@ -76,6 +90,8 @@ class HybridHandler(Handler):
             "stream",
             "stream_options",
         }
+        if chat:
+            allowed.add("sin_prefix")
         if chat and self.server.engine.tools:
             allowed.update(("tools", "tool_choice", "parallel_tool_calls"))
             require(
@@ -104,7 +120,47 @@ class HybridHandler(Handler):
                 and req.get("stream") is True,
                 "invalid stream options",
             )
-        return super().prepare(req)
+        params = super().prepare(req)
+        if "sin_prefix" not in req:
+            return params
+        adapter = self.server.engine
+        engine = adapter.engine
+        policy = req["sin_prefix"]
+        require(
+            policy in ("auto", "system", "layered") and engine.snapshot,
+            "sin_prefix requires auto, system or layered and --prefix-cache",
+        )
+        options = {}
+        if policy == "layered":
+            require(
+                getattr(engine, "root_snapshot", None), "layered requires --forgelink"
+            )
+            options["layered"] = True
+        if policy != "auto":
+            require(
+                adapter.chat_ids is chat_ids
+                and req["messages"][0]["role"] == "system"
+                and engine.early_text
+                and adapter.tile >= 16,
+                "system prefix requires a hybrid system message and early tiles >=16",
+            )
+            # Derive the boundary after templating, including tool schemas.
+            # Never pin a user/task ID as the predictor's keyed successor.
+            ids = params[1]
+            boundary = ids.index(adapter.bpe.ids["<|im_end|>"]) // 16 * 16
+            require(boundary >= 16, "system prefix is too short")
+            options["prefix_boundary"] = boundary
+        return (*params, options)
+
+    def complete(self, *params):
+        try:
+            return super().complete(*params)
+        except Exception:
+            # A disconnect during the final SSE flush may follow exhaustion.
+            # Don't leave a partially delivered request published for reuse.
+            self.server.engine.engine.cached = None
+            self.server.engine.engine.root_cached = None
+            raise
 
 
 def serve(engine, bpe, model, ctx, port, width, tile, tools=False):

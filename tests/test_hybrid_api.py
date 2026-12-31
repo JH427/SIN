@@ -101,6 +101,72 @@ class TestHybridAPI(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_forgelink(self):
+        self.server.engine.tile = 128
+        self.engine.snapshot = True
+        self.engine.early_text = True
+
+        def stream(*args, **kwargs):
+            yield 65
+            yield 248046
+            return {"reused": kwargs.get("prefix_boundary", 0)}
+
+        self.engine.stream.side_effect = stream
+        system = {"role": "system", "content": "stable " * 6}
+        params = {"messages": [system, USER], "max_tokens": 4, "sin_prefix": "system"}
+        status, body = self.request(CHAT, params)
+        self.assertEqual(status, 200)
+        ids = self.engine.stream.call_args.args[0]
+        expected = ids.index(248046) // 16 * 16
+        self.assertGreater(expected, 0)
+        self.assertEqual(
+            body["usage"]["prompt_tokens_details"]["cached_tokens"], expected
+        )
+        status, events = self.request(
+            CHAT,
+            {
+                **params,
+                "stream": True,
+                "stream_options": {"include_usage": True},
+                "sin_prefix": "auto",
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertIsNone(self.engine.stream.call_args.kwargs.get("prefix_boundary"))
+        self.assertEqual(
+            events[-1]["usage"]["prompt_tokens_details"]["cached_tokens"], 0
+        )
+        for policy in (None, False, 1, {}, "last"):
+            self.assertEqual(
+                self.request(CHAT, {**params, "sin_prefix": policy})[0], 400
+            )
+        self.assertEqual(
+            self.request(TEXT, {"prompt": "hello", "sin_prefix": "auto"})[0], 400
+        )
+        self.assertEqual(self.request(CHAT, {**params, "messages": [USER]})[0], 400)
+        layered = {**params, "sin_prefix": "layered"}
+        self.engine.root_snapshot = None
+        self.assertEqual(self.request(CHAT, layered)[0], 400)
+        self.engine.root_snapshot = True
+        self.assertEqual(self.request(CHAT, layered)[0], 200)
+        self.assertTrue(self.engine.stream.call_args.kwargs["layered"])
+        self.engine.early_text = False
+        self.assertEqual(self.request(CHAT, params)[0], 400)
+        self.engine.snapshot = None
+        self.assertEqual(self.request(CHAT, {**params, "sin_prefix": "auto"})[0], 400)
+
+    def test_interrupted_delivery_discards_checkpoint(self):
+        handler = object.__new__(HybridHandler)
+        handler.server = self.server
+        self.engine.cached = ("key", [7])
+        with (
+            patch("qwen.api.Handler.complete", side_effect=BrokenPipeError),
+            self.assertRaises(BrokenPipeError),
+        ):
+            handler.complete()
+        self.assertIsNone(self.engine.cached)
+        self.assertIsNone(self.engine.root_cached)
+
     def test_four_template(self):
         e = Adapter(Mock(binary="four.so"), Bytes(), "q4.gguf", 2048, 3, 16)
         ids, tools = e.chat_ids(
