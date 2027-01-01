@@ -540,14 +540,19 @@ __global__ void direct2048(W w, W shared, const float *x, float *y,
   }
 }
 
-__global__ void finish(Memory *m) {
-  int i = blockIdx.x * 256 + threadIdx.x, b = i / 2048;
+__device__ inline float finish_value(Memory *m, int i) {
+  int b = i / 2048;
   float a = sig(m->shared[b]) * m->sd[i];
 #ifndef SIN_FOUR
   a += m->x[i];
 #endif
   for (int j = 0; j < 8; j++)
     a = fmaf(m->prob[b * 8 + j], m->down[(b * 8 + j) * 2048 + i % 2048], a);
+  return a;
+}
+__global__ void finish(Memory *m) {
+  int i = blockIdx.x * 256 + threadIdx.x;
+  float a = finish_value(m, i);
 #ifdef SIN_FOUR
   m->res[i] = a;
 #else
@@ -559,6 +564,7 @@ __global__ void finish(Memory *m) {
 #include "../experimental/warp/titan_matrix.hpp"
 #endif
 #include "routes.hpp"
+template <bool Finish = true>
 static void ffn(Memory *m, const Layer &l, int n) {
 #ifndef SIN_FOUR
   norm<<<n, 256>>>(m->x, l.post, m->a);
@@ -651,7 +657,8 @@ static void ffn(Memory *m, const Layer &l, int n) {
   else
     EXP(14, false, true, l.down, m->gate, m->down);
 #undef EXP
-  finish<<<n * 8, 256>>>(m);
+  if constexpr (Finish)
+    finish<<<n * 8, 256>>>(m);
 }
 #endif
 // A linear batch is its own path. The experimental tree build supplies

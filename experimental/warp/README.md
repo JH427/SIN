@@ -5,6 +5,7 @@
 [IGNITION measurements and FRACTAL replay](results/README.md) · [Research transfer notes](LEADS.md) · [Promotion rules](../RESEARCH.md) · [Stable engine](../../README.md)
 
 ## New experiments
+- [RULER III](mutation/README.md): `make warp-wide`, `--arm mutation --check`. Verify inferred substitutions on pinned Python and C++ excerpts. [FUSION](fusion/README.md): count eliminated launches separately from full-time savings.
 - [RULER II](structure/README.md): `make warp-wide`, `--arm structure --check`. Copy known spans and verify them, including interrupted patterns. [VECTOR II](vector2/README.md): singleton down projections, profiler calibration and whole-call results.
 - [RULER](ruler/README.md): `make warp-wide`, `--arm ruler --check`. Verify arithmetic continuations in blocks without trusting the proposal. Synthetic patterns only.
 - [VELOCITY](velocity/README.md): IQ4 lookup, routed reductions and shape-aware Q8 dispatch. [SPEC III](spec3/README.md): why higher acceptance on irregular text did not translate into faster calls.

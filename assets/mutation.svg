@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 570" font-family="sans-serif" fill="#e3edf7">
+<rect width="1080" height="570" rx="8" fill="#101a27"/>
+<text x="28" y="41" font-size="26" fill="#e3edf7">RULER III    /    time saved vs RULER II on partial source rewrites</text>
+<text x="28" y="74" font-size="18" fill="#e3edf7">Qwen4 · paired whole-call savings, including mistakes. Prefix = IDs correct before first rename error.</text>
+<text x="26" y="117" font-size="19" fill="#e3edf7">Python   /   replay</text>
+<text x="396" y="117" font-size="16" fill="#e3edf7">Full</text>
+<text x="475" y="117" font-size="16" fill="#e3edf7">Prefix</text>
+<text x="26" y="151" font-size="16" fill="#e3edf7">forge/runtime.py</text>
+<rect x="293.0" y="138" width="79.6" height="13" fill="#74e1c9"/>
+<text x="396" y="151" font-size="16" fill="#74e1c9">+14.2%</text>
+<text x="476" y="151" font-size="16" fill="#e3edf7">64/64</text>
+<text x="26" y="182" font-size="16" fill="#e3edf7">forge/io.py</text>
+<rect x="293.0" y="169" width="34.8" height="13" fill="#74e1c9"/>
+<text x="396" y="182" font-size="16" fill="#74e1c9">+6.2%</text>
+<text x="476" y="182" font-size="16" fill="#e3edf7">64/64</text>
+<text x="26" y="213" font-size="16" fill="#e3edf7">forge/chat.py</text>
+<rect x="290.8" y="200" width="2.2" height="13" fill="#ff967a"/>
+<text x="396" y="213" font-size="16" fill="#ff967a">-0.4%</text>
+<text x="476" y="213" font-size="16" fill="#e3edf7">64/64</text>
+<text x="26" y="244" font-size="16" fill="#e3edf7">forge/format.py</text>
+<rect x="293.0" y="231" width="75.0" height="13" fill="#74e1c9"/>
+<text x="396" y="244" font-size="16" fill="#74e1c9">+13.4%</text>
+<text x="476" y="244" font-size="16" fill="#e3edf7">64/64</text>
+<text x="26" y="275" font-size="16" fill="#e3edf7">hybrid/pipeline.py</text>
+<rect x="293.0" y="262" width="12.5" height="13" fill="#74e1c9"/>
+<text x="396" y="275" font-size="16" fill="#74e1c9">+2.2%</text>
+<text x="476" y="275" font-size="16" fill="#ffbd77">49/64</text>
+<text x="26" y="306" font-size="16" fill="#e3edf7">hybrid/four.py</text>
+<rect x="293.0" y="293" width="68.7" height="13" fill="#74e1c9"/>
+<text x="396" y="306" font-size="16" fill="#74e1c9">+12.2%</text>
+<text x="476" y="306" font-size="16" fill="#e3edf7">64/64</text>
+<text x="26" y="337" font-size="16" fill="#e3edf7">hybrid/tool_chat.py</text>
+<rect x="293.0" y="324" width="92.0" height="13" fill="#74e1c9"/>
+<text x="396" y="337" font-size="16" fill="#74e1c9">+16.4%</text>
+<text x="476" y="337" font-size="16" fill="#e3edf7">64/64</text>
+<text x="26" y="368" font-size="16" fill="#e3edf7">hybrid/serve.py</text>
+<rect x="270.7" y="355" width="22.3" height="13" fill="#ff967a"/>
+<text x="396" y="368" font-size="16" fill="#ff967a">-4.0%</text>
+<text x="476" y="368" font-size="16" fill="#ffbd77">4/64</text>
+<text x="26" y="399" font-size="16" fill="#e3edf7">qwen/gguf.py</text>
+<rect x="293.0" y="386" width="36.3" height="13" fill="#74e1c9"/>
+<text x="396" y="399" font-size="16" fill="#74e1c9">+6.5%</text>
+<text x="476" y="399" font-size="16" fill="#e3edf7">64/64</text>
+<text x="26" y="430" font-size="16" fill="#e3edf7">qwen/api.py</text>
+<rect x="268.7" y="417" width="24.3" height="13" fill="#ff967a"/>
+<text x="396" y="430" font-size="16" fill="#ff967a">-4.3%</text>
+<text x="476" y="430" font-size="16" fill="#ffbd77">9/64</text>
+<text x="26" y="461" font-size="16" fill="#e3edf7">qwen/engine.py</text>
+<rect x="293.0" y="448" width="72.3" height="13" fill="#74e1c9"/>
+<text x="396" y="461" font-size="16" fill="#74e1c9">+12.9%</text>
+<text x="476" y="461" font-size="16" fill="#e3edf7">64/64</text>
+<text x="26" y="492" font-size="16" fill="#e3edf7">qwen/ascend.py</text>
+<rect x="223.7" y="479" width="69.3" height="13" fill="#ff967a"/>
+<text x="396" y="492" font-size="16" fill="#ff967a">-12.3%</text>
+<text x="476" y="492" font-size="16" fill="#ffbd77">1/64</text>
+<path d="M293 130V502" stroke="#758795"/>
+<text x="561" y="117" font-size="19" fill="#e3edf7">C++   /   transfer</text>
+<text x="931" y="117" font-size="16" fill="#e3edf7">Full</text>
+<text x="1010" y="117" font-size="16" fill="#e3edf7">Prefix</text>
+<text x="561" y="151" font-size="16" fill="#e3edf7">hybrid/fan.hpp</text>
+<rect x="828.0" y="138" width="23.0" height="13" fill="#74e1c9"/>
+<text x="931" y="151" font-size="16" fill="#74e1c9">+4.1%</text>
+<text x="1011" y="151" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="182" font-size="16" fill="#e3edf7">hybrid/hc4.hpp</text>
+<rect x="828.0" y="169" width="16.7" height="13" fill="#74e1c9"/>
+<text x="931" y="182" font-size="16" fill="#74e1c9">+3.0%</text>
+<text x="1011" y="182" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="213" font-size="16" fill="#e3edf7">hybrid/iq4.hpp</text>
+<rect x="824.4" y="200" width="3.6" height="13" fill="#ff967a"/>
+<text x="931" y="213" font-size="16" fill="#ff967a">-0.6%</text>
+<text x="1011" y="213" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="244" font-size="16" fill="#e3edf7">hybrid/qsa.hpp</text>
+<rect x="828.0" y="231" width="76.8" height="13" fill="#74e1c9"/>
+<text x="931" y="244" font-size="16" fill="#74e1c9">+13.7%</text>
+<text x="1011" y="244" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="275" font-size="16" fill="#e3edf7">hybrid/recall.hpp</text>
+<rect x="828.0" y="262" width="24.5" height="13" fill="#74e1c9"/>
+<text x="931" y="275" font-size="16" fill="#74e1c9">+4.4%</text>
+<text x="1011" y="275" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="306" font-size="16" fill="#e3edf7">hybrid/routes.hpp</text>
+<rect x="828.0" y="293" width="51.7" height="13" fill="#74e1c9"/>
+<text x="931" y="306" font-size="16" fill="#74e1c9">+9.2%</text>
+<text x="1011" y="306" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="337" font-size="16" fill="#e3edf7">src/dequant.hpp</text>
+<rect x="828.0" y="324" width="26.3" height="13" fill="#74e1c9"/>
+<text x="931" y="337" font-size="16" fill="#74e1c9">+4.7%</text>
+<text x="1011" y="337" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="368" font-size="16" fill="#e3edf7">src/jobs.hpp</text>
+<rect x="828.0" y="355" width="67.6" height="13" fill="#74e1c9"/>
+<text x="931" y="368" font-size="16" fill="#74e1c9">+12.0%</text>
+<text x="1011" y="368" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="399" font-size="16" fill="#e3edf7">src/paired.hpp</text>
+<rect x="828.0" y="386" width="85.7" height="13" fill="#74e1c9"/>
+<text x="931" y="399" font-size="16" fill="#74e1c9">+15.3%</text>
+<text x="1011" y="399" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="430" font-size="16" fill="#e3edf7">src/selection.hpp</text>
+<rect x="828.0" y="417" width="15.9" height="13" fill="#74e1c9"/>
+<text x="931" y="430" font-size="16" fill="#74e1c9">+2.8%</text>
+<text x="1011" y="430" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="461" font-size="16" fill="#e3edf7">src/online.hpp</text>
+<rect x="828.0" y="448" width="31.7" height="13" fill="#74e1c9"/>
+<text x="931" y="461" font-size="16" fill="#74e1c9">+5.6%</text>
+<text x="1011" y="461" font-size="16" fill="#e3edf7">48/48</text>
+<text x="561" y="492" font-size="16" fill="#e3edf7">src/batch.hpp</text>
+<rect x="828.0" y="479" width="79.9" height="13" fill="#74e1c9"/>
+<text x="931" y="492" font-size="16" fill="#74e1c9">+14.2%</text>
+<text x="1011" y="492" font-size="16" fill="#e3edf7">48/48</text>
+<path d="M828 130V502" stroke="#758795"/>
+<text x="28" y="542" font-size="17" fill="#e3edf7">One repository. Both policies matched serial inference. Neither changed the model’s edit accuracy.</text>
+</svg>

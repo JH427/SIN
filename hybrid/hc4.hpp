@@ -46,8 +46,16 @@ static void hc4_project(W w, const float *x, float *y, int n) {
     dense<8>(w, x, y, n);
 }
 
-static void mix4(Four *s, Mix l, float *y, int n) {
-  hc4_norm<<<dim3(4, n), 256>>>(s, l.norm);
+#ifdef SIN_FUSION
+#include "../experimental/warp/fusion/residual.hpp"
+#endif
+static void mix4(Four *s, Mix l, float *y, int n, const float *res = nullptr) {
+#ifdef SIN_FUSION
+  if (res)
+    inject_norm<<<dim3(4, n), 256>>>(s, l.norm, res);
+  else
+#endif
+    hc4_norm<<<dim3(4, n), 256>>>(s, l.norm);
   hc4_project(l.down, s->buf[0], s->low, n);
   // Compact the activated 256-wide input. The optional four gates remain
   // in the 260-wide low rows across the intervening attention or FFN.

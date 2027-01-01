@@ -115,6 +115,8 @@ check-cpu:
 	python3 -B -m unittest experimental.warp.stack.test_gpu experimental.warp.qualify.test_report experimental.warp.kernel.test_report
 	python3 -B -m unittest experimental.warp.velocity.test_velocity experimental.warp.spec3.test_spec3 experimental.warp.ruler.test_ruler
 	python3 -B -m unittest experimental.warp.structure.test_structure experimental.warp.vector2.test_counters
+	python3 -B -m unittest experimental.warp.mutation.test_mutation
+	python3 -B -m experimental.warp.fusion.profile
 	python3 -B -m experimental.warp.kernel.report
 	python3 -B -m experimental.warp.qualify.report
 	python3 -B -m experimental.warp.qualify.surge_report
@@ -512,3 +514,10 @@ vector2: warp-wide build/hybrid/four-cs-wide-audit.so $(SOLO_LIBS)
 $(SOLO_LIBS): hybrid/four.hip experimental/warp/vector2/solo.hpp experimental/warp/cascade/reduce.hpp $(wildcard hybrid/*.hip hybrid/*.hpp src/*.hpp)
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_ELASTIC -DSIN_LONG -DSIN_QSA -DSIN_SCATTER_WIDE -DSIN_SOLO $(if $(findstring -audit,$@),-DSIN_CENSUS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: fusion
+FUSION_LIBS := build/hybrid/four-fusion.so build/hybrid/four-fusion-audit.so
+fusion: warp-wide build/hybrid/four-cs-wide-audit.so $(FUSION_LIBS)
+$(FUSION_LIBS): hybrid/four.hip experimental/warp/fusion/residual.hpp experimental/warp/cascade/reduce.hpp $(wildcard hybrid/*.hip hybrid/*.hpp src/*.hpp)
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_ELASTIC -DSIN_LONG -DSIN_QSA -DSIN_SCATTER_WIDE -DSIN_FUSION $(if $(findstring -audit,$@),-DSIN_CENSUS) --offload-arch=gfx1151 -shared -fPIC $< -o $@

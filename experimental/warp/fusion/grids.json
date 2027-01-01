@@ -1,0 +1,42 @@
+{
+  "wide": [
+    {
+      "total": 987,
+      "hc4_norm": 80,
+      "hc4_inject": 80,
+      "finish": 40
+    },
+    {
+      "total": 1036,
+      "hc4_norm": 80,
+      "hc4_inject": 80,
+      "finish": 40
+    },
+    {
+      "total": 1095,
+      "hc4_norm": 80,
+      "hc4_inject": 80,
+      "finish": 40
+    }
+  ],
+  "fusion": [
+    {
+      "total": 907,
+      "hc4_norm": 40,
+      "inject_norm": 40,
+      "finish_inject": 40
+    },
+    {
+      "total": 956,
+      "hc4_norm": 40,
+      "inject_norm": 40,
+      "finish_inject": 40
+    },
+    {
+      "total": 1015,
+      "hc4_norm": 40,
+      "inject_norm": 40,
+      "finish_inject": 40
+    }
+  ]
+}
