@@ -15,7 +15,9 @@ def main():
     p.add_argument("image")
     p.add_argument("prompt")
     p.add_argument(
-        "--arm", choices=(*ARMS, "wide", "ruler", "structure"), default="ignition"
+        "--arm",
+        choices=(*ARMS, "wide", "ruler", "structure", "mutation"),
+        default="ignition",
     )
     p.add_argument("-n", type=int, default=128)
     p.add_argument(
@@ -37,14 +39,20 @@ def main():
             "prompt plus output exceeds context",
         )
         arms = bind(e)
-        if a.arm in ("wide", "ruler", "structure"):
+        if a.arm in ("wide", "ruler", "structure", "mutation"):
             add_wide(e, arms)
         e.early_text = e.draft_tail = e.draft_recall = True
         e.min_gap = 1
         e.draft_vocab = 8192
         if a.check:
             expected = e.generate(ids, a.n, bpe.end, "serial", tile=128)["ids"]
-        if a.arm in ("ruler", "structure"):
+        if a.arm == "mutation":
+            from .mutation.__main__ import measure
+
+            activate(e, arms["wide"])
+            r, r_used = measure(e, bpe, ids, a.arm, a.n, bpe.end)
+            r["mutation_blocks"] = r_used
+        elif a.arm in ("ruler", "structure"):
             from .ruler.engine import generate
             from .ruler.pattern import Ruler
             from .structure.policy import Structure

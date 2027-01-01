@@ -106,10 +106,16 @@ static void block4(FourState *s, const FourModel &model, int i, int pos, int n,
     l.beta.rows = 32;
     recurrent<true>(m, l, pos, n, i - i / 4, bank);
   }
+#ifdef SIN_FUSION
+  mix4(f, a.ff, m->a, n, m->res);
+  ffn<false>(m, l, n);
+  finish_inject<<<n * 8, 256>>>(f, m);
+#else
   inject4(f, m->res, n);
   mix4(f, a.ff, m->a, n);
   ffn(m, l, n);
   inject4(f, m->res, n);
+#endif
 }
 // Normalize the full 8192-wide residual once per token, then concatenate
 // each stream with the same normalized successor embedding (embedding first).
