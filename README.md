@@ -88,6 +88,12 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
+[RULER](experimental/warp/ruler/README.md) · On **30 synthetic, repeating formats** with numeric progressions, Qwen4 decode rose from **145.75 to 198.73 IDs/s** versus Wide. Median paired full-call time fell **18.12%** [15.62%, 20.38%]. All 34,560 IDs matched serial Quad. No gain on the ordinary Python or prose pilot. Try `--arm ruler --check` with `make warp-wide`; this does not change serving defaults.
+
+![RULER synthetic format savings alongside separate pilot controls](assets/ruler.svg)
+
+[VELOCITY expert and prefill study](experimental/warp/velocity/README.md) · [SPEC III irregular drafts](experimental/warp/spec3/README.md) · [Horizon Code verifier recovery and transfer](https://github.com/JH427/horizon-code/blob/15efa3c993ec8eba06a8f92f6e3748032108c416/docs/proving.md#proving-ground-iii--state-and-repair)
+
 [CASCADE Wide qualification](experimental/warp/qualify/README.md) · Qwen4 35B, fresh inputs, no prefix reuse. Against IGNITION, median full time fell **5.22%** on synthetic records, **5.03%** on short library continuations, **1.80%** on coding prompts and **0.07%** on multilingual prose. All 34,080 output IDs across these four cohorts matched serial Quad. Wide helps most when the prompt dominates. **Not a general decode win.** Try the lab build with `make warp-wide` and `--arm wide --check` in the [WARP runner](experimental/warp/README.md); no change to serving defaults.
 
 ![Paired first-ID and full-call savings with request-resampled intervals](assets/warp-qualification.svg)

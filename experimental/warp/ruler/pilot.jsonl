@@ -1,0 +1,77 @@
+{"case": "index", "arm": "wide", "turn": 0, "n": 172, "count": 256, "first": 430.17691699787974, "wall": 1922.643686993979, "counters": [233, 22, 233, 0, 0, 0]}
+{"case": "index", "arm": "ruler", "turn": 0, "n": 172, "count": 256, "first": 451.15977904060856, "wall": 1738.1098170299083, "counters": [239, 16, 239, 16, 239, 239]}
+{"case": "index", "arm": "ruler", "turn": 1, "n": 172, "count": 256, "first": 453.4380619879812, "wall": 1740.5147249810398, "counters": [239, 16, 239, 16, 239, 239]}
+{"case": "index", "arm": "wide", "turn": 1, "n": 172, "count": 256, "first": 452.5931060197763, "wall": 1977.0684700342827, "counters": [233, 22, 233, 0, 0, 0]}
+{"case": "index", "arm": "wide", "turn": 2, "n": 172, "count": 256, "first": 453.2153780455701, "wall": 1977.4297090480104, "counters": [233, 22, 233, 0, 0, 0]}
+{"case": "index", "arm": "ruler", "turn": 2, "n": 172, "count": 256, "first": 454.6821750118397, "wall": 1743.8020759727806, "counters": [239, 16, 239, 16, 239, 239]}
+{"case": "index", "arm": "ruler", "turn": 3, "n": 172, "count": 256, "first": 453.57852696906775, "wall": 1741.9490699539892, "counters": [239, 16, 239, 16, 239, 239]}
+{"case": "index", "arm": "wide", "turn": 3, "n": 172, "count": 256, "first": 452.0088129793294, "wall": 1975.6554099731147, "counters": [233, 22, 233, 0, 0, 0]}
+{"case": "index", "arm": "wide", "turn": 4, "n": 172, "count": 256, "first": 453.11761600896716, "wall": 1977.0099650486372, "counters": [233, 22, 233, 0, 0, 0]}
+{"case": "index", "arm": "ruler", "turn": 4, "n": 172, "count": 256, "first": 453.8157759816386, "wall": 1741.7686809785664, "counters": [239, 16, 239, 16, 239, 239]}
+{"case": "index", "stops": 3, "resume": 24}
+{"case": "wire", "arm": "ruler", "turn": 0, "n": 155, "count": 128, "first": 441.8306609732099, "wall": 1099.7641839785501, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "wire", "arm": "wide", "turn": 0, "n": 155, "count": 128, "first": 424.2342209909111, "wall": 1222.5240140105598, "counters": [113, 14, 113, 0, 0, 0]}
+{"case": "wire", "arm": "wide", "turn": 1, "n": 155, "count": 128, "first": 423.163722967729, "wall": 1224.4282339815982, "counters": [113, 14, 113, 0, 0, 0]}
+{"case": "wire", "arm": "ruler", "turn": 1, "n": 155, "count": 128, "first": 423.1916239950806, "wall": 1096.289346984122, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "wire", "arm": "ruler", "turn": 2, "n": 155, "count": 128, "first": 435.47183700138703, "wall": 1077.603853016626, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "wire", "arm": "wide", "turn": 2, "n": 155, "count": 128, "first": 421.6891329851933, "wall": 1219.1000789753161, "counters": [113, 14, 113, 0, 0, 0]}
+{"case": "wire", "arm": "wide", "turn": 3, "n": 155, "count": 128, "first": 422.55680600646883, "wall": 1221.4634109986946, "counters": [113, 14, 113, 0, 0, 0]}
+{"case": "wire", "arm": "ruler", "turn": 3, "n": 155, "count": 128, "first": 420.95107899513096, "wall": 1061.787081998773, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "wire", "arm": "ruler", "turn": 4, "n": 155, "count": 128, "first": 420.5729009700008, "wall": 1061.1497179488651, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "wire", "arm": "wide", "turn": 4, "n": 155, "count": 128, "first": 421.16192600224167, "wall": 1219.5999599643983, "counters": [113, 14, 113, 0, 0, 0]}
+{"case": "wire", "stops": 3, "resume": 24}
+{"case": "stride", "arm": "wide", "turn": 0, "n": 172, "count": 128, "first": 461.4988570101559, "wall": 1363.1301190471277, "counters": [108, 19, 114, 0, 0, 0]}
+{"case": "stride", "arm": "ruler", "turn": 0, "n": 172, "count": 128, "first": 455.8147679781541, "wall": 1102.2731689736247, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "stride", "arm": "ruler", "turn": 1, "n": 172, "count": 128, "first": 455.08103497559205, "wall": 1101.1442160233855, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "stride", "arm": "wide", "turn": 1, "n": 172, "count": 128, "first": 455.320123990532, "wall": 1342.3663600115106, "counters": [108, 19, 114, 0, 0, 0]}
+{"case": "stride", "arm": "wide", "turn": 2, "n": 172, "count": 128, "first": 455.24644799297675, "wall": 1343.226576980669, "counters": [108, 19, 114, 0, 0, 0]}
+{"case": "stride", "arm": "ruler", "turn": 2, "n": 172, "count": 128, "first": 454.7934990259819, "wall": 1101.0783740202896, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "stride", "arm": "ruler", "turn": 3, "n": 172, "count": 128, "first": 455.56323701748624, "wall": 1102.6636020396836, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "stride", "arm": "wide", "turn": 3, "n": 172, "count": 128, "first": 454.89764196099713, "wall": 1343.7136149732396, "counters": [108, 19, 114, 0, 0, 0]}
+{"case": "stride", "arm": "wide", "turn": 4, "n": 172, "count": 128, "first": 456.5409349743277, "wall": 1344.0223829820752, "counters": [108, 19, 114, 0, 0, 0]}
+{"case": "stride", "arm": "ruler", "turn": 4, "n": 172, "count": 128, "first": 455.9302940033376, "wall": 1101.5394820133224, "counters": [119, 8, 119, 8, 119, 119]}
+{"case": "stride", "stops": 3, "resume": 24}
+{"case": "countdown", "arm": "ruler", "turn": 0, "n": 148, "count": 128, "first": 411.5830800146796, "wall": 1532.3928559664637, "counters": [96, 31, 113, 4, 60, 60]}
+{"case": "countdown", "arm": "wide", "turn": 0, "n": 148, "count": 128, "first": 408.23413495672867, "wall": 1634.5568429678679, "counters": [90, 37, 111, 0, 0, 0]}
+{"case": "countdown", "arm": "wide", "turn": 1, "n": 148, "count": 128, "first": 391.58666803268716, "wall": 1585.861013038084, "counters": [90, 37, 111, 0, 0, 0]}
+{"case": "countdown", "arm": "ruler", "turn": 1, "n": 148, "count": 128, "first": 390.5209339573048, "wall": 1443.5939149698243, "counters": [96, 31, 113, 4, 60, 60]}
+{"case": "countdown", "arm": "ruler", "turn": 2, "n": 148, "count": 128, "first": 390.91889502014965, "wall": 1442.9560329881497, "counters": [96, 31, 113, 4, 60, 60]}
+{"case": "countdown", "arm": "wide", "turn": 2, "n": 148, "count": 128, "first": 389.520812954288, "wall": 1584.1493089683354, "counters": [90, 37, 111, 0, 0, 0]}
+{"case": "countdown", "arm": "wide", "turn": 3, "n": 148, "count": 128, "first": 389.69830400310457, "wall": 1584.2900529969484, "counters": [90, 37, 111, 0, 0, 0]}
+{"case": "countdown", "arm": "ruler", "turn": 3, "n": 148, "count": 128, "first": 389.83082195045426, "wall": 1444.797417963855, "counters": [96, 31, 113, 4, 60, 60]}
+{"case": "countdown", "arm": "ruler", "turn": 4, "n": 148, "count": 128, "first": 388.9538439689204, "wall": 1442.6094680093229, "counters": [96, 31, 113, 4, 60, 60]}
+{"case": "countdown", "arm": "wide", "turn": 4, "n": 148, "count": 128, "first": 389.0891610062681, "wall": 1584.0584579855204, "counters": [90, 37, 111, 0, 0, 0]}
+{"case": "countdown", "stops": 3, "resume": 24}
+{"case": "break", "arm": "wide", "turn": 0, "n": 145, "count": 64, "first": 410.62858304940164, "wall": 1228.639253997244, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "arm": "ruler", "turn": 0, "n": 145, "count": 64, "first": 406.6565880202688, "wall": 1183.6204460123554, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "arm": "ruler", "turn": 1, "n": 145, "count": 64, "first": 395.20421699853614, "wall": 1167.2884349827655, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "arm": "wide", "turn": 1, "n": 145, "count": 64, "first": 394.20660299947485, "wall": 1161.2799240392633, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "arm": "wide", "turn": 2, "n": 145, "count": 64, "first": 394.57417803350836, "wall": 1161.3148440374061, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "arm": "ruler", "turn": 2, "n": 145, "count": 64, "first": 394.3877440178767, "wall": 1164.313660992775, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "arm": "ruler", "turn": 3, "n": 145, "count": 64, "first": 395.5604659859091, "wall": 1165.7005890156142, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "arm": "wide", "turn": 3, "n": 145, "count": 64, "first": 393.8132119947113, "wall": 1159.7216969821602, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "arm": "wide", "turn": 4, "n": 145, "count": 64, "first": 392.4008939648047, "wall": 1158.1059629679658, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "arm": "ruler", "turn": 4, "n": 145, "count": 64, "first": 395.0410460238345, "wall": 1165.6392780132592, "counters": [35, 28, 53, 0, 0, 0]}
+{"case": "break", "stops": 3, "resume": 24}
+{"case": "code", "arm": "ruler", "turn": 0, "n": 25, "count": 64, "first": 107.87945496849716, "wall": 679.8421529820189, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "arm": "wide", "turn": 0, "n": 25, "count": 64, "first": 111.69667699141428, "wall": 660.181190003641, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "arm": "wide", "turn": 1, "n": 25, "count": 64, "first": 105.20257300231606, "wall": 645.4294590512291, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "arm": "ruler", "turn": 1, "n": 25, "count": 64, "first": 104.10467500332743, "wall": 643.9504220033996, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "arm": "ruler", "turn": 2, "n": 25, "count": 64, "first": 104.09274802077562, "wall": 644.2189270164818, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "arm": "wide", "turn": 2, "n": 25, "count": 64, "first": 104.05818099388853, "wall": 643.6269099940546, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "arm": "wide", "turn": 3, "n": 25, "count": 64, "first": 104.02352298842743, "wall": 643.9015239593573, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "arm": "ruler", "turn": 3, "n": 25, "count": 64, "first": 103.89693902106956, "wall": 643.8825320219621, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "arm": "ruler", "turn": 4, "n": 25, "count": 64, "first": 104.45539699867368, "wall": 644.2995729739778, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "arm": "wide", "turn": 4, "n": 25, "count": 64, "first": 104.0927930152975, "wall": 643.4814300155267, "counters": [47, 16, 59, 0, 0, 0]}
+{"case": "code", "stops": 3, "resume": 24}
+{"case": "prose", "arm": "wide", "turn": 0, "n": 21, "count": 64, "first": 89.28103698417544, "wall": 862.1664099628106, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "arm": "ruler", "turn": 0, "n": 21, "count": 64, "first": 89.77156999753788, "wall": 816.2310780026019, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "arm": "ruler", "turn": 1, "n": 21, "count": 64, "first": 87.22590102115646, "wall": 803.2529560150579, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "arm": "wide", "turn": 1, "n": 21, "count": 64, "first": 86.40943397767842, "wall": 800.7139169494621, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "arm": "wide", "turn": 2, "n": 21, "count": 64, "first": 86.49682102259248, "wall": 800.2677739714272, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "arm": "ruler", "turn": 2, "n": 21, "count": 64, "first": 86.26829099375755, "wall": 801.8613519961946, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "arm": "ruler", "turn": 3, "n": 21, "count": 64, "first": 86.27203200012445, "wall": 800.8044630405493, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "arm": "wide", "turn": 3, "n": 21, "count": 64, "first": 86.04006201494485, "wall": 800.5447519826703, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "arm": "wide", "turn": 4, "n": 21, "count": 64, "first": 86.62801998434588, "wall": 802.6727520045824, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "arm": "ruler", "turn": 4, "n": 21, "count": 64, "first": 86.68028900865465, "wall": 802.1696120267734, "counters": [38, 25, 60, 0, 0, 0]}
+{"case": "prose", "stops": 3, "resume": 24}

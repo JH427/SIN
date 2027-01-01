@@ -36,7 +36,7 @@ __global__ void shared_outputs(W w, W up, const float4 *x, float *y) {
     }
   }
 #if defined(SIN_CASCADE) || defined(SIN_SCATTER_WIDE)
-#ifdef SIN_EVOLVE12
+#if defined(SIN_EVOLVE12) || defined(SIN_BREEZE)
   constexpr bool scatter = (R == 4 || R == 2) && N == 8;
 #elif defined(SIN_SCATTER_WIDE)
   constexpr bool scatter = R == 4 && N == 8;

@@ -113,6 +113,7 @@ check-cpu:
 	python3 -B -m experimental.warp.cascade.source_report
 	python3 -B -m experimental.warp.evolve.report
 	python3 -B -m unittest experimental.warp.stack.test_gpu experimental.warp.qualify.test_report experimental.warp.kernel.test_report
+	python3 -B -m unittest experimental.warp.velocity.test_velocity experimental.warp.spec3.test_spec3 experimental.warp.ruler.test_ruler
 	python3 -B -m experimental.warp.kernel.report
 	python3 -B -m experimental.warp.qualify.report
 	python3 -B -m experimental.warp.qualify.surge_report
@@ -492,3 +493,14 @@ warp-report:
 	python3 -B -m experimental.warp.qualify.gate
 warp-gate:
 	python3 -B -m experimental.warp.qualify.gate --require-general
+
+.PHONY: velocity
+VELOCITY_ARMS := octave relay breeze
+VELOCITY_LIBS := $(addprefix build/hybrid/four-v-,$(addsuffix .so,$(VELOCITY_ARMS) $(addsuffix -audit,$(VELOCITY_ARMS))))
+velocity: warp-wide build/hybrid/four-cs-wide-audit.so $(VELOCITY_LIBS)
+VEL_octave = -DSIN_OCTAVE
+VEL_relay = -DSIN_MOE_SCATTER
+VEL_breeze = -DSIN_BREEZE
+$(VELOCITY_LIBS): build/hybrid/four-v-%.so: hybrid/four.hip experimental/warp/cascade/reduce.hpp $(wildcard experimental/warp/velocity/*.hpp hybrid/*.hip hybrid/*.hpp src/*.hpp)
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_ELASTIC -DSIN_LONG -DSIN_QSA -DSIN_SCATTER_WIDE $(VEL_$(subst -audit,,$*)) $(if $(findstring -audit,$*),-DSIN_CENSUS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
