@@ -14,7 +14,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image")
     p.add_argument("prompt")
-    p.add_argument("--arm", choices=(*ARMS, "wide"), default="ignition")
+    p.add_argument("--arm", choices=(*ARMS, "wide", "ruler"), default="ignition")
     p.add_argument("-n", type=int, default=128)
     p.add_argument(
         "--check",
@@ -35,15 +35,21 @@ def main():
             "prompt plus output exceeds context",
         )
         arms = bind(e)
-        if a.arm == "wide":
+        if a.arm in ("wide", "ruler"):
             add_wide(e, arms)
         e.early_text = e.draft_tail = e.draft_recall = True
         e.min_gap = 1
         e.draft_vocab = 8192
         if a.check:
             expected = e.generate(ids, a.n, bpe.end, "serial", tile=128)["ids"]
-        activate(e, arms[a.arm])
-        r = e.generate(ids, a.n, bpe.end, "mtp", width=4, tile=128)
+        if a.arm == "ruler":
+            from .ruler.engine import generate
+
+            activate(e, arms["wide"])
+            r = generate(e, bpe, ids, a.n, bpe.end)
+        else:
+            activate(e, arms[a.arm])
+            r = e.generate(ids, a.n, bpe.end, "mtp", width=4, tile=128)
         if a.check:
             require(r["ids"] == expected, "serial greedy mismatch")
         text = b"".join(bpe.decode(i) for i in r["ids"] if i not in bpe.end).decode(

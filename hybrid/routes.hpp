@@ -102,6 +102,31 @@ __device__ inline void routed(const Job &job, W w, W up, const float4 *x,
         acc[r][b] = mac4(mac4(acc[r][b], v[r].lo, l), v[r].hi, h);
     }
   }
+#ifdef SIN_MOE_SCATTER
+  // Adjacent outputs are gate/up partners. After bit reversal these
+  // occupy lanes 16 apart. Every lane participates, including padding.
+  if constexpr (M * N <= 32) {
+    float flat[M * N];
+#pragma unroll
+    for (int r = 0; r < R; ++r) {
+#pragma unroll
+      for (int b = 0; b < N; ++b) {
+        int j = (r * N + b) * (G ? 2 : 1);
+        flat[j] = acc[r][b];
+        if constexpr (G)
+          flat[j + 1] = acc[r + R][b];
+      }
+    }
+    unsigned k = owner32(lane), out = G ? k / 2 : k;
+    float v = scatter32(flat, lane);
+    if constexpr (G)
+      v = v * sig(v) * __shfl_xor(v, 16, 32);
+    int b = out % N;
+    if (out < R * N && (!G || !(k & 1)) && b < job.n)
+      y[job.slot[b] * w.rows + row + out / N] = v;
+    return;
+  }
+#endif
 #pragma unroll
   for (int r = 0; r < R; r++) {
 #pragma unroll

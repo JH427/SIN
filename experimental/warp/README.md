@@ -5,6 +5,8 @@
 [IGNITION measurements and FRACTAL replay](results/README.md) · [Research transfer notes](LEADS.md) · [Promotion rules](../RESEARCH.md) · [Stable engine](../../README.md)
 
 ## New experiments
+- [RULER](ruler/README.md): `make warp-wide`, `--arm ruler --check`. Verify arithmetic continuations in blocks without trusting the proposal. Synthetic patterns only.
+- [VELOCITY](velocity/README.md): IQ4 lookup, routed reductions and shape-aware Q8 dispatch. [SPEC III](spec3/README.md): why higher acceptance on irregular text did not translate into faster calls.
 - [CASCADE Wide qualification and SURGE](qualify/README.md): `make warp-wide`, opt-in `--arm wide`, 16K rejected-path checks, paired timing evidence and a separate partial-tile screen.
 - [EVOLVE KERNEL](kernel/README.md): a bounded Q8 launch search. [FRACTAL II GPU](stack/README.md): exact recurrent replay costs more time despite lower storage.
 

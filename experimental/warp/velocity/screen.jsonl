@@ -1,0 +1,266 @@
+{"width": 1, "jobs": [320, 0, 0, 0, 0, 0, 0, 0], "grouped": 629669888, "ungrouped": 629669888}
+{"width": 2, "jobs": [480, 80, 0, 0, 0, 0, 0, 0], "grouped": 1102200832, "ungrouped": 1259339776}
+{"width": 3, "jobs": [314, 140, 122, 0, 0, 0, 0, 0], "grouped": 1132486656, "ungrouped": 1889009664}
+{"width": 4, "jobs": [558, 181, 60, 45, 0, 0, 0, 0], "grouped": 1668390912, "ungrouped": 2518679552}
+{"width": 5, "jobs": [538, 203, 89, 51, 37, 0, 0, 0], "grouped": 1805238272, "ungrouped": 3148349440}
+{"width": 6, "jobs": [637, 272, 101, 51, 26, 17, 0, 0], "grouped": 2176565248, "ungrouped": 3778019328}
+{"width": 8, "jobs": [733, 256, 138, 71, 42, 26, 21, 13], "grouped": 2565013504, "ungrouped": 5037359104}
+{"width": 12, "jobs": [827, 413, 208, 99, 53, 41, 24, 61], "grouped": 3414212608, "ungrouped": 7556038656}
+{"width": 15, "jobs": [1043, 417, 243, 138, 85, 56, 31, 83], "grouped": 4144603136, "ungrouped": 9445048320}
+{"width": 16, "jobs": [1094, 518, 256, 121, 95, 55, 35, 86], "grouped": 4468359168, "ungrouped": 10074718208}
+{"width": 19, "jobs": [1070, 491, 306, 167, 105, 76, 43, 145], "grouped": 4751466496, "ungrouped": 11963727872}
+{"width": 24, "jobs": [1094, 550, 314, 220, 146, 108, 74, 221], "grouped": 5395406848, "ungrouped": 15112077312}
+{"width": 31, "jobs": [1053, 560, 329, 244, 178, 142, 102, 416], "grouped": 5981003776, "ungrouped": 19519766528}
+{"width": 32, "jobs": [1044, 652, 380, 260, 176, 138, 108, 406], "grouped": 6255140864, "ungrouped": 20149436416}
+{"width": 40, "jobs": [1088, 655, 381, 274, 223, 157, 110, 667], "grouped": 7024386048, "ungrouped": 25186795520}
+{"width": 47, "jobs": [1121, 859, 428, 340, 216, 203, 133, 791], "grouped": 8088125440, "ungrouped": 29594484736}
+{"width": 64, "jobs": [1052, 622, 454, 333, 246, 248, 212, 1411], "grouped": 9039265792, "ungrouped": 40298872832}
+{"width": 72, "jobs": [999, 538, 425, 441, 286, 228, 192, 1723], "grouped": 9536512000, "ungrouped": 45336231936}
+{"width": 89, "jobs": [1138, 724, 515, 481, 351, 323, 196, 2170], "grouped": 11627380736, "ungrouped": 56040620032}
+{"width": 112, "jobs": [1220, 810, 598, 498, 381, 333, 265, 2932], "grouped": 13900922880, "ungrouped": 70523027456}
+{"width": 127, "jobs": [1097, 710, 584, 568, 382, 357, 329, 3468], "grouped": 14779637760, "ungrouped": 79968075776}
+{"width": 128, "jobs": [1348, 966, 683, 567, 423, 380, 352, 3313], "grouped": 15833612288, "ungrouped": 80597745664}
+{"width": 3, "jobs": [362, 152, 98, 0, 0, 0, 0, 0], "grouped": 1201856512, "ungrouped": 1889009664}
+{"arm": "octave", "mismatches": []}
+{"arm": "relay", "mismatches": []}
+{"arm": "breeze", "mismatches": []}
+{"case": "cache", "arm": "wide", "turn": 0, "n": 24, "count": 24, "first": 103.95603894721717, "wall": 455.1496469648555, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "octave", "turn": 0, "n": 24, "count": 24, "first": 113.46836801385507, "wall": 444.0735930111259, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "breeze", "turn": 0, "n": 24, "count": 24, "first": 101.31604596972466, "wall": 431.64940900169313, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "relay", "turn": 0, "n": 24, "count": 24, "first": 134.9722160375677, "wall": 464.9627890321426, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "wide", "turn": 1, "n": 24, "count": 24, "first": 103.3735959790647, "wall": 430.8333229855634, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "octave", "turn": 1, "n": 24, "count": 24, "first": 101.02969501167536, "wall": 425.0611030147411, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "breeze", "turn": 1, "n": 24, "count": 24, "first": 89.40119703765959, "wall": 414.0537269995548, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "relay", "turn": 1, "n": 24, "count": 24, "first": 121.71732599381357, "wall": 446.6579569852911, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "octave", "turn": 2, "n": 24, "count": 24, "first": 100.63663695473224, "wall": 424.34707400389016, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "relay", "turn": 2, "n": 24, "count": 24, "first": 121.5542700374499, "wall": 446.2761980248615, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "wide", "turn": 2, "n": 24, "count": 24, "first": 101.0566939949058, "wall": 426.30778602324426, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "breeze", "turn": 2, "n": 24, "count": 24, "first": 89.68811901286244, "wall": 414.37431797385216, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "relay", "turn": 3, "n": 24, "count": 24, "first": 121.95710901869461, "wall": 446.44279300700873, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "breeze", "turn": 3, "n": 24, "count": 24, "first": 89.54911300679669, "wall": 413.47008396405727, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "octave", "turn": 3, "n": 24, "count": 24, "first": 100.73809296591207, "wall": 425.18151900731027, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "wide", "turn": 3, "n": 24, "count": 24, "first": 100.65547603880987, "wall": 425.08486204314977, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "breeze", "turn": 4, "n": 24, "count": 24, "first": 89.62550095748156, "wall": 413.8030339963734, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "wide", "turn": 4, "n": 24, "count": 24, "first": 100.91673798160627, "wall": 425.3438439918682, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "relay", "turn": 4, "n": 24, "count": 24, "first": 121.62789795547724, "wall": 445.45315200230107, "counters": [11, 23, 12, 0]}
+{"case": "cache", "arm": "octave", "turn": 4, "n": 24, "count": 24, "first": 100.53988901199773, "wall": 424.480420013424, "counters": [11, 23, 12, 0]}
+{"case": "lease", "arm": "octave", "turn": 0, "n": 31, "count": 24, "first": 122.54111102083698, "wall": 299.87582901958376, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "relay", "turn": 0, "n": 31, "count": 24, "first": 148.11288804048672, "wall": 324.2502610082738, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "wide", "turn": 0, "n": 31, "count": 24, "first": 124.0143469767645, "wall": 299.9269269639626, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "breeze", "turn": 0, "n": 31, "count": 24, "first": 112.35228105215356, "wall": 288.69912802474573, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "octave", "turn": 1, "n": 31, "count": 24, "first": 122.81312298728153, "wall": 298.7524709897116, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "relay", "turn": 1, "n": 31, "count": 24, "first": 147.36596995498985, "wall": 322.9172899737023, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "wide", "turn": 1, "n": 31, "count": 24, "first": 122.83593200845644, "wall": 299.0330629982054, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "breeze", "turn": 1, "n": 31, "count": 24, "first": 112.5263559515588, "wall": 288.530363002792, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "relay", "turn": 2, "n": 31, "count": 24, "first": 147.352600004524, "wall": 323.2062510214746, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "breeze", "turn": 2, "n": 31, "count": 24, "first": 112.39788995590061, "wall": 288.5258629685268, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "octave", "turn": 2, "n": 31, "count": 24, "first": 123.11453395523131, "wall": 298.6728939577006, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "wide", "turn": 2, "n": 31, "count": 24, "first": 123.29510902054608, "wall": 299.53183903126046, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "breeze", "turn": 3, "n": 31, "count": 24, "first": 112.60032397694886, "wall": 288.3370980271138, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "wide", "turn": 3, "n": 31, "count": 24, "first": 123.11186402803287, "wall": 299.23759802477434, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "relay", "turn": 3, "n": 31, "count": 24, "first": 147.1552470466122, "wall": 323.2299010269344, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "octave", "turn": 3, "n": 31, "count": 24, "first": 122.88526102202013, "wall": 299.4010529946536, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "wide", "turn": 4, "n": 31, "count": 24, "first": 123.70238697621971, "wall": 301.39535397756845, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "octave", "turn": 4, "n": 31, "count": 24, "first": 123.5341010033153, "wall": 299.7843510238454, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "breeze", "turn": 4, "n": 31, "count": 24, "first": 112.66791197704151, "wall": 289.092285966035, "counters": [18, 19, 5, 1]}
+{"case": "lease", "arm": "relay", "turn": 4, "n": 31, "count": 24, "first": 147.7658489602618, "wall": 323.7661149469204, "counters": [18, 19, 5, 1]}
+{"case": "batch", "arm": "relay", "turn": 0, "n": 128, "count": 12, "first": 389.7700210218318, "wall": 539.9727070471272, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "breeze", "turn": 0, "n": 128, "count": 12, "first": 326.0991059942171, "wall": 468.18516100756824, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "octave", "turn": 0, "n": 128, "count": 12, "first": 323.0828739469871, "wall": 464.2562069930136, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "wide", "turn": 0, "n": 128, "count": 12, "first": 321.61000795895234, "wall": 462.70974195795134, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "relay", "turn": 1, "n": 128, "count": 12, "first": 381.6611689981073, "wall": 521.3836639886722, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "breeze", "turn": 1, "n": 128, "count": 12, "first": 320.05558302626014, "wall": 460.5764350271784, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "octave", "turn": 1, "n": 128, "count": 12, "first": 318.06234299438074, "wall": 458.262583008036, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "wide", "turn": 1, "n": 128, "count": 12, "first": 320.36953401984647, "wall": 460.8803460141644, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "breeze", "turn": 2, "n": 128, "count": 12, "first": 318.7751509831287, "wall": 459.854855958838, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "wide", "turn": 2, "n": 128, "count": 12, "first": 319.3791740341112, "wall": 460.4006900335662, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "relay", "turn": 2, "n": 128, "count": 12, "first": 381.72654702793807, "wall": 522.6039880071767, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "octave", "turn": 2, "n": 128, "count": 12, "first": 318.293594988063, "wall": 459.4653170206584, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "wide", "turn": 3, "n": 128, "count": 12, "first": 321.19882002007216, "wall": 461.6584830218926, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "octave", "turn": 3, "n": 128, "count": 12, "first": 318.3966020005755, "wall": 495.5134949996136, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "breeze", "turn": 3, "n": 128, "count": 12, "first": 325.01719699939713, "wall": 467.90705900639296, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "relay", "turn": 3, "n": 128, "count": 12, "first": 387.4269590014592, "wall": 528.5587320104241, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "octave", "turn": 4, "n": 128, "count": 12, "first": 321.9987259944901, "wall": 463.2868850021623, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "relay", "turn": 4, "n": 128, "count": 12, "first": 383.4854950546287, "wall": 523.8237810553983, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "wide", "turn": 4, "n": 128, "count": 12, "first": 319.7519219829701, "wall": 460.23921394953504, "counters": [6, 9, 5, 0]}
+{"case": "batch", "arm": "breeze", "turn": 4, "n": 128, "count": 12, "first": 319.76352201309055, "wall": 460.362381010782, "counters": [6, 9, 5, 0]}
+{"case": "index", "arm": "breeze", "turn": 0, "n": 256, "count": 12, "first": 626.7079009558074, "wall": 826.6302130068652, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "wide", "turn": 0, "n": 256, "count": 12, "first": 627.5865950156003, "wall": 827.0488099660724, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "relay", "turn": 0, "n": 256, "count": 12, "first": 754.3841800070368, "wall": 954.4217679649591, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "octave", "turn": 0, "n": 256, "count": 12, "first": 629.3440929730423, "wall": 829.2224460165016, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "breeze", "turn": 1, "n": 256, "count": 12, "first": 628.6696119932458, "wall": 828.583664027974, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "wide", "turn": 1, "n": 256, "count": 12, "first": 628.9637230220251, "wall": 829.1858760057949, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "relay", "turn": 1, "n": 256, "count": 12, "first": 757.0797009975649, "wall": 957.1209480054677, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "octave", "turn": 1, "n": 256, "count": 12, "first": 630.5412369547412, "wall": 830.2318049827591, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "wide", "turn": 2, "n": 256, "count": 12, "first": 628.8580070249736, "wall": 828.4255579928868, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "octave", "turn": 2, "n": 256, "count": 12, "first": 627.9694830300286, "wall": 827.5445440085605, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "breeze", "turn": 2, "n": 256, "count": 12, "first": 629.4345789938234, "wall": 829.5511350152083, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "relay", "turn": 2, "n": 256, "count": 12, "first": 753.792725969106, "wall": 953.8465229561552, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "octave", "turn": 3, "n": 256, "count": 12, "first": 628.5224360181019, "wall": 827.8005059692077, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "relay", "turn": 3, "n": 256, "count": 12, "first": 755.1791750011034, "wall": 954.8754129791632, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "wide", "turn": 3, "n": 256, "count": 12, "first": 632.2398770134896, "wall": 831.9011449930258, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "breeze", "turn": 3, "n": 256, "count": 12, "first": 628.5089760203846, "wall": 828.9664309704676, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "relay", "turn": 4, "n": 256, "count": 12, "first": 754.4080470106564, "wall": 954.613110050559, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "breeze", "turn": 4, "n": 256, "count": 12, "first": 630.4130389471538, "wall": 830.6624609977007, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "octave", "turn": 4, "n": 256, "count": 12, "first": 626.3689589686692, "wall": 825.6251889979467, "counters": [4, 14, 7, 0]}
+{"case": "index", "arm": "wide", "turn": 4, "n": 256, "count": 12, "first": 626.5790520119481, "wall": 826.4473539893515, "counters": [4, 14, 7, 0]}
+{"case": "python", "arm": "wide", "turn": 0, "n": 29, "count": 24, "first": 121.8252619728446, "wall": 549.9715890036896, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "octave", "turn": 0, "n": 29, "count": 24, "first": 121.8000819790177, "wall": 517.4627069500275, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "breeze", "turn": 0, "n": 29, "count": 24, "first": 106.26910004066303, "wall": 499.4679469964467, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "relay", "turn": 0, "n": 29, "count": 24, "first": 139.93516698246822, "wall": 529.0774240274914, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "wide", "turn": 1, "n": 29, "count": 24, "first": 116.26190500101075, "wall": 505.94130501849577, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "octave", "turn": 1, "n": 29, "count": 24, "first": 116.19075696216896, "wall": 504.71320195356384, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "breeze", "turn": 1, "n": 29, "count": 24, "first": 103.96709700580686, "wall": 493.172260990832, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "relay", "turn": 1, "n": 29, "count": 24, "first": 139.2133990302682, "wall": 527.8901580022648, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "octave", "turn": 2, "n": 29, "count": 24, "first": 115.9406149527058, "wall": 504.90980595350266, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "relay", "turn": 2, "n": 29, "count": 24, "first": 139.4677910138853, "wall": 532.4164850171655, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "wide", "turn": 2, "n": 29, "count": 24, "first": 116.97956395801157, "wall": 507.30677496176213, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "breeze", "turn": 2, "n": 29, "count": 24, "first": 104.33132702019066, "wall": 495.0591259985231, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "relay", "turn": 3, "n": 29, "count": 24, "first": 139.26011801231652, "wall": 528.4830909804441, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "breeze", "turn": 3, "n": 29, "count": 24, "first": 103.97592699155211, "wall": 493.2750479783863, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "octave", "turn": 3, "n": 29, "count": 24, "first": 115.86958600673825, "wall": 504.70092199975625, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "wide", "turn": 3, "n": 29, "count": 24, "first": 116.80944904219359, "wall": 507.40835204487666, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "breeze", "turn": 4, "n": 29, "count": 24, "first": 104.30448700208217, "wall": 494.2957769962959, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "wide", "turn": 4, "n": 29, "count": 24, "first": 116.78735999157652, "wall": 507.4151320150122, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "relay", "turn": 4, "n": 29, "count": 24, "first": 139.98458604328334, "wall": 529.2963460087776, "counters": [9, 29, 14, 0]}
+{"case": "python", "arm": "octave", "turn": 4, "n": 29, "count": 24, "first": 116.1453389795497, "wall": 505.01676194835454, "counters": [9, 29, 14, 0]}
+{"case": "javascript", "arm": "octave", "turn": 0, "n": 48, "count": 24, "first": 146.89414197346196, "wall": 355.7860779692419, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "relay", "turn": 0, "n": 48, "count": 24, "first": 180.3791860002093, "wall": 381.78682199213654, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "wide", "turn": 0, "n": 48, "count": 24, "first": 145.22181102074683, "wall": 345.5007110023871, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "breeze", "turn": 0, "n": 48, "count": 24, "first": 142.6193980150856, "wall": 341.24223701655865, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "octave", "turn": 1, "n": 48, "count": 24, "first": 140.7737029949203, "wall": 340.2856749598868, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "relay", "turn": 1, "n": 48, "count": 24, "first": 174.3937119608745, "wall": 372.4571769707836, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "wide", "turn": 1, "n": 48, "count": 24, "first": 142.74959499016404, "wall": 341.8790680007078, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "breeze", "turn": 1, "n": 48, "count": 24, "first": 142.92038994608447, "wall": 341.9916149578057, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "relay", "turn": 2, "n": 48, "count": 24, "first": 176.24431801959872, "wall": 375.0242509995587, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "breeze", "turn": 2, "n": 48, "count": 24, "first": 141.3948240224272, "wall": 339.6672530216165, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "octave", "turn": 2, "n": 48, "count": 24, "first": 142.5812189700082, "wall": 341.5615569683723, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "wide", "turn": 2, "n": 48, "count": 24, "first": 141.40102500095963, "wall": 339.8777170223184, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "breeze", "turn": 3, "n": 48, "count": 24, "first": 141.12837199354544, "wall": 339.2479150206782, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "wide", "turn": 3, "n": 48, "count": 24, "first": 142.61864899890497, "wall": 341.8634289992042, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "relay", "turn": 3, "n": 48, "count": 24, "first": 176.29647598369047, "wall": 376.16399698890746, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "octave", "turn": 3, "n": 48, "count": 24, "first": 141.1779210320674, "wall": 339.2335459939204, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "wide", "turn": 4, "n": 48, "count": 24, "first": 141.48019102867693, "wall": 339.59687501192093, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "octave", "turn": 4, "n": 48, "count": 24, "first": 140.49503102432936, "wall": 338.31762202316895, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "breeze", "turn": 4, "n": 48, "count": 24, "first": 140.728133963421, "wall": 339.01609195163473, "counters": [17, 20, 6, 0]}
+{"case": "javascript", "arm": "relay", "turn": 4, "n": 48, "count": 24, "first": 173.76887996215373, "wall": 371.78687599953264, "counters": [17, 20, 6, 0]}
+{"case": "rust", "arm": "relay", "turn": 0, "n": 96, "count": 12, "first": 298.7559179891832, "wall": 482.3763879830949, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "breeze", "turn": 0, "n": 96, "count": 12, "first": 251.0826219804585, "wall": 425.8419229881838, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "octave", "turn": 0, "n": 96, "count": 12, "first": 249.55251795472577, "wall": 423.7381359562278, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "wide", "turn": 0, "n": 96, "count": 12, "first": 249.2478159838356, "wall": 423.0752650182694, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "relay", "turn": 1, "n": 96, "count": 12, "first": 300.15384597936645, "wall": 472.4915989791043, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "breeze", "turn": 1, "n": 96, "count": 12, "first": 246.30229402100667, "wall": 419.18960999464616, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "octave", "turn": 1, "n": 96, "count": 12, "first": 244.9742520111613, "wall": 417.6393249654211, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "wide", "turn": 1, "n": 96, "count": 12, "first": 246.7406009673141, "wall": 419.7988919913769, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "breeze", "turn": 2, "n": 96, "count": 12, "first": 246.7301199794747, "wall": 419.8302599834278, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "wide", "turn": 2, "n": 96, "count": 12, "first": 247.0632399781607, "wall": 420.2640170115046, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "relay", "turn": 2, "n": 96, "count": 12, "first": 297.4619459710084, "wall": 469.89758498966694, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "octave", "turn": 2, "n": 96, "count": 12, "first": 244.9601330445148, "wall": 417.1609890181571, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "wide", "turn": 3, "n": 96, "count": 12, "first": 246.79732898948714, "wall": 419.58195803454146, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "octave", "turn": 3, "n": 96, "count": 12, "first": 242.4655260401778, "wall": 414.4049400347285, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "breeze", "turn": 3, "n": 96, "count": 12, "first": 246.96549295913428, "wall": 419.9462769902311, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "relay", "turn": 3, "n": 96, "count": 12, "first": 300.3577599884011, "wall": 472.7800599648617, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "octave", "turn": 4, "n": 96, "count": 12, "first": 247.81818804331124, "wall": 421.5337590430863, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "relay", "turn": 4, "n": 96, "count": 12, "first": 301.10772798070684, "wall": 473.31610397668555, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "wide", "turn": 4, "n": 96, "count": 12, "first": 246.78467796184123, "wall": 419.4680599612184, "counters": [5, 14, 6, 0]}
+{"case": "rust", "arm": "breeze", "turn": 4, "n": 96, "count": 12, "first": 246.44299899227917, "wall": 419.12677098298445, "counters": [5, 14, 6, 0]}
+{"case": "go", "arm": "breeze", "turn": 0, "n": 192, "count": 12, "first": 503.451026044786, "wall": 678.2939539989457, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "wide", "turn": 0, "n": 192, "count": 12, "first": 505.8670850121416, "wall": 671.2567309732549, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "relay", "turn": 0, "n": 192, "count": 12, "first": 602.0090320380405, "wall": 765.8144049928524, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "octave", "turn": 0, "n": 192, "count": 12, "first": 496.2561479769647, "wall": 659.7157709766179, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "breeze", "turn": 1, "n": 192, "count": 12, "first": 493.83668799418956, "wall": 657.6197530375794, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "wide", "turn": 1, "n": 192, "count": 12, "first": 495.77956198481843, "wall": 659.586074994877, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "relay", "turn": 1, "n": 192, "count": 12, "first": 600.0053299940191, "wall": 763.974309025798, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "octave", "turn": 1, "n": 192, "count": 12, "first": 496.02879397571087, "wall": 659.5790549763478, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "wide", "turn": 2, "n": 192, "count": 12, "first": 495.600726979319, "wall": 659.3239129870199, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "octave", "turn": 2, "n": 192, "count": 12, "first": 494.8328789905645, "wall": 658.7300199898891, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "breeze", "turn": 2, "n": 192, "count": 12, "first": 494.5615680189803, "wall": 658.2223150180653, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "relay", "turn": 2, "n": 192, "count": 12, "first": 599.4384969817474, "wall": 766.9471109984443, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "octave", "turn": 3, "n": 192, "count": 12, "first": 555.8031320106238, "wall": 720.2951550134458, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "relay", "turn": 3, "n": 192, "count": 12, "first": 601.0140790021978, "wall": 766.3571570301428, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "wide", "turn": 3, "n": 192, "count": 12, "first": 502.24868999794126, "wall": 666.7501230258495, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "breeze", "turn": 3, "n": 192, "count": 12, "first": 493.60806500772014, "wall": 658.1235870253295, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "relay", "turn": 4, "n": 192, "count": 12, "first": 601.552754000295, "wall": 766.0393670084886, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "breeze", "turn": 4, "n": 192, "count": 12, "first": 499.74010401638225, "wall": 665.2138869976625, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "octave", "turn": 4, "n": 192, "count": 12, "first": 493.3715420193039, "wall": 657.3682590387762, "counters": [5, 11, 6, 0]}
+{"case": "go", "arm": "wide", "turn": 4, "n": 192, "count": 12, "first": 495.08519103983417, "wall": 659.4011190463789, "counters": [5, 11, 6, 0]}
+{"case": "es", "arm": "wide", "turn": 0, "n": 27, "count": 24, "first": 104.96152698760852, "wall": 357.9020429751836, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "octave", "turn": 0, "n": 27, "count": 24, "first": 109.47865399066359, "wall": 350.01882596407086, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "breeze", "turn": 0, "n": 27, "count": 24, "first": 97.00305201113224, "wall": 333.879521000199, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "relay", "turn": 0, "n": 27, "count": 24, "first": 127.05882597947493, "wall": 363.29310497967526, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "wide", "turn": 1, "n": 27, "count": 24, "first": 107.03510598978028, "wall": 343.31329294946045, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "octave", "turn": 1, "n": 27, "count": 24, "first": 106.71179497148842, "wall": 343.1418979889713, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "breeze", "turn": 1, "n": 27, "count": 24, "first": 95.99664103006944, "wall": 332.3967850301415, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "relay", "turn": 1, "n": 27, "count": 24, "first": 126.71258597401902, "wall": 362.9326350055635, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "octave", "turn": 2, "n": 27, "count": 24, "first": 106.51273099938408, "wall": 342.329021950718, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "relay", "turn": 2, "n": 27, "count": 24, "first": 127.18664202839136, "wall": 363.20935701951385, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "wide", "turn": 2, "n": 27, "count": 24, "first": 107.61617898242548, "wall": 344.0797499497421, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "breeze", "turn": 2, "n": 27, "count": 24, "first": 95.64769198186696, "wall": 331.657386966981, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "relay", "turn": 3, "n": 27, "count": 24, "first": 126.96374900406227, "wall": 362.8133889869787, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "breeze", "turn": 3, "n": 27, "count": 24, "first": 95.55380401434377, "wall": 331.9974560290575, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "octave", "turn": 3, "n": 27, "count": 24, "first": 106.72603501006961, "wall": 342.9766920162365, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "wide", "turn": 3, "n": 27, "count": 24, "first": 106.76279402105138, "wall": 343.34327204851434, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "breeze", "turn": 4, "n": 27, "count": 24, "first": 95.85616498952731, "wall": 332.19198998995125, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "wide", "turn": 4, "n": 27, "count": 24, "first": 107.20284096896648, "wall": 343.4364389977418, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "relay", "turn": 4, "n": 27, "count": 24, "first": 126.80376402568072, "wall": 362.95849399175495, "counters": [15, 22, 8, 0]}
+{"case": "es", "arm": "octave", "turn": 4, "n": 27, "count": 24, "first": 106.56638001091778, "wall": 342.07171999150887, "counters": [15, 22, 8, 0]}
+{"case": "fr", "arm": "octave", "turn": 0, "n": 40, "count": 24, "first": 127.47048400342464, "wall": 344.83460802584887, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "relay", "turn": 0, "n": 40, "count": 24, "first": 158.78885996062309, "wall": 366.7816909728572, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "wide", "turn": 0, "n": 40, "count": 24, "first": 128.70767700951546, "wall": 336.6570079815574, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "breeze", "turn": 0, "n": 40, "count": 24, "first": 120.73776195757091, "wall": 328.80689000012353, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "octave", "turn": 1, "n": 40, "count": 24, "first": 128.78897396149114, "wall": 336.9204609771259, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "relay", "turn": 1, "n": 40, "count": 24, "first": 155.9173550340347, "wall": 363.25541499536484, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "wide", "turn": 1, "n": 40, "count": 24, "first": 128.60243004979566, "wall": 336.5405920194462, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "breeze", "turn": 1, "n": 40, "count": 24, "first": 120.87583797983825, "wall": 329.0157839655876, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "relay", "turn": 2, "n": 40, "count": 24, "first": 155.98902298370376, "wall": 363.2420449866913, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "breeze", "turn": 2, "n": 40, "count": 24, "first": 120.50242902478203, "wall": 328.9850250002928, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "octave", "turn": 2, "n": 40, "count": 24, "first": 128.41909599956125, "wall": 336.4679139922373, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "wide", "turn": 2, "n": 40, "count": 24, "first": 128.52102296892554, "wall": 336.6339289932512, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "breeze", "turn": 3, "n": 40, "count": 24, "first": 120.96437497530133, "wall": 328.8361189770512, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "wide", "turn": 3, "n": 40, "count": 24, "first": 128.57564102159813, "wall": 336.7875450057909, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "relay", "turn": 3, "n": 40, "count": 24, "first": 155.690792016685, "wall": 363.2792040007189, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "octave", "turn": 3, "n": 40, "count": 24, "first": 128.17417201586068, "wall": 335.70787601638585, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "wide", "turn": 4, "n": 40, "count": 24, "first": 128.76580498414114, "wall": 336.6978769772686, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "octave", "turn": 4, "n": 40, "count": 24, "first": 128.23125097202137, "wall": 336.88448200700805, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "breeze", "turn": 4, "n": 40, "count": 24, "first": 120.90354698011652, "wall": 329.09841096261516, "counters": [16, 18, 7, 0]}
+{"case": "fr", "arm": "relay", "turn": 4, "n": 40, "count": 24, "first": 155.86928598349914, "wall": 363.201956031844, "counters": [16, 18, 7, 0]}
+{"case": "de", "arm": "relay", "turn": 0, "n": 128, "count": 12, "first": 370.98834599601105, "wall": 477.8836059849709, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "breeze", "turn": 0, "n": 128, "count": 12, "first": 315.71247504325584, "wall": 419.3664100021124, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "octave", "turn": 0, "n": 128, "count": 12, "first": 315.54231100017205, "wall": 419.3401919910684, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "wide", "turn": 0, "n": 128, "count": 12, "first": 314.89876902196556, "wall": 418.74490899499506, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "relay", "turn": 1, "n": 128, "count": 12, "first": 371.99495697859675, "wall": 475.2542030182667, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "breeze", "turn": 1, "n": 128, "count": 12, "first": 312.54238897236064, "wall": 416.0124490153976, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "octave", "turn": 1, "n": 128, "count": 12, "first": 310.1296400418505, "wall": 413.36392698576674, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "wide", "turn": 1, "n": 128, "count": 12, "first": 312.82657000701874, "wall": 416.3333090255037, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "breeze", "turn": 2, "n": 128, "count": 12, "first": 311.54723797226325, "wall": 414.9413599516265, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "wide", "turn": 2, "n": 128, "count": 12, "first": 311.1616789828986, "wall": 414.6150600281544, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "relay", "turn": 2, "n": 128, "count": 12, "first": 371.8826799886301, "wall": 474.8183959745802, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "octave", "turn": 2, "n": 128, "count": 12, "first": 312.31073499657214, "wall": 415.4368959716521, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "wide", "turn": 3, "n": 128, "count": 12, "first": 313.3984630112536, "wall": 416.7148590204306, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "octave", "turn": 3, "n": 128, "count": 12, "first": 311.845458985772, "wall": 415.2676209923811, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "breeze", "turn": 3, "n": 128, "count": 12, "first": 313.2515180041082, "wall": 416.9246419914998, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "relay", "turn": 3, "n": 128, "count": 12, "first": 372.55517998710275, "wall": 475.531445001252, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "octave", "turn": 4, "n": 128, "count": 12, "first": 312.65656504547223, "wall": 415.9589210175909, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "relay", "turn": 4, "n": 128, "count": 12, "first": 373.299547994975, "wall": 476.29251197213307, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "wide", "turn": 4, "n": 128, "count": 12, "first": 313.0596129922196, "wall": 416.4932150160894, "counters": [8, 10, 3, 0]}
+{"case": "de", "arm": "breeze", "turn": 4, "n": 128, "count": 12, "first": 313.2950559956953, "wall": 417.1679540304467, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "breeze", "turn": 0, "n": 256, "count": 12, "first": 616.8228500173427, "wall": 720.329308998771, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "wide", "turn": 0, "n": 256, "count": 12, "first": 621.8776010209695, "wall": 725.4315390018746, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "relay", "turn": 0, "n": 256, "count": 12, "first": 741.3804990355857, "wall": 844.6274260058999, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "octave", "turn": 0, "n": 256, "count": 12, "first": 620.568409038242, "wall": 723.4897360322066, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "breeze", "turn": 1, "n": 256, "count": 12, "first": 620.6238879822195, "wall": 723.9934309618548, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "wide", "turn": 1, "n": 256, "count": 12, "first": 622.3950849962421, "wall": 726.0752489673905, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "relay", "turn": 1, "n": 256, "count": 12, "first": 742.1379360021092, "wall": 845.8721579518169, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "octave", "turn": 1, "n": 256, "count": 12, "first": 618.4867609990761, "wall": 721.6470699640922, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "wide", "turn": 2, "n": 256, "count": 12, "first": 621.0411150241271, "wall": 724.2907810141332, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "octave", "turn": 2, "n": 256, "count": 12, "first": 619.283796986565, "wall": 722.449436027091, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "breeze", "turn": 2, "n": 256, "count": 12, "first": 621.3082169997506, "wall": 724.5622830232605, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "relay", "turn": 2, "n": 256, "count": 12, "first": 740.4809349682182, "wall": 843.3343829819933, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "octave", "turn": 3, "n": 256, "count": 12, "first": 620.1000119908713, "wall": 723.0528880027123, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "relay", "turn": 3, "n": 256, "count": 12, "first": 740.4331159777939, "wall": 843.7184810172766, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "wide", "turn": 3, "n": 256, "count": 12, "first": 621.4202029514126, "wall": 724.7488779830746, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "breeze", "turn": 3, "n": 256, "count": 12, "first": 620.9943459834903, "wall": 724.1413549636491, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "relay", "turn": 4, "n": 256, "count": 12, "first": 740.2386400499381, "wall": 843.5759640415199, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "breeze", "turn": 4, "n": 256, "count": 12, "first": 622.049783996772, "wall": 725.4002779955044, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "octave", "turn": 4, "n": 256, "count": 12, "first": 618.3954320149496, "wall": 721.76099504577, "counters": [8, 10, 3, 0]}
+{"case": "ja", "arm": "wide", "turn": 4, "n": 256, "count": 12, "first": 620.1014419784769, "wall": 723.5749319661409, "counters": [8, 10, 3, 0]}

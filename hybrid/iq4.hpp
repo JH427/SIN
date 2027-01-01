@@ -5,6 +5,9 @@ __device__ __constant__ signed char codes[16] = {
 __device__ inline float iq(const u8 *q, int j, float d) {
   return d * codes[(q[j & 15] >> (j >= 16 ? 4 : 0)) & 15];
 }
+#ifdef SIN_OCTAVE
+#include "../experimental/warp/velocity/octave.hpp"
+#endif
 __device__ inline Eight iqstrip(const u8 *row, int i) {
   auto p = row + (i / 32) * 136;
   int g = (i / 4) % 8;
@@ -13,8 +16,12 @@ __device__ inline Eight iqstrip(const u8 *row, int i) {
   float d = h(p) * (lo + 16 * hi - 32);
   unsigned q = load32(p + 8 + (i % 32) * 4);
   auto decode = [=](unsigned a) {
+#ifdef SIN_OCTAVE
+    return signed4(octave(a), d);
+#else
     return make_float4(d * codes[a & 15], d * codes[(a >> 8) & 15],
                        d * codes[(a >> 16) & 15], d * codes[(a >> 24) & 15]);
+#endif
   };
   int j = (i / 4) * 8 + i % 4;
   return {decode(q), decode(q >> 4), j, j + 4};

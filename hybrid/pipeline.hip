@@ -369,16 +369,24 @@ static void dense(W w, const float *x, float *y, int n, W up = {}) {
   }
 #endif
 #ifdef SIN_QUAD
-#ifdef SIN_SURGE
+#if defined(SIN_SURGE) || defined(SIN_BREEZE)
   // Use complete eight-position groups, including the final partial tile.
   // Keep the short verification dispatch for any remainder. At most seven
   // rows remain, and no padding can change routing or recurrent state.
   if constexpr (T == 8 && !Glu) {
     if (n >= 16 && w.rows % 4 == 0) {
       int groups = n / 8;
-      shared_outputs<8, 8, false, 4>
-          <<<dim3((w.rows + 15) / 16, groups), 128>>>(
-              w, up, (const float4 *)x, y);
+#ifdef SIN_BREEZE
+      // Only change wave geometry for the 4096 -> 2048 projection on
+      // substantial tiles. Eight waves x two rows still covers 16 rows.
+      if (w.rows == 2048 && w.cols == 4096 && n >= 64)
+        shared_outputs<8, 8, false, 2><<<dim3(128, groups), 256>>>(
+            w, up, (const float4 *)x, y);
+      else
+#endif
+        shared_outputs<8, 8, false, 4>
+            <<<dim3((w.rows + 15) / 16, groups), 128>>>(
+                w, up, (const float4 *)x, y);
       x += groups * 8 * w.cols;
       y += groups * 8 * w.rows;
       n -= groups * 8;
