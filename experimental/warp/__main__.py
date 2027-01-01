@@ -7,14 +7,14 @@ from forge.chat import chat_engine
 from forge.format import inspect
 from hybrid.pipeline import require
 
-from .ignition import ARMS, activate, bind
+from .ignition import ARMS, activate, add_wide, bind
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image")
     p.add_argument("prompt")
-    p.add_argument("--arm", choices=ARMS, default="ignition")
+    p.add_argument("--arm", choices=(*ARMS, "wide"), default="ignition")
     p.add_argument("-n", type=int, default=128)
     p.add_argument(
         "--check",
@@ -35,6 +35,8 @@ def main():
             "prompt plus output exceeds context",
         )
         arms = bind(e)
+        if a.arm == "wide":
+            add_wide(e, arms)
         e.early_text = e.draft_tail = e.draft_recall = True
         e.min_gap = 1
         e.draft_vocab = 8192

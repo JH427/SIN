@@ -369,6 +369,24 @@ static void dense(W w, const float *x, float *y, int n, W up = {}) {
   }
 #endif
 #ifdef SIN_QUAD
+#ifdef SIN_SURGE
+  // Use complete eight-position groups, including the final partial tile.
+  // Keep the short verification dispatch for any remainder. At most seven
+  // rows remain, and no padding can change routing or recurrent state.
+  if constexpr (T == 8 && !Glu) {
+    if (n >= 16 && w.rows % 4 == 0) {
+      int groups = n / 8;
+      shared_outputs<8, 8, false, 4>
+          <<<dim3((w.rows + 15) / 16, groups), 128>>>(
+              w, up, (const float4 *)x, y);
+      x += groups * 8 * w.cols;
+      y += groups * 8 * w.rows;
+      n -= groups * 8;
+      if (!n)
+        return;
+    }
+  }
+#endif
   if (n >= 32) {
     const int groups = n / 16;
     bool shared = false;
@@ -395,8 +413,17 @@ static void dense(W w, const float *x, float *y, int n, W up = {}) {
         if constexpr (T == 8)
           grid = dim3(groups * 2, (w.rows + 15) / 16);
 #endif
-        shared_outputs<T, 8, false, 4><<<grid, 128>>>(
-                w, up, (const float4 *)x, y);
+#ifdef SIN_EVOLVE12
+        // Follow-up to the isolated grid. Both geometries cover 16 output
+        // rows per block. Limit the new one to large Q8 projections.
+        if (T == 8 && w.rows >= 2048 && w.rows <= 8192 &&
+            w.cols >= 2048 && w.cols <= 4096) {
+          shared_outputs<T, 8, false, 2><<<grid, 256>>>(
+              w, up, (const float4 *)x, y);
+        } else
+#endif
+          shared_outputs<T, 8, false, 4><<<grid, 128>>>(
+              w, up, (const float4 *)x, y);
 #endif
         shared = true;
       }

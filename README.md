@@ -88,10 +88,11 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
-[CASCADE Wide](experimental/warp/cascade/README.md) reduced full time by 5.57% and 5.34% in a two-prompt Qwen4 1,024+32 screen against IGNITION. Eight measured pairs, no prefix reuse. Narrow verification was mixed; [EVOLVE 0](experimental/warp/evolve/README.md) rejected a speculative policy that lost on separate evaluation prompts. Lab results, not new defaults.
-On 30 Python files from one SIN revision, Wide saved **5.30%** median full time vs IGNITION at 256 fresh IDs + 8 outputs (five measured pairs per file). This measures short continuations, not coding success.
+[CASCADE Wide qualification](experimental/warp/qualify/README.md) · Qwen4 35B, fresh inputs, no prefix reuse. Against IGNITION, median full time fell **5.22%** on synthetic records, **5.03%** on short library continuations, **1.80%** on coding prompts and **0.07%** on multilingual prose. All 34,080 output IDs across these four cohorts matched serial Quad. Wide helps most when the prompt dominates. **Not a general decode win.** Try the lab build with `make warp-wide` and `--arm wide --check` in the [WARP runner](experimental/warp/README.md); no change to serving defaults.
 
-![CASCADE Wide paired file results](assets/cascade.svg)
+![Paired first-ID and full-call savings with request-resampled intervals](assets/warp-qualification.svg)
+
+Earlier [30-file source screen](experimental/warp/cascade/README.md) · [per-file chart](assets/cascade.svg) · [EVOLVE KERNEL projection search](experimental/warp/kernel/README.md) · [FRACTAL II GPU storage and replay](experimental/warp/stack/README.md). The memory-saving recurrence was slower. See [PROVING GROUND II](https://github.com/JH427/horizon-code/blob/5bd0e09c13a35b3122799cd695bf9ef87e65f6e5/docs/proving.md) for multi-file agent outcomes, including failures.
 
 [FORGELINK III](docs/forgelink.md) adds explicit user-level project snapshots and `make quad-long` for 16K hybrid sessions. The [chat API](docs/forgelink.md) supports opt-in two-level reuse for hybrid tool loops: keep stable instructions and tool definitions as a fallback while retaining the latest matching task checkpoint. In a small [Horizon Code edit-and-test pilot](docs/forgelink.md), median time for three verified edits was 15.342 s with tile 16, 9.927 s with Quad and 8.509 s with layered Quad. No default or release change.
 

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" role="img" aria-labelledby="heading explainer">
+<title id="heading">CASCADE Wide vs IGNITION: paired latency reduction</title>
+<desc id="explainer">Each point is the median across prompt medians. Lines span the prompt-resampled 95% interval. Positive means faster. Only the library module cohort has 200 inputs.</desc>
+<rect width="960" height="470" rx="14" fill="#101925"/>
+<g font-family="system-ui,sans-serif" fill="#ebf5ff">
+<text x="28" y="42" font-size="24" fill="#ffffff" text-anchor="start">CASCADE Wide   /   Qwen4 · time saved vs IGNITION</text>
+<text x="28" y="74" font-size="15" fill="#b3c5d8" text-anchor="start">Radeon 8060S     •     no prefix reuse     •     5 timed pairs per prompt</text>
+<text x="680" y="74" font-size="16" fill="#6fbbff" text-anchor="start">● First ID</text>
+<text x="805" y="74" font-size="16" fill="#68e1b2" text-anchor="start">● Full call</text>
+<text x="220" y="111" font-size="13" fill="#a8bdd2" text-anchor="middle">-1%</text>
+<path d="M220 120 V388" stroke="#2a3d50" stroke-dasharray="0"/>
+<text x="286" y="111" font-size="13" fill="#a8bdd2" text-anchor="middle">0%</text>
+<path d="M286 120 V388" stroke="#adc0cc" stroke-dasharray="0"/>
+<text x="352" y="111" font-size="13" fill="#a8bdd2" text-anchor="middle">1%</text>
+<path d="M352 120 V388" stroke="#2a3d50" stroke-dasharray="0"/>
+<text x="418" y="111" font-size="13" fill="#a8bdd2" text-anchor="middle">2%</text>
+<path d="M418 120 V388" stroke="#2a3d50" stroke-dasharray="0"/>
+<text x="484" y="111" font-size="13" fill="#a8bdd2" text-anchor="middle">3%</text>
+<path d="M484 120 V388" stroke="#2a3d50" stroke-dasharray="0"/>
+<text x="550" y="111" font-size="13" fill="#a8bdd2" text-anchor="middle">4%</text>
+<path d="M550 120 V388" stroke="#2a3d50" stroke-dasharray="0"/>
+<text x="616" y="111" font-size="13" fill="#ffba55" text-anchor="middle">5%</text>
+<path d="M616 120 V388" stroke="#ffba55" stroke-dasharray="4"/>
+<text x="682" y="111" font-size="13" fill="#a8bdd2" text-anchor="middle">6%</text>
+<path d="M682 120 V388" stroke="#2a3d50" stroke-dasharray="0"/>
+<text x="748" y="111" font-size="13" fill="#a8bdd2" text-anchor="middle">7%</text>
+<path d="M748 120 V388" stroke="#2a3d50" stroke-dasharray="0"/>
+<text x="814" y="111" font-size="13" fill="#a8bdd2" text-anchor="middle">8%</text>
+<path d="M814 120 V388" stroke="#2a3d50" stroke-dasharray="0"/>
+<text x="28" y="149" font-size="18" fill="#e8f2ff" text-anchor="start">Multilingual</text>
+<text x="28" y="170" font-size="14" fill="#b3c5d8" text-anchor="start">30 inputs · 32 out</text>
+<path d="M290.51 144 H570.75 M290.51 140 v8 M570.75 140 v8" fill="none" stroke="#6fbbff" stroke-width="2"/><circle cx="307.22" cy="144" r="5" fill="#6fbbff"/>
+<text x="916" y="149" font-size="16" fill="#6fbbff" text-anchor="end">+0.32%</text>
+<path d="M283.19 165 H337.62 M283.19 161 v8 M337.62 161 v8" fill="none" stroke="#68e1b2" stroke-width="2"/><circle cx="290.4" cy="165" r="5" fill="#68e1b2"/>
+<text x="916" y="170" font-size="16" fill="#68e1b2" text-anchor="end">+0.07%</text>
+<text x="28" y="216" font-size="18" fill="#e8f2ff" text-anchor="start">Code</text>
+<text x="28" y="237" font-size="14" fill="#b3c5d8" text-anchor="start">30 inputs · 24 out</text>
+<path d="M572.64 211 H610.69 M572.64 207 v8 M610.69 207 v8" fill="none" stroke="#6fbbff" stroke-width="2"/><circle cx="585.79" cy="211" r="5" fill="#6fbbff"/>
+<text x="916" y="216" font-size="16" fill="#6fbbff" text-anchor="end">+4.54%</text>
+<path d="M398.22 232 H419.9 M398.22 228 v8 M419.9 228 v8" fill="none" stroke="#68e1b2" stroke-width="2"/><circle cx="405.1" cy="232" r="5" fill="#68e1b2"/>
+<text x="916" y="237" font-size="16" fill="#68e1b2" text-anchor="end">+1.80%</text>
+<text x="28" y="283" font-size="18" fill="#e8f2ff" text-anchor="start">Records</text>
+<text x="28" y="304" font-size="14" fill="#b3c5d8" text-anchor="start">30 inputs · 12 out</text>
+<path d="M683.6 278 H692.07 M683.6 274 v8 M692.07 274 v8" fill="none" stroke="#6fbbff" stroke-width="2"/><circle cx="687.85" cy="278" r="5" fill="#6fbbff"/>
+<text x="916" y="283" font-size="16" fill="#6fbbff" text-anchor="end">+6.09%</text>
+<path d="M623.15 299 H633.43 M623.15 295 v8 M633.43 295 v8" fill="none" stroke="#68e1b2" stroke-width="2"/><circle cx="630.67" cy="299" r="5" fill="#68e1b2"/>
+<text x="916" y="304" font-size="16" fill="#68e1b2" text-anchor="end">+5.22%</text>
+<text x="28" y="350" font-size="18" fill="#e8f2ff" text-anchor="start">Library modules</text>
+<text x="28" y="371" font-size="14" fill="#b3c5d8" text-anchor="start">200 inputs · 4 out</text>
+<path d="M690.05 345 H700.44 M690.05 341 v8 M700.44 341 v8" fill="none" stroke="#6fbbff" stroke-width="2"/><circle cx="694.9" cy="345" r="5" fill="#6fbbff"/>
+<text x="916" y="350" font-size="16" fill="#6fbbff" text-anchor="end">+6.20%</text>
+<path d="M612.76 366 H625.55 M612.76 362 v8 M625.55 362 v8" fill="none" stroke="#68e1b2" stroke-width="2"/><circle cx="617.84" cy="366" r="5" fill="#68e1b2"/>
+<text x="916" y="371" font-size="16" fill="#68e1b2" text-anchor="end">+5.03%</text>
+<text x="28" y="420" font-size="15" fill="#b3c5d8" text-anchor="start">Median paired savings · whiskers: 95% prompt bootstrap · dashed: 5% full-call threshold</text>
+<text x="28" y="447" font-size="14" fill="#b3c5d8" text-anchor="start">Experimental fixed lengths. Different workloads and output budgets. Not a general decode or task-success score.</text>
+</g></svg>

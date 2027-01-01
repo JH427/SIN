@@ -5,6 +5,8 @@
 [IGNITION measurements and FRACTAL replay](results/README.md) · [Research transfer notes](LEADS.md) · [Promotion rules](../RESEARCH.md) · [Stable engine](../../README.md)
 
 ## New experiments
+- [CASCADE Wide qualification and SURGE](qualify/README.md): `make warp-wide`, opt-in `--arm wide`, 16K rejected-path checks, paired timing evidence and a separate partial-tile screen.
+- [EVOLVE KERNEL](kernel/README.md): a bounded Q8 launch search. [FRACTAL II GPU](stack/README.md): exact recurrent replay costs more time despite lower storage.
 
 - [CASCADE and JET II](cascade/README.md): measure verification widths before changing Q8 dispatch. Inspect actual wave permutations and register use; time narrow verification and wide prompt processing separately.
 - [EVOLVE 0](evolve/README.md): an integer-only, two-generation policy search with serial checking and an independent final split. Development winners lost on evaluation. No agent access to production or automatic policy changes.
