@@ -7,7 +7,7 @@ from hybrid.pipeline import LAST_PROMPT_WINNER, require
 from .pattern import Ruler
 
 
-def generate(e, bpe, ids, count, stop):
+def generate(e, bpe, ids, count, stop, *, policy=Ruler):
     require(
         ids
         and e.snapshot is None
@@ -21,7 +21,7 @@ def generate(e, bpe, ids, count, stop):
         "expected fresh Wide",
     )
     start = perf_counter()
-    rule = Ruler([bpe.ids[str(i)] for i in range(10)])
+    rule = policy([bpe.ids[str(i)] for i in range(10)])
     require(not e.ops.pipeline_reset(e.mem), "reset")
     pos = bank = 0
     history = list(ids)

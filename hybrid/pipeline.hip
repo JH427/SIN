@@ -612,6 +612,11 @@ static void ffn(Memory *m, const Layer &l, int n) {
 #else
   constexpr int group_min = 4;
 #endif
+#ifdef SIN_SOLO
+  if (n >= 2 && n <= 5)
+    solo_plan<<<1, 64>>>(m->ids, n * 8, &m->plan);
+  else
+#endif
 #ifdef SIN_VECTOR
   if (n >= 2 && n <= 6)
     compact48<<<1, 64>>>(m->ids, n * 8, &m->plan);

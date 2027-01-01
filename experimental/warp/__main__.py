@@ -14,7 +14,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image")
     p.add_argument("prompt")
-    p.add_argument("--arm", choices=(*ARMS, "wide", "ruler"), default="ignition")
+    p.add_argument(
+        "--arm", choices=(*ARMS, "wide", "ruler", "structure"), default="ignition"
+    )
     p.add_argument("-n", type=int, default=128)
     p.add_argument(
         "--check",
@@ -35,18 +37,21 @@ def main():
             "prompt plus output exceeds context",
         )
         arms = bind(e)
-        if a.arm in ("wide", "ruler"):
+        if a.arm in ("wide", "ruler", "structure"):
             add_wide(e, arms)
         e.early_text = e.draft_tail = e.draft_recall = True
         e.min_gap = 1
         e.draft_vocab = 8192
         if a.check:
             expected = e.generate(ids, a.n, bpe.end, "serial", tile=128)["ids"]
-        if a.arm == "ruler":
+        if a.arm in ("ruler", "structure"):
             from .ruler.engine import generate
+            from .ruler.pattern import Ruler
+            from .structure.policy import Structure
 
             activate(e, arms["wide"])
-            r = generate(e, bpe, ids, a.n, bpe.end)
+            policy = Ruler if a.arm == "ruler" else Structure
+            r = generate(e, bpe, ids, a.n, bpe.end, policy=policy)
         else:
             activate(e, arms[a.arm])
             r = e.generate(ids, a.n, bpe.end, "mtp", width=4, tile=128)
