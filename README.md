@@ -88,6 +88,8 @@ For `--draft FILE`, both models must fit in memory and agree on vocabulary and s
 
 [Build and run IGNITION](experimental/warp/README.md) on `main` with `make ignition`. It combines Jet’s Qwen4 kernels with Elastic’s adaptive verification. In the 512-ID assignments follow-up, IGNITION saved 14.16% of full time versus Quad but only 0.01% versus Elastic. [Four-way controls and the first two-branch FRACTAL replay](experimental/warp/results/README.md) explain why this remains an experiment, not a change to normal inference.
 
+[RULER II](experimental/warp/structure/README.md) · On 12 pinned SIN source excerpts, median full-call time fell **6.69%** vs RULER I. Both matched serial inference, but only **8/12** requested 64-ID rename continuations were exact. [Per-file chart including losses](assets/structure.svg) · [VECTOR II singleton expert measurements](experimental/warp/vector2/README.md) · [Horizon Code verification budgets](https://github.com/JH427/horizon-code/blob/0ec1dca72f37225d14f37b245dd622c3bcecc376/docs/proving.md).
+
 [RULER](experimental/warp/ruler/README.md) · On **30 synthetic, repeating formats** with numeric progressions, Qwen4 decode rose from **145.75 to 198.73 IDs/s** versus Wide. Median paired full-call time fell **18.12%** [15.62%, 20.38%]. All 34,560 IDs matched serial Quad. No gain on the ordinary Python or prose pilot. Try `--arm ruler --check` with `make warp-wide`; this does not change serving defaults.
 
 ![RULER synthetic format savings alongside separate pilot controls](assets/ruler.svg)

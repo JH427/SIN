@@ -153,6 +153,9 @@ __global__ void routepack(const Plan *plan, W w, W up, const float4 *x,
     routed<T, G, R, 8>(job, w, up, x, y);
 }
 #endif
+#ifdef SIN_SOLO
+#include "../experimental/warp/vector2/solo.hpp"
+#endif
 #ifdef SIN_VECTOR
 #include "../experimental/warp/vector.hpp"
 #endif
@@ -165,6 +168,18 @@ static void dispatch_jobs(const Plan *plan, W w, W up, const float4 *x,
   // Each token chooses distinct experts. With at most five tokens, no
   // expert can receive more than five assignments. Specialize before
   // dispatch so small jobs need not carry an eight-input branch.
+#ifdef SIN_SOLO
+  if (count <= 40) {
+    dim3 grid(w.rows / (Glu ? 4 : 8), count);
+    if (count <= 16)
+      solo_run<T, Glu, 2><<<grid, 128>>>(plan, w, up, x, y);
+    else if (count <= 32)
+      solo_run<T, Glu, 4><<<grid, 128>>>(plan, w, up, x, y);
+    else
+      solo_run<T, Glu, 5><<<grid, 128>>>(plan, w, up, x, y);
+    return;
+  }
+#endif
 #ifdef SIN_VECTOR
   if (count <= 48) {
     small_launch<T, Glu, Glu ? 1 : 2>(plan, w, up, x, y, count);

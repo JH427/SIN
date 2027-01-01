@@ -28,8 +28,8 @@ LENGTHS = (
 ARMS = ("wide", "octave", "relay", "breeze")
 
 
-def order(i, t):
-    return tuple(ARMS[(i + max(0, t - 1) + k) % 4] for k in (0, 1, 3, 2))
+def order(i, t, arms=ARMS):
+    return tuple(arms[(i + max(0, t - 1) + k) % 4] for k in (0, 1, 3, 2))
 
 
 def workloads():
