@@ -1,6 +1,6 @@
 # FRACTAL II · How much state must survive a branch?
 
-CPU-only scheduling study for SIN's Qwen4 35B [tree verifier](../gpu/README.md).
+Symbolic scheduling study and [isolated HIP recurrence proof](#gpu-proof) for SIN's Qwen4 35B [tree verifier](../gpu/README.md).
 The **abstract** of Fei et al., [TreeStack, arXiv:2612.44947](https://arxiv.org/abs/2612.44947),
 suggested maximum-demand-last and layer sharing. This is an independent
 model, not a reproduction of their kernels, commit method or results.
@@ -100,9 +100,108 @@ single workspace, excluding alignment changes, scheduling metadata, model,
 other sessions and checkpoints. Provision to the maximum for a fixed build;
 keeping the old banks for linear fallback would defeat the substitution.
 
-**Decision:** memory hypothesis only. A chain can double the number of
+**CPU conclusion:** memory hypothesis only. A chain can double the number of
 matrix updates and even a root-only commit needs replay. No speed inference
 or runtime change. Before integration, require independent byte comparisons
 of every row, selected banks and continuations including stops and rollback,
 then measure complete calls including tape, replay, compaction and catch-up
 against both linear and tree controls under the [research gates](../../RESEARCH.md).
+
+## GPU proof
+
+This is a **Gated DeltaNet state** comparison, not a language model run. No
+weights, tokens or checkpoints are required. From a trusted SIN checkout
+with HIP on an idle Radeon 8060S (wave32, gfx1151), exclusively reserve the
+device before invoking the standalone build and run. Both its generated
+include and its executable live in a temporary directory here. No Makefile
+or runtime selection changes.
+
+```sh
+python3 -B -m experimental.warp.stack.gpu
+# Offline: replay receipt arithmetic, layout and symbolic checks
+python3 -B -m unittest experimental.warp.stack.test_stack experimental.warp.stack.test_gpu
+```
+
+[Driver](gpu.py) · [HIP](proof.hip) · [aggregate event records](gpu.jsonl)
+
+### Controls and scope
+
+- Inputs are deterministic synthetic FP32 post-convolution Q/K/V, gates,
+  alpha, beta, layer parameters and **nonzero** initial state. An unsigned
+  32-bit LCG (seed 427) provides signed dyadic fractions. The same inputs
+  and initial states are reused across tree shapes. Each of 30 layers has
+  independent inputs, 16 Q/K heads and 32 value heads, width 128. No other
+  transformer work is simulated between recurrent layers.
+- **Full tree** runs the actual `delta<0, true>` and `sig` bodies extracted
+  from `hybrid/pipeline.hip`, with pointer views of the test buffers and
+  FP32 weights. Physical order, source = parent + 1, destination = row + 1.
+  All 16 banks are allocated. The oracle neither uses the DFS schedule nor
+  reconstructs an endpoint by replay. Selection itself is a bank index.
+- **Stack** consumes the symbolic plan in a separate HIP kernel: 32 blocks
+  of 128 threads, one thread per state column per head. Last-child writes
+  may alias the source column. One set of writable slots is reused by
+  successive layers. Readouts go to the original row indices. A separate
+  kernel saves each layer's raw K/V/alpha/beta before the layer advances.
+  Commit dispatches all 30 × 32 independent layer/head blocks together,
+  replaying only the chosen ancestors serially within each block. Q, output
+  gate, readout and rejected rows are unnecessary for commit. The replay
+  accesses layer bias and decay parameters but not the original activations.
+- Before auditing, the comparator must detect exactly one injected NaN in
+  the last word of a private copied bank. A diagnostic specialization checks
+  every transient state against the resident full tree before slot reuse.
+  Both diagnostic and uninstrumented scorer outputs are checked. After
+  timing, discard the scoring scratch, poison the commit bank before every
+  endpoint and compare every FP32 word against its full-tree bank. Then
+  consume a distinct forced successor for that endpoint, comparing the new
+  state and gated readout. Only that endpoint's oracle bank is overwritten.
+  The initial banks must still match after all commits. All comparisons are
+  bitwise and reject non-finite values. Failures abort before emitting a
+  successful receipt.
+- State storage counts requested bytes, not allocator overhead or measured
+  total GPU residency. The proof holds **both** designs simultaneously,
+  plus synthetic activation buffers, weights, readouts and test metadata.
+  Only the state, scratch and saved tape are compared. A tree-specific
+  allocation is used here, not the fixed upper bound for every shape.
+
+### Timing method
+
+HIP events on one stream, after untimed full-tree, stack and longest-path
+warmups. Each shape has six measured pairs alternating the order of full
+and stack. `full_ms` covers all layers; `stack_deep_ms` includes scoring,
+tape capture and one commit to the first deepest endpoint. `score_tape_ms`
+and `deep_replay_ms` are separate diagnostic timings after each pair; do
+not add their medians to reconstruct the paired measurement. Trial columns
+are named by `fields` in the first record. Positive paired overhead means
+stack is slower. Compilation, input generation, allocation, comparisons,
+successors and host planning are outside timings. Not a throughput or
+end-to-end latency result; no model-level acceptance distribution, attention,
+convolution history compaction, logits, stops or predictor catch-up here.
+
+### gfx1151 result · synthetic recurrence only
+
+All **67/67 commits** and **67/67 forced successors** matched. Across the
+five trees each of three state comparisons (transient scoring, committed
+bank, successor) covered 4,215,275,520 bytes. Each readout pass over all
+rows or successors covered 32,931,840 bytes. The immutable banks matched;
+the injected fault was detected. Scoring once per tree takes 2,010 layer
+updates in total. Checking every endpoint separately added 8,790 replay
+updates, not the cost of a single selected path.
+
+Medians in milliseconds, deepest commit per tree. Full state allocation is
+960 MiB throughout. The stack column includes both persistent banks.
+
+| Tree | Stack MiB | Full ms | Score + tape ms | Replay ms | Stack combined ms | Paired overhead |
+|---|---:|---:|---:|---:|---:|---:|
+| Chain | 132.66 | 6.391 | 7.589 | 3.544 | 11.117 | +74.16% |
+| Star | 134.66 | 6.390 | 10.119 | 1.114 | 11.259 | +76.51% |
+| Fork | 128.97 | 3.282 | 4.161 | 1.647 | 5.833 | +77.83% |
+| Comb | 134.66 | 6.355 | 8.979 | 2.191 | 11.220 | +76.83% |
+| Binary | 138.66 | 6.292 | 8.996 | 1.485 | 10.506 | +67.24% |
+
+**Decision: keep the full tree for speed.** The largest stack used
+145,392,128 bytes, 85.56% below the 16-bank recurrent allocation, but the
+stack lost all 30 paired comparisons. Even the isolated score-plus-tape
+median exceeded the full-tree median on every shape. Eliminating replay
+alone would not close this gap. Before considering a memory-constrained
+mode, profile scratch reuse and tape capture separately, then repeat on
+real acceptance paths and measure complete calls. No production change.

@@ -1,0 +1,30 @@
+# An incoming packet stream may split CRLF between chunks. Yield complete lines as bytes, without terminators, then a non-empty tail. Retain lone carriage returns.\ndef split_wire(chunks):\n    buf = bytearray()\n
+// Rust: compare two already sorted runs. Report the first element present in both. Repeated keys within one run do not count. Do not allocate or collect into a set.\npub fn common(a: &[u32], b: &[u32]) -> Option<u32> {\n
+// Build a Go channel adapter that forwards only the first update per sensor. Stop promptly when the caller cancels, including when a downstream reader disappears.\nfunc FirstSeen(ctx context.Context, src <-chan Update) <-chan Update {\n
+-- PostgreSQL. A subscriber can pause and resume multiple times in a day. Report the most recent active status for each subscriber as of midnight UTC, using event_id as a tie breaker.\nWITH ranked AS (\n
+/* Return the greatest multiple of 64 no larger than the free payload capacity. Exclude the header before rounding and avoid unsigned underflow. */\nsize_t room(size_t arena_bytes, size_t header_bytes) {\n
+// TypeScript: turn a lowercase dashed property name into camel case. Drop empty parts, including leading and trailing separators. The empty string must remain empty.\nexport const propertyName = (key: string): string => {\n
+# Ruby. Combine meeting intervals that intersect or touch, preserving the caller's arrays. The input may be empty or out of order.\ndef coalesce(meetings)\n
+// Kotlin: Parse an ISO date and report completed years at a given reference date. Reject a birth date in the future with null.\nfun ageAt(birth: String, today: LocalDate): Int? {\n
+// Swift: In one pass, find the first peak strictly larger than both adjacent values. Ignore end points and flat plateaus. Return nil if no peak is found.\nfunc firstPeak(_ samples: [Double]) -> Int? {\n
+-- Haskell: split a list of readings at each Nothing, discarding empty runs. Preserve the original reading order within each run and the original order of runs.\nruns :: [Maybe a] -> [[a]]\nruns xs =
+# Julia. Rescale a nonnegative vector so its entries sum to one. Use Float64 output and return a uniform distribution when the input sums to zero.\nfunction normalized_weights(w::AbstractVector{<:Real})\n
+// Each label has zero or more children. Return the minimum edge distance from the root to the target. Labels can repeat and the graph may contain cycles.\npublic static int distance(Map<String, List<String>> edges, String root, String target) {\n
+; Clojure: Produce a histogram keyed by the first character of each non-empty word. Fold case, skip nil entries, and return an empty map for empty input.\n(defn initials [words]\n
+// C++20: retain exactly the last occurrence of each integer while preserving the relative order of those surviving positions. The input span is immutable.\nstd::vector<int> last_occurrences(std::span<const int> items) {\n
+# R. For each observation compute the median of up to three preceding observations, ignoring missing values. Do not include the current observation. Return NA if the window has no finite data.\nlag_median <- function(x) {\n
+(* OCaml: return a list of all index pairs where the values differ between two equal length arrays. Each pair contains the index and the second array's value. *)\nlet changed before after =\n
+// Dart: Break a stream of integers into lists of at most limit elements. Emit the partial list when the source closes. Reject zero and negative limits.\nStream<List<int>> batch(Stream<int> source, int limit) async* {\n
+% Erlang. Insert each tuple {Key, Count} into a map, summing duplicate counts. Ignore tuples with a negative count. Empty input must return an empty map.\ntotals(Pairs) ->\n
+// C#: Return the extension with the highest total byte size across files. Treat extensions case-insensitively and ignore files with no extension.\nstatic string? Heaviest(IEnumerable<FileInfo> files) {\n
+# Perl: Parse tab-separated records with a device id, a temperature and an optional comment. Yield the maximum temperature for each device. Negative values are valid.\nsub peaks {\n    my @records = @_;\n
+-- Lua. Rotate the given dense array one position to the right in place. Use constant additional memory. Arrays of length zero and one should be unchanged.\nlocal function rotate_right(t)\n
+// Scala: Given a list of optional integer readings, return the longest consecutive stretch with an actual reading. Return zero for a list containing only None values.\ndef longest(xs: List[Option[Int]]): Int = {\n
+# Elixir. Create a map of room numbers to sets of unique visitor IDs from a list of {room, visitor} pairs. An absent visitor is represented by nil and must be ignored.\ndef visitors(entries) do\n
+// JavaScript: Walk a nested object using an array of keys. Only visit own properties, and return the fallback for a missing path rather than for false, null or zero.\nfunction lookup(root, keys, fallback) {\n
+! Fortran. Count sign changes in a real array. Skip zeros without resetting the last nonzero sign, and return zero for an empty array.\ninteger function sign_changes(x)\n  real, intent(in) :: x(:)\n
+# Bash function: print each distinct nonempty argument once in original order. Do not perform word splitting, filename expansion, or interpretation of backslashes.\nunique_lines() {\n
+// Zig: Search for a contiguous run of at least target zero bytes. Return the starting offset of the first qualifying run and null when no such run exists.\nfn findSpace(bytes: []const u8, target: usize) ?usize {\n
+% MATLAB. Count finite entries in each row that are farther than two standard deviations from the mean of the finite values in that row. Ignore rows with less than two valid entries.\nfunction counts = outliers_by_row(X)\n
+# Nim: Given a string of uppercase ASCII letters, return the length of the shortest repeating unit that tiles it exactly. Empty input has period zero.\nproc period(s: string): int =\n
+// PHP: build a map keyed by sku from an array of invoice lines. Sum integer quantities for repeated skus, excluding cancelled lines. Skip lines missing a sku.\nfunction skuTotals(array $lines): array {\n

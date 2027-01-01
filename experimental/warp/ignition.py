@@ -56,6 +56,27 @@ def bind(e):
     return arms
 
 
+def add_wide(e, libs):
+    """Opt-in Q8 prefill arm. Reuse the IGNITION workspace, not its state."""
+    stock, mem, _, _ = libs["ignition"]
+    g = C.CDLL("build/hybrid/four-cs-wide.so")
+    g.four_bytes.restype = g.four_model_bytes.restype = C.c_size_t
+    require(
+        g.four_bytes() == stock.four_bytes()
+        and g.four_model_bytes() == C.sizeof(e.plan)
+        and g.pipeline_banks() == 16
+        and g.pipeline_jet() == 1
+        and g.pipeline_context() == 16384
+        and g.pipeline_prompt_rows() == 128
+        and g.pipeline_quad() == 1
+        and g.pipeline_fan_heads() == 4,
+        "ABI",
+    )
+    g.four_step.argtypes = stock.four_step.argtypes
+    g.pipeline_reset.argtypes = stock.pipeline_reset.argtypes
+    libs["wide"] = (g, mem, 16, 4)
+
+
 def activate(e, arm):
     require(e.snapshot is None and e.cached is None, "disable prefix reuse")
     e.ops, e.mem, e.verification_banks, e.draft_ramp = arm

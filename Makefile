@@ -112,6 +112,10 @@ check-cpu:
 	python3 -B -m experimental.warp.cascade.wide_report
 	python3 -B -m experimental.warp.cascade.source_report
 	python3 -B -m experimental.warp.evolve.report
+	python3 -B -m unittest experimental.warp.stack.test_gpu experimental.warp.qualify.test_report experimental.warp.kernel.test_report
+	python3 -B -m experimental.warp.kernel.report
+	python3 -B -m experimental.warp.qualify.report
+	python3 -B -m experimental.warp.qualify.surge_report
 	python3 -B -m experimental.warp.format2.study
 	python3 -B -m experimental.context_suite --self-test
 	python3 -B -m hybrid.test_delta
@@ -471,3 +475,20 @@ CS_wide = -DSIN_SCATTER_WIDE
 $(CASCADE_LIBS): build/hybrid/four-cs-%.so: hybrid/four.hip experimental/warp/cascade/reduce.hpp $(wildcard hybrid/*.hpp hybrid/*.hip src/*.hpp)
 	mkdir -p build/hybrid
 	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_ELASTIC -DSIN_LONG -DSIN_QSA $(CS_$(subst -audit,,$*)) $(if $(findstring -audit,$*),-DSIN_CENSUS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+.PHONY: warp-wide surge panel12 warp-report warp-gate
+warp-wide: ignition build/hybrid/four-cs-wide.so
+surge panel12: warp-wide build/hybrid/four-cs-wide-audit.so
+surge: build/hybrid/four-surge.so build/hybrid/four-surge-audit.so
+panel12: build/hybrid/four-panel12.so build/hybrid/four-panel12-audit.so
+WIDE_TESTS := $(addprefix build/hybrid/four-,$(addsuffix .so,surge surge-audit panel12 panel12-audit))
+WIDE_surge = -DSIN_SURGE
+WIDE_panel12 = -DSIN_EVOLVE12
+$(WIDE_TESTS): build/hybrid/four-%.so: hybrid/four.hip experimental/warp/cascade/reduce.hpp $(wildcard hybrid/*.hip hybrid/*.hpp src/*.hpp)
+	mkdir -p build/hybrid
+	hipcc -std=c++20 -O3 -DSIN_BULK -DSIN_QUAD -DSIN_JET -DSIN_ELASTIC -DSIN_LONG -DSIN_QSA -DSIN_SCATTER_WIDE $(WIDE_$(subst -audit,,$*)) $(if $(findstring -audit,$*),-DSIN_CENSUS) --offload-arch=gfx1151 -shared -fPIC $< -o $@
+
+warp-report:
+	python3 -B -m experimental.warp.qualify.gate
+warp-gate:
+	python3 -B -m experimental.warp.qualify.gate --require-general
